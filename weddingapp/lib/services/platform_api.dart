@@ -1,0 +1,625 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../config/app_config.dart';
+import '../config/studio_session.dart';
+
+/// The Wedding Studio storefront's client: packages, accounts and payments.
+///
+/// Deliberately a second client alongside [ApiService]. That one talks to one
+/// *wedding* — it sends `X-Tenant` on every call and falls back to bundled
+/// demo content when the server is down. These routes are about *who owns a
+/// wedding and what they paid for*: they are never tenant-scoped, and none of
+/// them may be answered from cached data, because a package the server has not
+/// confirmed is not a package.
+///
+/// Mirrors `web/src/lib/platform-api.ts` endpoint for endpoint, so the app and
+/// the website cannot drift into selling two different things.
+class PlatformApi {
+  PlatformApi._();
+
+  static final PlatformApi instance = PlatformApi._();
+
+  final http.Client _client = http.Client();
+
+  Uri _uri(String path) => Uri.parse('${AppConfig.apiBaseUrl}$path');
+
+  Map<String, String> _headers({bool auth = true}) => {
+    'Content-Type': 'application/json',
+    if (auth && StudioSession.token != null)
+      'Authorization': 'Bearer ${StudioSession.token}',
+  };
+
+  /// One request shape for every call.
+  ///
+  /// A 401 clears the stored session on the spot: a revoked or expired token
+  /// left in place would leave the app signed in to an account the server no
+  /// longer accepts, failing every action with an unexplained error.
+  Future<dynamic> _send(
+    String method,
+    String path, {
+    Object? body,
+    bool auth = true,
+  }) async {
+    final uri = _uri(path);
+    final headers = _headers(auth: auth);
+    final payload = body == null ? null : jsonEncode(body);
+
+    late final http.Response response;
+    try {
+      response = await switch (method) {
+        'POST' => _client.post(uri, headers: headers, body: payload),
+        'PATCH' => _client.patch(uri, headers: headers, body: payload),
+        'DELETE' => _client.delete(uri, headers: headers, body: payload),
+        _ => _client.get(uri, headers: headers),
+      }.timeout(AppConfig.requestTimeout);
+    } on TimeoutException {
+      AppConfig.backendOnline.value = false;
+      throw const StudioException(
+        'The server is taking too long to answer. Check your connection.',
+      );
+    } catch (_) {
+      AppConfig.backendOnline.value = false;
+      throw const StudioException(
+        'Cannot reach the server. Check your connection and try again.',
+      );
+    }
+
+    AppConfig.backendOnline.value = true;
+
+    if (response.statusCode == 401) {
+      await StudioSession.clear();
+    }
+    if (response.statusCode >= 400) {
+      throw StudioException(_messageFrom(response));
+    }
+    if (response.body.isEmpty) return null;
+    return jsonDecode(response.body);
+  }
+
+  /// Nest reports validation failures as a list of messages; the first one is
+  /// the one worth putting in front of somebody.
+  String _messageFrom(http.Response response) {
+    try {
+      final body = jsonDecode(response.body);
+      if (body is Map<String, dynamic>) {
+        final message = body['message'];
+        if (message is List && message.isNotEmpty)
+          return message.first.toString();
+        if (message is String && message.isNotEmpty) return message;
+      }
+    } catch (_) {
+      // Not JSON — fall through to the generic wording.
+    }
+    return 'Something went wrong. Please try again.';
+  }
+
+  // --- the shop window ------------------------------------------------------
+
+  /// The packages on sale, priced by the server.
+  ///
+  /// Never hardcoded here for the same reason the website does not hardcode
+  /// them: the platform owner changes these rates without a deploy, and a
+  /// price baked into an installed app would keep quoting the old one long
+  /// after it stopped being true.
+  Future<List<Plan>> plans() async {
+    final data = await _send('GET', '/plans', auth: false) as List<dynamic>;
+    return data
+        .map((row) => Plan.fromJson(row as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Which payment buttons to offer — a deployment with no Stripe keys must
+  /// not show a card button that can only fail.
+  Future<PaymentProviders> paymentProviders() async {
+    final data =
+        await _send('GET', '/billing/providers', auth: false)
+            as Map<String, dynamic>;
+    return PaymentProviders(
+      stripe: data['stripe'] == true,
+      paypal: data['paypal'] == true,
+    );
+  }
+
+  /// The platform owner's replacements for the storefront photographs. The
+  /// bundled copies stand in for anything they have not replaced.
+  Future<Map<String, String>> marketingImages() async {
+    try {
+      final data = await _send(
+        'GET',
+        '/platform/marketing/images',
+        auth: false,
+      );
+      if (data is! Map<String, dynamic>) return const {};
+      return data.map((key, value) => MapEntry(key, value.toString()));
+    } catch (_) {
+      // The shop window must open even when the server is having a bad minute.
+      return const {};
+    }
+  }
+
+  // --- accounts -------------------------------------------------------------
+
+  Future<StudioUser> signup({
+    required String fullName,
+    required String email,
+    required String password,
+    String? workspaceName,
+    String? contactNumber,
+    String accountType = 'couple',
+    String? organizationName,
+  }) async {
+    final data =
+        await _send(
+              'POST',
+              '/platform/auth/signup',
+              auth: false,
+              body: {
+                'fullName': fullName,
+                if (contactNumber != null) 'contactNumber': contactNumber,
+                'email': email,
+                'password': password,
+                if (workspaceName != null && workspaceName.isNotEmpty)
+                  'workspaceName': workspaceName,
+                'accountType': accountType,
+                if (organizationName != null && organizationName.isNotEmpty)
+                  'organizationName': organizationName,
+              },
+            )
+            as Map<String, dynamic>;
+    return _adopt(data);
+  }
+
+  Future<StudioUser> login({
+    required String email,
+    required String password,
+  }) async {
+    final data =
+        await _send(
+              'POST',
+              '/platform/auth/login',
+              auth: false,
+              body: {'email': email, 'password': password},
+            )
+            as Map<String, dynamic>;
+    return _adopt(data);
+  }
+
+  Future<void> forgotPassword(String email) async {
+    await _send(
+      'POST',
+      '/platform/auth/forgot-password',
+      auth: false,
+      body: {'email': email},
+    );
+  }
+
+  Future<void> resetPassword(String token, String password) async {
+    await _send(
+      'POST',
+      '/platform/auth/reset-password/${Uri.encodeComponent(token)}',
+      auth: false,
+      body: {'password': password},
+    );
+  }
+
+  /// Stores the token and identity a signup or login returned.
+  Future<StudioUser> _adopt(Map<String, dynamic> data) async {
+    final token = (data['accessToken'] ?? '').toString();
+    if (token.isEmpty)
+      throw const StudioException('The server did not return a session.');
+    final user = data['user'] as Map<String, dynamic>? ?? const {};
+    final tenant = data['tenant'] as Map<String, dynamic>?;
+    final organization = data['organization'] as Map<String, dynamic>?;
+
+    final account = StudioUser(
+      id: (user['id'] ?? '').toString(),
+      email: (user['email'] ?? '').toString(),
+      fullName: (user['fullName'] ?? '').toString(),
+      role: (user['role'] ?? 'owner').toString(),
+      tenantId: tenant?['id']?.toString(),
+      tenantName: tenant?['name']?.toString(),
+      tenantSlug: tenant?['slug']?.toString(),
+      organizationName: organization?['name']?.toString(),
+    );
+    await StudioSession.save(token, account);
+    return account;
+  }
+
+  /// The dashboard's bootstrap call: account, workspace, package, guest code.
+  Future<StudioAccount> me() async {
+    final data =
+        await _send('GET', '/platform/auth/me') as Map<String, dynamic>;
+    final user = data['user'] as Map<String, dynamic>? ?? const {};
+    final tenant = data['tenant'] as Map<String, dynamic>?;
+    final organization = data['organization'] as Map<String, dynamic>?;
+    final entitlement = data['entitlement'] as Map<String, dynamic>?;
+
+    final account = StudioUser(
+      id: (user['id'] ?? '').toString(),
+      email: (user['email'] ?? '').toString(),
+      fullName: (user['fullName'] ?? '').toString(),
+      role: (user['role'] ?? 'owner').toString(),
+      tenantId: tenant?['id']?.toString(),
+      tenantName: tenant?['name']?.toString(),
+      tenantSlug: tenant?['slug']?.toString(),
+      organizationName: organization?['name']?.toString(),
+    );
+    await StudioSession.updateUser(account);
+
+    return StudioAccount(
+      user: account,
+      guestCode: data['guestCode']?.toString(),
+      entitlement: entitlement == null
+          ? null
+          : Entitlement.fromJson(entitlement),
+      weddingCount: (data['weddingCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  // --- buying ---------------------------------------------------------------
+
+  /// Starts a purchase and returns the hosted checkout to open.
+  ///
+  /// Nothing is unlocked here. The provider confirms the money — Stripe by
+  /// webhook, PayPal by the capture [confirmCheckout] performs — and only then
+  /// does the package switch on.
+  Future<CheckoutSession> checkout({
+    required String planKey,
+    required String billingCycle,
+    required String provider,
+    String? tenantId,
+  }) async {
+    final data =
+        await _send(
+              'POST',
+              '/billing/checkout',
+              body: {
+                'planKey': planKey,
+                'billingCycle': billingCycle,
+                'provider': provider,
+                'tenantId': ?tenantId,
+              },
+            )
+            as Map<String, dynamic>;
+    return CheckoutSession(
+      subscriptionId: (data['subscriptionId'] ?? '').toString(),
+      provider: (data['provider'] ?? provider).toString(),
+      redirectUrl: (data['redirectUrl'] ?? '').toString(),
+      amount: (data['amount'] as num?)?.toInt() ?? 0,
+      currency: (data['currency'] ?? 'EUR').toString(),
+    );
+  }
+
+  /// Finishes a checkout after the buyer comes back from the browser.
+  ///
+  /// The website's completion page cannot do this for us: it runs in the
+  /// browser, with the browser's session, and the buyer returns to the app
+  /// instead. Naming the subscription lets the server capture a PayPal order
+  /// or report what Stripe's webhook already recorded.
+  Future<CheckoutOutcome> confirmCheckout(
+    String subscriptionId, {
+    String? tenantId,
+  }) async {
+    final data =
+        await _send(
+              'POST',
+              '/billing/confirm',
+              body: {'subscriptionId': subscriptionId, 'tenantId': ?tenantId},
+            )
+            as Map<String, dynamic>;
+    final entitlement = data['entitlement'] as Map<String, dynamic>?;
+    return CheckoutOutcome(
+      status: (data['status'] ?? 'pending').toString(),
+      entitlement: entitlement == null
+          ? null
+          : Entitlement.fromJson(entitlement),
+    );
+  }
+
+  Future<List<Payment>> payments({String? tenantId}) async {
+    final path = tenantId == null
+        ? '/billing/payments'
+        : '/billing/payments?tenantId=${Uri.encodeComponent(tenantId)}';
+    final data = await _send('GET', path) as List<dynamic>;
+    return data
+        .map((row) => Payment.fromJson(row as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Cancels at period end — access continues until the paid period runs out.
+  Future<Entitlement> cancelSubscription({String? tenantId}) async {
+    final data =
+        await _send('POST', '/billing/cancel', body: {'tenantId': ?tenantId})
+            as Map<String, dynamic>;
+    return Entitlement.fromJson(data);
+  }
+
+  // --- an organiser's weddings ---------------------------------------------
+
+  Future<List<Wedding>> weddings() async {
+    final data = await _send('GET', '/platform/org/weddings') as List<dynamic>;
+    return data
+        .map((row) => Wedding.fromJson(row as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<Wedding> createWedding({
+    required String brideName,
+    required String groomName,
+    String? weddingDate,
+    String? clientEmail,
+  }) async {
+    final data =
+        await _send(
+              'POST',
+              '/platform/org/weddings',
+              body: {
+                'brideName': brideName,
+                'groomName': groomName,
+                if (weddingDate != null && weddingDate.isNotEmpty)
+                  'weddingDate': weddingDate,
+                if (clientEmail != null && clientEmail.isNotEmpty)
+                  'clientEmail': clientEmail,
+              },
+            )
+            as Map<String, dynamic>;
+    return Wedding.fromJson(data);
+  }
+}
+
+/// Something the customer needs told, in words they can act on. Every failure
+/// from [PlatformApi] arrives as one of these, so a screen never has to guess
+/// whether it is holding a socket error or a validation message.
+class StudioException implements Exception {
+  const StudioException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+class PaymentProviders {
+  const PaymentProviders({required this.stripe, required this.paypal});
+
+  final bool stripe;
+  final bool paypal;
+
+  bool get none => !stripe && !paypal;
+}
+
+/// One package on the pricing page.
+class Plan {
+  const Plan({
+    required this.id,
+    required this.key,
+    required this.name,
+    required this.tagline,
+    required this.highlights,
+    required this.priceMonthly,
+    required this.priceYearly,
+    required this.priceLifetime,
+    required this.currency,
+    required this.featured,
+    required this.features,
+  });
+
+  final String id;
+  final String key;
+  final String name;
+  final String tagline;
+  final List<String> highlights;
+
+  /// Prices are minor units (cents), as the server stores and the providers
+  /// settle them. Formatting to a decimal is a display concern only.
+  final int priceMonthly;
+  final int priceYearly;
+  final int priceLifetime;
+  final String currency;
+  final bool featured;
+
+  /// `memories`, `website`, or both.
+  final List<String> features;
+
+  int priceFor(String cycle) => switch (cycle) {
+    'monthly' => priceMonthly,
+    'lifetime' => priceLifetime,
+    _ => priceYearly,
+  };
+
+  /// "Save 17%" beside the yearly price, worked out rather than written down
+  /// so it stays true after the platform owner changes a rate.
+  String? get yearlySaving {
+    if (priceMonthly <= 0 || priceYearly <= 0) return null;
+    final fullYear = priceMonthly * 12;
+    if (priceYearly >= fullYear) return null;
+    return 'Save ${(((fullYear - priceYearly) / fullYear) * 100).round()}% vs monthly';
+  }
+
+  factory Plan.fromJson(Map<String, dynamic> json) => Plan(
+    id: (json['id'] ?? '').toString(),
+    key: (json['key'] ?? '').toString(),
+    name: (json['name'] ?? '').toString(),
+    tagline: (json['tagline'] ?? '').toString(),
+    highlights: ((json['highlights'] as List<dynamic>?) ?? const [])
+        .map((row) => row.toString())
+        .toList(),
+    priceMonthly: (json['priceMonthly'] as num?)?.toInt() ?? 0,
+    priceYearly: (json['priceYearly'] as num?)?.toInt() ?? 0,
+    priceLifetime: (json['priceLifetime'] as num?)?.toInt() ?? 0,
+    currency: (json['currency'] ?? 'EUR').toString(),
+    featured: json['featured'] == true,
+    features: ((json['features'] as List<dynamic>?) ?? const [])
+        .map((row) => row.toString())
+        .toList(),
+  );
+}
+
+/// What a workspace is allowed to do right now.
+class Entitlement {
+  const Entitlement({
+    required this.planKey,
+    required this.status,
+    required this.billingCycle,
+    required this.features,
+    required this.isTrial,
+    required this.expiresAt,
+    required this.daysRemaining,
+  });
+
+  final String? planKey;
+
+  /// `active`, `pending`, `cancelled`, `expired` or `none`.
+  final String status;
+  final String? billingCycle;
+  final List<String> features;
+  final bool isTrial;
+  final DateTime? expiresAt;
+
+  /// Whole days before access lapses; null on a lifetime package.
+  final int? daysRemaining;
+
+  bool get isActive => status == 'active' || status == 'cancelled';
+
+  factory Entitlement.fromJson(Map<String, dynamic> json) => Entitlement(
+    planKey: json['planKey']?.toString(),
+    status: (json['status'] ?? 'none').toString(),
+    billingCycle: json['billingCycle']?.toString(),
+    features: ((json['features'] as List<dynamic>?) ?? const [])
+        .map((row) => row.toString())
+        .toList(),
+    isTrial: json['isTrial'] == true,
+    expiresAt: DateTime.tryParse((json['expiresAt'] ?? '').toString()),
+    daysRemaining: (json['daysRemaining'] as num?)?.toInt(),
+  );
+}
+
+class CheckoutSession {
+  const CheckoutSession({
+    required this.subscriptionId,
+    required this.provider,
+    required this.redirectUrl,
+    required this.amount,
+    required this.currency,
+  });
+
+  final String subscriptionId;
+  final String provider;
+  final String redirectUrl;
+  final int amount;
+  final String currency;
+}
+
+class CheckoutOutcome {
+  const CheckoutOutcome({required this.status, required this.entitlement});
+
+  /// `paid`, `pending`, `failed` or `refunded` — the payment row's own state.
+  final String status;
+  final Entitlement? entitlement;
+
+  bool get paid => status == 'paid';
+}
+
+class Payment {
+  const Payment({
+    required this.provider,
+    required this.status,
+    required this.planKey,
+    required this.billingCycle,
+    required this.amount,
+    required this.currency,
+    required this.paidAt,
+    required this.createdAt,
+  });
+
+  final String provider;
+  final String status;
+  final String planKey;
+  final String billingCycle;
+  final int amount;
+  final String currency;
+  final DateTime? paidAt;
+  final DateTime? createdAt;
+
+  factory Payment.fromJson(Map<String, dynamic> json) => Payment(
+    provider: (json['provider'] ?? '').toString(),
+    status: (json['status'] ?? '').toString(),
+    planKey: (json['planKey'] ?? '').toString(),
+    billingCycle: (json['billingCycle'] ?? '').toString(),
+    amount: (json['amount'] as num?)?.toInt() ?? 0,
+    currency: (json['currency'] ?? 'EUR').toString(),
+    paidAt: DateTime.tryParse((json['paidAt'] ?? '').toString()),
+    createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()),
+  );
+}
+
+/// One wedding as an organiser sees it in their list.
+class Wedding {
+  const Wedding({
+    required this.id,
+    required this.name,
+    required this.slug,
+    required this.guestCode,
+    required this.planKey,
+    required this.planStatus,
+    required this.isTrial,
+  });
+
+  final String id;
+  final String name;
+  final String slug;
+  final String? guestCode;
+  final String? planKey;
+  final String? planStatus;
+  final bool isTrial;
+
+  factory Wedding.fromJson(Map<String, dynamic> json) {
+    final plan = json['plan'] as Map<String, dynamic>?;
+    return Wedding(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      slug: (json['slug'] ?? '').toString(),
+      guestCode: json['guestCode']?.toString(),
+      planKey: plan?['key']?.toString(),
+      planStatus: plan?['status']?.toString(),
+      isTrial: plan?['isTrial'] == true,
+    );
+  }
+}
+
+/// The bootstrap read: the account, its workspace and what it has paid for.
+class StudioAccount {
+  const StudioAccount({
+    required this.user,
+    required this.guestCode,
+    required this.entitlement,
+    required this.weddingCount,
+  });
+
+  final StudioUser user;
+
+  /// The code this wedding's guests type to get in. Null for an organiser,
+  /// who has no workspace of their own.
+  final String? guestCode;
+  final Entitlement? entitlement;
+  final int weddingCount;
+}
+
+/// Money, in the same shape the website prints it: the minor units the server
+/// stores, rendered with the currency's own symbol where there is one.
+String formatMoney(int minorUnits, String currency) {
+  final amount = minorUnits / 100;
+  final text = amount == amount.roundToDouble()
+      ? amount.toStringAsFixed(0)
+      : amount.toStringAsFixed(2);
+  final symbol = switch (currency.toUpperCase()) {
+    'EUR' => '€',
+    'USD' => '\$',
+    'GBP' => '£',
+    _ => '',
+  };
+  return symbol.isEmpty ? '$text ${currency.toUpperCase()}' : '$symbol$text';
+}

@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.next/
+*.tsbuildinfo
+
+# Environment files — real secrets (DB credentials, JWT secret) live in these.
+# Templates stay tracked.
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Runtime logs
+dev-server.log
+dev-server.err
+*.log
+
+# Guest-submitted media and its derivatives — real names/photos of the
+# couple's family, including children. Never committed (brief section 17).
+api/uploads/
+
+# Deployment snapshots — binary archives of a past build, not source.
+# Flagged in the step-0 report rather than deleted from disk.
+deploy-api-src.tar.gz
+deploy-web-src.tar.gz
+web-policy-pages.tar.gz
+
+# OS / editor cruft
+.DS_Store
+.vscode/
+.idea/
+
+# Claude Code local machine settings (absolute local paths, not shared)
+.claude/settings.local.json
+
+# Local exports, credentials and deployment snapshots
+.deploy*
+.current-deploy-stage
+/-C
+/Admin-Login-Details.pdf
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+.claude/

@@ -1,0 +1,239 @@
+/*
+ * Sign in, create account, and the two password-reset screens.
+ *
+ * Palette and type come from studio-tokens.css, shared with the marketing page
+ * and the consoles — these screens sit between the two, so they must not
+ * invent a third look.
+ *
+ * The layout is the marketing page's hero, turned on its side: a photograph
+ * down one half, the form on white down the other.
+ */
+@import './studio-tokens.css';
+
+.au {
+  display: grid;
+  grid-template-columns: 1.02fr 1fr;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  line-height: 1.65;
+}
+.au *, .au *::before, .au *::after { box-sizing: border-box; }
+.au a { color: inherit; text-decoration: none; }
+.au a:focus-visible,
+.au button:focus-visible,
+.au input:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* --- left panel: the photograph ------------------------------------------ */
+.au-panel { position: relative; overflow: hidden; background: var(--blush); }
+.au-panel img { object-fit: cover; }
+/* Blush at both ends: enough to carry the wordmark at the top and the line at
+   the bottom, and clear through the middle so the photograph is the panel. */
+.au-panel img { filter: saturate(.92) brightness(1.06); }
+.au-panel::after {
+  content: "";
+  position: absolute; inset: 0;
+  /* Rose over the whole panel so any photograph — including a very dark one —
+     reads as warm rather than as soot, then a band at each end for the text. */
+  background:
+    linear-gradient(180deg, rgba(35,32,31,.34) 0%, rgba(35,32,31,0) 30%, rgba(35,32,31,0) 62%, rgba(35,32,31,.58) 100%),
+    linear-gradient(150deg, rgba(193,82,106,.46), rgba(233,169,180,.30));
+}
+.au-panel-inner {
+  position: relative; z-index: 1; height: 100%;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: clamp(24px, 3vw, 44px);
+  color: #fff;
+}
+.au-brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; }
+.au-seal {
+  display: grid; place-items: center;
+  width: 40px; height: 40px; flex: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .92);
+  color: var(--rose);
+  font-family: var(--display);
+  font-weight: 700; font-size: 19px;
+}
+.au-panel-line {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(21px, 2.2vw, 30px);
+  line-height: 1.3;
+  margin: 0 0 18px;
+  max-width: 22ch;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .35);
+}
+.au-panel-rule { height: 1px; margin: 0 0 12px; background: rgba(255, 255, 255, .38); border: 0; }
+.au-panel-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .2em;
+  font-weight: 700;
+  color: rgba(255, 255, 255, .86);
+  margin: 0;
+}
+
+/* --- right panel: the form ----------------------------------------------- */
+.au-side { position: relative; display: grid; place-items: center; padding: 40px clamp(20px, 4vw, 56px); }
+.au-help {
+  position: absolute;
+  top: clamp(20px, 3vw, 34px); right: clamp(20px, 4vw, 44px);
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.au-help:hover { color: var(--rose); }
+.au-form { width: 100%; max-width: 420px; }
+
+.au-eyebrow {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: .22em;
+  font-weight: 700;
+  color: var(--rose);
+  margin: 0;
+}
+.au-title {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: clamp(30px, 3.4vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -.02em;
+  margin: 12px 0 0;
+  text-wrap: balance;
+}
+.au-title em { font-style: italic; color: var(--rose); font-weight: 500; }
+.au-intro { color: var(--ink-2); margin: 12px 0 0; font-size: 15px; }
+.au-intro strong { color: var(--ink); font-weight: 700; }
+
+/* A message from the server — the one place either screen speaks back. */
+.au-banner {
+  margin: 20px 0 0;
+  padding: 12px 15px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(192, 69, 63, .28);
+  background: var(--red-wash);
+  color: #8E332E;
+  font-size: 14px;
+}
+.au-banner-ok {
+  border-color: rgba(78, 138, 107, .3);
+  background: var(--green-wash);
+  color: #35674F;
+}
+
+.au-fields { display: grid; gap: 16px; margin: 26px 0 0; }
+.au-field { display: grid; gap: 7px; }
+.au-labelrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.au-label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.au-labelrow a,
+.au-inlinebtn { font-size: 12.5px; font-weight: 600; color: var(--rose); background: none; border: 0; cursor: pointer; padding: 0; font-family: var(--body); }
+.au-labelrow a:hover,
+.au-inlinebtn:hover { color: var(--rose-deep); }
+
+.au-control {
+  display: flex; align-items: center; gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: 0 14px;
+  color: var(--muted);
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.au-control:focus-within {
+  border-color: var(--rose-soft);
+  box-shadow: 0 0 0 3px var(--rose-wash);
+  background: #fff;
+}
+.au-control svg { flex: none; }
+.au-input {
+  flex: 1; min-width: 0;
+  border: 0; outline: 0; background: transparent;
+  padding: 13px 0;
+  font-family: var(--body); font-size: 15px; color: var(--ink);
+}
+.au-input::placeholder { color: #B6ADAB; }
+.au-input:disabled { opacity: .55; }
+/* The control already draws the focus ring; a second one on the input itself
+   put a rose rectangle inside a grey one. */
+.au-control .au-input:focus-visible { outline: none; }
+.au-toggle {
+  border: 0; background: transparent; cursor: pointer;
+  color: var(--muted); display: grid; place-items: center; padding: 4px;
+}
+.au-toggle:hover { color: var(--rose); }
+.au-note { margin: 0; font-size: 12.5px; color: var(--amber); font-weight: 600; }
+.au-fielderror { margin: 0; font-size: 12.5px; color: var(--red); font-weight: 600; }
+.au-rules { margin: 4px 0 0; padding: 0 0 0 18px; font-size: 12.5px; color: var(--muted); display: grid; gap: 3px; }
+.au-rules li::marker { color: var(--rose-soft); }
+.au-rules li[data-ok="true"] { color: var(--green); }
+
+.au-submit {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  width: 100%;
+  margin: 24px 0 0;
+  padding: 14px 22px;
+  border: 1px solid var(--rose);
+  border-radius: 999px;
+  background: var(--rose);
+  color: #fff;
+  font-family: var(--body); font-size: 15px; font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(193, 82, 106, .22);
+  transition: background .18s ease, transform .18s ease;
+}
+.au-submit:hover:not(:disabled) { background: var(--rose-deep); transform: translateY(-1px); }
+.au-submit:disabled { opacity: .7; cursor: default; }
+
+/* The spinner inside the submit button while it is working. */
+.au-spinner {
+  width: 15px; height: 15px; flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .45);
+  border-top-color: #fff;
+  animation: au-spin .7s linear infinite;
+}
+@keyframes au-spin { to { transform: rotate(360deg); } }
+
+.au-alt { margin: 20px 0 0; font-size: 14px; color: var(--muted); text-align: center; }
+.au-alt a { color: var(--rose); font-weight: 700; }
+.au-alt a:hover { color: var(--rose-deep); }
+
+.au-legal { margin: 26px 0 0; font-size: 12px; color: var(--muted); line-height: 1.55; text-align: center; }
+.au-legal a { color: var(--ink-2); border-bottom: 1px solid var(--line); }
+.au-legal a:hover { color: var(--rose); border-color: var(--rose-soft); }
+
+/* A choice of account type, on the signup screen. */
+.au-types { display: grid; gap: 10px; margin: 22px 0 0; }
+.au-type {
+  display: flex; align-items: flex-start; gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease;
+}
+.au-type:hover { border-color: var(--rose-soft); background: var(--blush-2); }
+.au-type[aria-pressed="true"],
+.au-type[data-on="true"] { border-color: var(--rose); background: var(--blush-2); box-shadow: 0 0 0 3px var(--rose-wash); }
+.au-type b { display: block; font-size: 14.5px; }
+.au-type span { display: block; font-size: 13px; color: var(--muted); }
+
+.au-panel-foot { display: grid; gap: 0; }
+
+@media (max-width: 900px) {
+  .au { grid-template-columns: 1fr; }
+  .au-panel { min-height: 190px; }
+  .au-panel-line { display: none; }
+  .au-side { padding-top: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .au *, .au *::before, .au *::after { transition: none !important; animation: none !important; }
+}

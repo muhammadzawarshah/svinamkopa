@@ -1,0 +1,219 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Heart, Mail, UserRound } from 'lucide-react';
+import { platformApi, type AccountType } from '@/lib/platform-api';
+import { homePathFor, storePlatformSession } from '@/lib/platform-session';
+import { AuthLegal } from './AuthShell';
+import { PasswordField } from './PasswordField';
+import { friendlyAuthError } from './errors';
+
+/**
+ * The rules the API actually enforces, not a guess.
+ *
+ * Taken from SignupDto: eight characters, at least one letter, at least one
+ * digit. They are shown before anyone types rather than thrown back after a
+ * failed submit.
+ */
+const RULES: Array<{ label: string; met: (value: string) => boolean }> = [
+  { label: 'At least 8 characters', met: (value) => value.length >= 8 },
+  { label: 'A letter', met: (value) => /[A-Za-z]/.test(value) },
+  { label: 'A number', met: (value) => /\d/.test(value) },
+];
+
+function Form() {
+  const router = useRouter();
+  const params = useSearchParams();
+  // Set when signup was reached from a package choice, so the customer is
+  // returned to that checkout instead of a dashboard they did not ask for.
+  const next = params.get('next');
+
+  const nameRef = useRef<HTMLInputElement>(null);
+  const [accountType, setAccountType] = useState<AccountType>(
+    params.get('type') === 'organizer' ? 'organizer' : 'couple',
+  );
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [spaceName, setSpaceName] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const isOrganizer = accountType === 'organizer';
+  const rules = useMemo(() => RULES.map((rule) => ({ ...rule, ok: rule.met(password) })), [password]);
+
+  useEffect(() => {
+    if (window.matchMedia('(pointer: fine)').matches) nameRef.current?.focus();
+  }, []);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      const result = await platformApi.signup({
+        fullName,
+        email,
+        password,
+        accountType,
+        // The couple's wedding name seeds their site; an organiser's is their
+        // business. Same input, different meaning, so only one is ever sent.
+        workspaceName: isOrganizer ? undefined : spaceName.trim() || undefined,
+        organizationName: isOrganizer ? spaceName.trim() || undefined : undefined,
+      });
+      storePlatformSession(result.accessToken, result.user);
+      router.push(next ?? homePathFor(result.user));
+    } catch (signupError) {
+      setError(friendlyAuthError(signupError));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <p className="au-eyebrow">Get started</p>
+      <h1 className="au-title">Create your wedding space.</h1>
+      <p className="au-intro">Free for 14 days with everything switched on. No card to start.</p>
+
+      <div aria-live="polite">
+        {error && <p className="au-banner">{error}</p>}
+      </div>
+
+      <div className="au-fields">
+        <div className="au-field">
+          <label className="au-label" htmlFor="fullName">Your name</label>
+          <div className="au-control">
+            <UserRound size={15} />
+            <input
+              ref={nameRef}
+              id="fullName"
+              name="fullName"
+              className="au-input"
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+              autoComplete="name"
+              disabled={busy}
+              minLength={2}
+              required
+            />
+          </div>
+        </div>
+
+        <div className="au-field">
+          <label className="au-label" htmlFor="email">Email</label>
+          <div className="au-control">
+            <Mail size={15} />
+            <input
+              id="email"
+              name="email"
+              type="email"
+              className="au-input"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+              disabled={busy}
+              required
+            />
+          </div>
+        </div>
+
+        <div>
+          <PasswordField
+            id="password"
+            name="password"
+            label="Password"
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+            disabled={busy}
+            describedBy="password-rules"
+          />
+          <ul className="au-rules" id="password-rules" style={{ marginTop: 8 }}>
+            {rules.map((rule) => (
+              <li key={rule.label} className={`au-rule${rule.ok ? ' is-met' : ''}`}>
+                <i aria-hidden="true" />
+                {rule.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <fieldset className="au-field" style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend className="au-label" style={{ padding: 0, marginBottom: 7 }}>
+            What are you here for?
+          </legend>
+          <div className="au-types">
+            <label className="au-type">
+              <input
+                type="radio"
+                name="accountType"
+                value="couple"
+                checked={!isOrganizer}
+                onChange={() => setAccountType('couple')}
+                disabled={busy}
+              />
+              <b>I&apos;m getting married</b>
+              <span>One space for your own day.</span>
+            </label>
+            <label className="au-type">
+              <input
+                type="radio"
+                name="accountType"
+                value="organizer"
+                checked={isOrganizer}
+                onChange={() => setAccountType('organizer')}
+                disabled={busy}
+              />
+              <b>I plan weddings for others</b>
+              <span>Run every client from one account.</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div className="au-field">
+          <label className="au-label" htmlFor="spaceName">
+            {isOrganizer ? 'Business name' : 'Wedding name'}
+          </label>
+          <div className="au-control">
+            <Heart size={15} />
+            <input
+              id="spaceName"
+              name="spaceName"
+              className="au-input"
+              value={spaceName}
+              onChange={(event) => setSpaceName(event.target.value)}
+              placeholder={isOrganizer ? 'e.g. Lahore Wedding Co.' : 'e.g. Aija & Abhi'}
+              disabled={busy}
+            />
+          </div>
+          <p className="au-fielderror" style={{ color: 'var(--text-45)' }}>
+            {isOrganizer
+              ? 'Shown to your clients on their invitations. You can change it later.'
+              : 'Shown on your site and used for its web address. You can change it later.'}
+          </p>
+        </div>
+      </div>
+
+      <button className="au-submit" disabled={busy}>
+        {/* Both children are elements on purpose. With a bare string here,
+            flipping `busy` asked React to insert the spinner and replace the
+            neighbouring text node in one commit, reconciled by index with
+            nothing stable to anchor to — which is what threw
+            "insertBefore: the node ... is not a child of this node". */}
+        {busy && <span className="au-spinner" aria-hidden="true" />}
+        <span>{busy ? 'Creating your account…' : 'Create my account'}</span>
+      </button>
+
+      <p className="au-alt">
+        Already have an account? <Link href="/login">Sign in</Link>
+      </p>
+      <AuthLegal />
+    </form>
+  );
+}
+
+export function SignUpForm() {
+  return <Suspense fallback={<p className="au-intro">Loading…</p>}><Form /></Suspense>;
+}

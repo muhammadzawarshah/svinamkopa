@@ -1,0 +1,54 @@
+# Wedding Studio — the multi-tenant build.
+#
+# Runs as its own compose project (`wedding_studio`) alongside the existing
+# `aija_wedding` deployment, which it does not touch. Nothing here binds :80 or
+# :443, so Traefik — and everything it fronts — is left entirely alone.
+#
+# It joins the existing `20260804-094432_internal` network purely to reach the
+# database container by name. That network is declared external: compose will
+# attach to it, and will never create, modify or remove it.
+
+services:
+  api:
+    image: wedding-studio-api:latest
+    container_name: wedding_studio-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      # Reaches the existing postgres over the shared network, by container name.
+      DATABASE_URL: postgres://wedding:${DB_PASSWORD}@20260804-094432-db-1:5432/wedding
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGIN: ${PUBLIC_WEB_URL}
+      APP_URL: ${PUBLIC_WEB_URL}
+      PLATFORM_SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL}
+      PLATFORM_SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD}
+    volumes:
+      # Guest photos and marketing images outlive the container.
+      - studio_uploads:/app/uploads
+    ports:
+      # Bound to all interfaces so the VPS IP serves it directly.
+      # NOTE: that means plain HTTP — see the note in the README beside this file.
+      - "0.0.0.0:8091:4000"
+    networks:
+      - 20260804-094432_internal
+
+  web:
+    image: wedding-studio-web:latest
+    container_name: wedding_studio-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NODE_ENV: production
+    ports:
+      - "0.0.0.0:8090:3000"
+    networks:
+      - 20260804-094432_internal
+
+volumes:
+  studio_uploads:
+
+networks:
+  20260804-094432_internal:
+    external: true

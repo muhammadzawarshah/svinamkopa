@@ -1,0 +1,24 @@
+# The NestJS API. Two stages so the runtime image carries no build toolchain
+# and no dev dependencies — it is the thing that sits on a server for months.
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY api/package.json api/package-lock.json ./
+RUN npm ci
+COPY api/tsconfig*.json ./
+# No nest-cli.json in this project; `nest build` uses its defaults (src -> dist).
+COPY api/src ./src
+RUN npm run build
+
+FROM node:22-alpine AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+COPY api/package.json api/package-lock.json ./
+# `--omit=dev` here rather than copying node_modules across: the build stage's
+# tree includes the Nest CLI and TypeScript, which the runtime never runs.
+RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=build /app/dist ./dist
+# Guest photos and uploaded marketing images live here; the compose file mounts
+# a volume over it so they survive a redeploy.
+RUN mkdir -p /app/uploads
+EXPOSE 4000
+CMD ["node", "dist/main.js"]

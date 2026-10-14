@@ -1,0 +1,40 @@
+import { NextResponse, type NextRequest } from 'next/server';
+
+/**
+ * Keeps the wrong people off the admin routes before a page renders.
+ *
+ * This is a routing gate, not the authorisation boundary. The boundary is the
+ * API: every admin endpoint is guarded by PlatformSuperAdminGuard and answers
+ * 403 to anyone else, so forging this cookie buys an empty console and nothing
+ * more. What it fixes is the console flashing into view for a fraction of a
+ * second before a client-side check redirects — on a screen that can suspend
+ * and delete real customer accounts, that flash is worth removing.
+ *
+ * The token stays in localStorage, where it was; only the role is readable
+ * here, because a server cannot see localStorage at all.
+ */
+const ROLE_COOKIE = 'platform-role';
+
+const RULES: Array<{ prefix: string; allow: string[]; fallback: string }> = [
+  { prefix: '/superadmin', allow: ['platform_super_admin'], fallback: '/dashboard' },
+  { prefix: '/organizer', allow: ['organizer_owner', 'organizer_staff'], fallback: '/dashboard' },
+];
+
+export function middleware(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  const rule = RULES.find((candidate) => path === candidate.prefix || path.startsWith(`${candidate.prefix}/`));
+  if (!rule) return NextResponse.next();
+
+  const role = request.cookies.get(ROLE_COOKIE)?.value;
+
+  // Not signed in at all: send them to sign in, and back here afterwards.
+  if (!role) {
+    const login = new URL('/login', request.url);
+    login.searchParams.set('next', path);
+    return NextResponse.redirect(login);
+  }
+  if (!rule.allow.includes(role)) return NextResponse.redirect(new URL(rule.fallback, request.url));
+  return NextResponse.next();
+}
+
+export const config = { matcher: ['/superadmin/:path*', '/organizer/:path*'] };

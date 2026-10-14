@@ -1,0 +1,100 @@
+/*
+ * The Wedding Studio palette and type scale.
+ *
+ * One definition, shared by every surface the customer and the platform owner
+ * use: the marketing page (`.lp`), the auth screens (`.au`), the organiser
+ * console (`.ow`), the product dashboards (`.pf`) and the wedding's own setup
+ * screen (`.admin-page`). Adding a selector here is how a new surface opts in;
+ * copying the values into a second file is how two surfaces drift apart.
+ *
+ * A light, warm room: white where reading happens, blush where the page takes
+ * a breath, and one deep rose that every action is painted in.
+ *
+ * Deliberately not on `:root`. The wedding sites the guests see keep their own
+ * gold-on-cream identity, and a global override would reach into screens that
+ * never asked for it.
+ */
+
+.lp,
+.au,
+.ow,
+.pf,
+.admin-page {
+  /* -- colour ---------------------------------------------------------- */
+  --rose: #C1526A;
+  --rose-deep: #A8425A;
+  --rose-soft: #E9A9B4;
+  --rose-wash: rgba(193, 82, 106, .08);
+
+  --blush: #FBEFF0;
+  --blush-2: #FDF7F5;
+  --blush-3: #F7E4E5;
+
+  --paper: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-2: #FBF7F6;
+
+  --ink: #23201F;
+  --ink-2: #4A4341;
+  --muted: #837977;
+
+  --line: #EFE1E2;
+  --line-soft: #F6EBEC;
+
+  --green: #4E8A6B;
+  --green-wash: rgba(78, 138, 107, .12);
+  --red: #C0453F;
+  --red-wash: rgba(192, 69, 63, .1);
+  --amber: #A6741C;
+
+  --shadow-sm: 0 1px 2px rgba(35, 32, 31, .05), 0 6px 18px rgba(193, 82, 106, .07);
+  --shadow-md: 0 2px 6px rgba(35, 32, 31, .06), 0 18px 44px rgba(193, 82, 106, .12);
+  --shadow-lg: 0 30px 70px rgba(35, 32, 31, .16);
+
+  --radius: 14px;
+  --radius-sm: 10px;
+
+  /* -- type ------------------------------------------------------------
+     Playfair comes from the root layout, so it is available on every surface;
+     Karla is loaded by the product layouts and falls back to the root copy. */
+  --display: var(--font-display), 'Playfair Display', Georgia, serif;
+  --body: var(--font-ow-body), var(--font-karla), Karla, ui-sans-serif, system-ui, sans-serif;
+  --mono: var(--font-ow-mono), ui-monospace, 'JetBrains Mono', monospace;
+
+  /* -- the older names -------------------------------------------------
+     The organiser console was written against the dark palette these names
+     came from, in some six hundred places. Pointing them at the new colours
+     rethemes it in one edit and keeps the diff honest: nothing about that
+     page's layout or intent changed, only what its colours resolve to. */
+  --bg: var(--paper);
+  --hero-a: var(--blush);
+  --hero-b: var(--blush-2);
+  --text: var(--ink);
+  --text-70: var(--ink-2);
+  --text-45: var(--muted);
+  --gold: var(--rose);
+  --gold-dk: var(--rose-deep);
+  --gold-bright: var(--rose-deep);
+  --gold-ink: #FFFFFF;
+  --gold-wash: var(--rose-wash);
+  --gold-line: rgba(193, 82, 106, .34);
+  --shadow: var(--shadow-sm);
+}
+
+/*
+ * The shared skin. Kept to what every surface genuinely has in common — the
+ * page ground, the text colour and the body face — so that a surface can adopt
+ * the palette without inheriting layout it did not ask for.
+ */
+.lp,
+.au,
+.ow,
+.pf {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  -webkit-font-smoothing: antialiased;
+  /* Native radios, checkboxes and range thumbs, in the product's rose rather
+     than the browser's blue. */
+  accent-color: var(--rose);
+}

@@ -1,0 +1,132 @@
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { PlatformAuthGuard } from '../auth/platform-auth.guard';
+import { CurrentUser, type PlatformPrincipal } from '../auth/platform-user.decorator';
+import { TenantStatus } from '../platform.enums';
+import {
+  ClientAccessDto,
+  CreateWeddingDto,
+  InviteClientDto,
+  InviteStaffDto,
+  UpdateOrganizationDto,
+  UpdateWeddingDto,
+} from './organizations.dto';
+import { OrganizationsService } from './organizations.service';
+
+/**
+ * The wedding organiser's console: their business, the weddings they run for
+ * clients, and the client accounts attached to each one.
+ *
+ * The guard is applied at controller level so a new endpoint here is protected
+ * by default; which *weddings* a signed-in organiser may touch is then decided
+ * per request by MembershipService, never by an id in the URL.
+ */
+@Controller('platform/org')
+@UseGuards(PlatformAuthGuard)
+export class OrganizationsController {
+  constructor(private readonly organizations: OrganizationsService) {}
+
+  @Get()
+  organization(@CurrentUser() user: PlatformPrincipal) {
+    return this.organizations.requireOrganization(user);
+  }
+
+  @Patch()
+  update(@CurrentUser() user: PlatformPrincipal, @Body() dto: UpdateOrganizationDto) {
+    return this.organizations.updateOrganization(user, dto);
+  }
+
+  /** The organiser's own team, and who is on which wedding. */
+  @Get('staff')
+  staff(@CurrentUser() user: PlatformPrincipal) {
+    return this.organizations.listStaff(user);
+  }
+
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
+  @Post('staff')
+  inviteStaff(@CurrentUser() user: PlatformPrincipal, @Body() dto: InviteStaffDto) {
+    return this.organizations.inviteStaff(user, dto);
+  }
+
+  @Delete('staff/:userId')
+  removeStaff(@CurrentUser() user: PlatformPrincipal, @Param('userId', ParseUUIDPipe) userId: string) {
+    return this.organizations.removeStaff(user, userId);
+  }
+
+  @Get('weddings')
+  weddings(@CurrentUser() user: PlatformPrincipal) {
+    return this.organizations.listWeddings(user);
+  }
+
+  // Each wedding provisions a workspace, a trial and several logins, so this
+  // is worth a ceiling even though the caller is already authenticated.
+  @Throttle({ default: { limit: 30, ttl: 3_600_000 } })
+  @Post('weddings')
+  createWedding(@CurrentUser() user: PlatformPrincipal, @Body() dto: CreateWeddingDto) {
+    return this.organizations.createWedding(user, dto);
+  }
+
+  @Get('weddings/:id')
+  wedding(@CurrentUser() user: PlatformPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.organizations.weddingDetail(user, id);
+  }
+
+  @Patch('weddings/:id')
+  updateWedding(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateWeddingDto,
+  ) {
+    return this.organizations.updateWedding(user, id, dto);
+  }
+
+  /** Archive: the site goes dark, every photo and setting is kept. */
+  @Post('weddings/:id/archive')
+  archive(@CurrentUser() user: PlatformPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.organizations.setWeddingStatus(user, id, TenantStatus.Suspended);
+  }
+
+  @Post('weddings/:id/restore')
+  restore(@CurrentUser() user: PlatformPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.organizations.setWeddingStatus(user, id, TenantStatus.Active);
+  }
+
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
+  @Post('weddings/:id/invite')
+  invite(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: InviteClientDto,
+  ) {
+    return this.organizations.inviteClient(user, id, dto);
+  }
+
+  @Delete('weddings/:id/invites/:inviteId')
+  revokeInvite(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('inviteId', ParseUUIDPipe) inviteId: string,
+  ) {
+    return this.organizations.revokeInvite(user, id, inviteId);
+  }
+
+  /** What the couple may edit on their own site. */
+  @Patch('weddings/:id/members/:userId')
+  setMemberAccess(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) memberUserId: string,
+    @Body() dto: ClientAccessDto,
+  ) {
+    return this.organizations.setMemberAccess(user, id, memberUserId, dto);
+  }
+
+  @Delete('weddings/:id/members/:userId')
+  removeMember(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) memberUserId: string,
+  ) {
+    return this.organizations.removeMember(user, id, memberUserId);
+  }
+}

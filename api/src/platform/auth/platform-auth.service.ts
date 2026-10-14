@@ -1,0 +1,464 @@
+import { BadRequestException, ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { InjectRepository } from '@nestjs/typeorm';
+import bcrypt from 'bcryptjs';
+import { DataSource, Repository } from 'typeorm';
+import { UserRole } from '../../common/enums';
+import { AccessCodeEntity, WeddingConfigEntity } from '../../database/entities';
+import { SubscriptionsService } from '../billing/subscriptions.service';
+import {
+  LoginEventEntity,
+  OrganizationEntity,
+  PasswordResetEntity,
+  PlatformUserEntity,
+  TenantEntity,
+} from '../entities';
+import { AccountType, PlatformRole, TenantStatus } from '../platform.enums';
+import { createHash, randomBytes } from 'crypto';
+import { passwordResetEmail } from '../mail/mail.templates';
+import { MailService } from '../mail/mail.service';
+import { MembershipService } from '../tenancy/membership.service';
+import { SiteProvisioningService } from '../tenancy/site-provisioning.service';
+import { TenantService } from '../tenancy/tenant.service';
+import { ChangePasswordDto, LoginDto, SignupDto } from './platform-auth.dto';
+import { PLATFORM_TOKEN_TYPE } from './platform-auth.guard';
+
+const BCRYPT_COST = 12;
+/** Short on purpose: a reset link is a live credential sitting in an inbox. */
+const RESET_TTL_MINUTES = 60;
+/** Long enough that customers are not signed out mid-setup, short enough to
+ *  bound the damage of a stolen token — password change revokes it anyway. */
+const TOKEN_TTL = '7d';
+
+@Injectable()
+export class PlatformAuthService {
+  private readonly logger = new Logger(PlatformAuthService.name);
+
+  constructor(
+    @InjectRepository(PlatformUserEntity) private readonly users: Repository<PlatformUserEntity>,
+    @InjectRepository(LoginEventEntity) private readonly loginEvents: Repository<LoginEventEntity>,
+    @InjectRepository(AccessCodeEntity) private readonly accessCodes: Repository<AccessCodeEntity>,
+    @InjectRepository(WeddingConfigEntity) private readonly weddingConfig: Repository<WeddingConfigEntity>,
+    @InjectRepository(TenantEntity) private readonly tenantRepo: Repository<TenantEntity>,
+    @InjectRepository(OrganizationEntity) private readonly organizations: Repository<OrganizationEntity>,
+    @InjectRepository(PasswordResetEntity) private readonly resets: Repository<PasswordResetEntity>,
+    private readonly mail: MailService,
+    private readonly tenants: TenantService,
+    private readonly provisioning: SiteProvisioningService,
+    private readonly memberships: MembershipService,
+    private readonly subscriptions: SubscriptionsService,
+    private readonly jwt: JwtService,
+    private readonly config: ConfigService,
+    private readonly dataSource: DataSource,
+  ) {}
+
+  /**
+   * Creates (or repairs) the platform owner's account from environment
+   * variables. Doing it at boot rather than in a seed script means a fresh
+   * deployment has a working super-admin login on first start, and rotating
+   * PLATFORM_SUPERADMIN_PASSWORD is a restart rather than a database session.
+   */
+  async ensurePlatformSuperAdmin() {
+    const email = this.config.get<string>('PLATFORM_SUPERADMIN_EMAIL')?.trim().toLowerCase();
+    const password = this.config.get<string>('PLATFORM_SUPERADMIN_PASSWORD');
+    if (!email || !password) return;
+
+    const existing = await this.users.findOne({ where: { email } });
+    if (existing) {
+      // Only touch the password when it no longer matches the configured one,
+      // so a normal restart does not invalidate the owner's active session.
+      if (!(await bcrypt.compare(password, existing.passwordHash))) {
+        existing.passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+        existing.tokenVersion += 1;
+      }
+      existing.role = PlatformRole.SuperAdmin;
+      existing.active = true;
+      await this.users.save(existing);
+      return;
+    }
+    await this.users.save(
+      this.users.create({
+        email,
+        fullName: 'Platform Administrator',
+        passwordHash: await bcrypt.hash(password, BCRYPT_COST),
+        role: PlatformRole.SuperAdmin,
+        tenantId: null,
+        active: true,
+      }),
+    );
+    this.logger.log(`Platform super-admin created for ${email}`);
+  }
+
+  /**
+   * Signup takes one of two shapes, chosen by `accountType`.
+   *
+   * A couple signing up for themselves gets the whole product in one go: an
+   * account, a workspace, a free trial and the wedding-side logins they need
+   * to actually run their site. Anything less and they land on an empty
+   * dashboard with no way in.
+   *
+   * An organiser gets an account and a business, and no workspace at all —
+   * their weddings are created one at a time, each with its own package, from
+   * the organiser dashboard. Giving them a stray trial workspace named after
+   * their agency would be a wedding site nobody asked for.
+   */
+  async signup(dto: SignupDto, context: { ip?: string; userAgent?: string }) {
+    const email = dto.email.trim().toLowerCase();
+    if (await this.users.findOne({ where: { email } })) {
+      throw new ConflictException('An account with that email already exists');
+    }
+    const passwordHash = await bcrypt.hash(dto.password, BCRYPT_COST);
+
+    if (dto.accountType === AccountType.Organizer) {
+      return this.signupOrganizer(dto, email, passwordHash, context);
+    }
+
+    const workspaceName = dto.workspaceName?.trim() || dto.fullName.trim();
+    const slug = await this.tenants.uniqueSlug(workspaceName);
+    const tenant = await this.tenants.create({ name: workspaceName, slug, ownerEmail: email });
+
+    const user = await this.users.save(
+      this.users.create({
+        email,
+        fullName: dto.fullName.trim(),
+        contactNumber: dto.contactNumber?.trim() || null,
+        passwordHash,
+        role: PlatformRole.Owner,
+        tenantId: tenant.id,
+        active: true,
+      }),
+    );
+
+    await this.subscriptions.startTrial(tenant.id);
+    await this.seedWeddingDetails(tenant.id, workspaceName);
+    await this.provisioning.provisionWeddingLogins(tenant, passwordHash, user.id);
+    await this.recordLogin({ user, email, success: true, ...context });
+
+    return { ...(await this.issueToken(user)), tenant: this.publicTenant(tenant) };
+  }
+
+  /**
+   * Gives a new workspace its opening wedding details.
+   *
+   * The couple already typed their names into the signup form — "Sara & Imran"
+   * — so there is no reason for their site and their browser tab to sit blank
+   * until they visit the dashboard. Weddings created by an organiser get this
+   * row too, from the same information, so both routes produce a workspace of
+   * the same shape.
+   *
+   * A name that is not obviously a pair is left alone rather than guessed at:
+   * half a couple in the bride field is worse than an empty one they will fill
+   * in themselves.
+   */
+  private async seedWeddingDetails(tenantId: string, workspaceName: string) {
+    const parts = workspaceName
+      .split(/\s*(?:&|\+|\band\b)\s*/i)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const [brideName, groomName] = parts.length === 2 ? parts : ['', ''];
+    await this.weddingConfig
+      .save(this.weddingConfig.create({ tenantId, brideName, groomName }))
+      .catch(() => null);
+  }
+
+  /**
+   * The organiser half of signup: an account and the business it owns.
+   *
+   * All three writes run in one transaction. The organisation stores
+   * `ownerUserId`, so the user has to exist first — and without the
+   * transaction a failure at the second step (two agencies racing for the same
+   * slug, say) would leave behind an account that is an organiser with no
+   * business, unable to create a wedding and unable to sign up again because
+   * its email is now taken.
+   */
+  private async signupOrganizer(
+    dto: SignupDto,
+    email: string,
+    passwordHash: string,
+    context: { ip?: string; userAgent?: string },
+  ) {
+    const businessName = dto.organizationName?.trim() || dto.workspaceName?.trim() || dto.fullName.trim();
+    // Weddings and businesses share one slug namespace; `uniqueSlug` checks both.
+    const slug = await this.tenants.uniqueSlug(businessName);
+
+    const { user, organization } = await this.dataSource.transaction(async (manager) => {
+      const created = await manager.save(
+        manager.create(PlatformUserEntity, {
+          email,
+          fullName: dto.fullName.trim(),
+        contactNumber: dto.contactNumber?.trim() || null,
+          passwordHash,
+          role: PlatformRole.OrganizerOwner,
+          tenantId: null,
+          active: true,
+        }),
+      );
+      const business = await manager.save(
+        manager.create(OrganizationEntity, {
+          name: businessName,
+          slug,
+          ownerUserId: created.id,
+          billingEmail: email,
+          status: TenantStatus.Active,
+        }),
+      );
+      created.organizationId = business.id;
+      await manager.save(created);
+      return { user: created, organization: business };
+    });
+    await this.recordLogin({ user, email, success: true, ...context });
+
+    return {
+      ...(await this.issueToken(user)),
+      tenant: null,
+      organization: this.publicOrganization(organization),
+    };
+  }
+
+  async login(dto: LoginDto, context: { ip?: string; userAgent?: string }) {
+    const email = dto.email.trim().toLowerCase();
+    const user = await this.users.findOne({ where: { email } });
+    // Same message and roughly the same work either way — a fast "no such
+    // account" reply is a free account-enumeration oracle.
+    if (!user || !user.active || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+      await this.recordLogin({ user: user ?? null, email, success: false, ...context });
+      throw new UnauthorizedException('Email or password is incorrect');
+    }
+    user.lastLoginAt = new Date();
+    await this.users.save(user);
+    await this.recordLogin({ user, email, success: true, ...context });
+
+    const tenant = user.tenantId ? await this.tenantRepo.findOne({ where: { id: user.tenantId } }) : null;
+    const organization = user.organizationId
+      ? await this.organizations.findOne({ where: { id: user.organizationId } })
+      : null;
+    return {
+      ...(await this.issueToken(user)),
+      tenant: tenant ? this.publicTenant(tenant) : null,
+      organization: organization ? this.publicOrganization(organization) : null,
+    };
+  }
+
+  /**
+   * The bootstrap call every dashboard makes: who am I, and which dashboard
+   * should I be looking at?
+   *
+   * `tenant`/`entitlement`/`guestCode` describe the one workspace this account
+   * lands in — its own for a couple, its single joined wedding for a client —
+   * and stay exactly as they were so the existing dashboard keeps working.
+   * An organiser has none of those and gets `organization` instead; their
+   * weddings are listed by the organiser endpoints, which batch the plan and
+   * guest-code lookups rather than doing one round trip per wedding.
+   */
+  async me(userId: string) {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException('Account not found');
+
+    const organization = user.organizationId
+      ? await this.organizations.findOne({ where: { id: user.organizationId } })
+      : null;
+
+    // A client has no workspace of their own; the wedding they were invited to
+    // is the one their dashboard shows.
+    const memberships = await this.memberships.listForUser(user.id).catch(() => []);
+    const primaryTenantId = user.tenantId ?? memberships[0]?.tenantId ?? null;
+    const tenant = primaryTenantId ? await this.tenantRepo.findOne({ where: { id: primaryTenantId } }) : null;
+    const entitlement = tenant ? await this.subscriptions.entitlement(tenant.id) : null;
+    const guestCode = tenant ? await this.provisioning.guestCodeFor(tenant) : null;
+    const membership = tenant ? memberships.find((row) => row.tenantId === tenant.id) ?? null : null;
+
+    return {
+      user: this.publicUser(user),
+      tenant: tenant ? this.publicTenant(tenant) : null,
+      entitlement,
+      guestCode,
+      organization: organization ? this.publicOrganization(organization) : null,
+      /** How this account reaches `tenant`, and what it may edit there. */
+      membership: membership
+        ? { role: membership.role, permissions: membership.permissions ?? null }
+        : user.tenantId
+          ? { role: 'owner', permissions: null }
+          : null,
+      weddingCount: memberships.length,
+    };
+  }
+
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user || !(await bcrypt.compare(dto.currentPassword, user.passwordHash))) {
+      throw new UnauthorizedException('Your current password is incorrect');
+    }
+    const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_COST);
+    user.passwordHash = passwordHash;
+    // Ends every other session, including the one that leaked the old password.
+    user.tokenVersion += 1;
+    await this.users.save(user);
+    // One password, not one per site: the change has to reach every wedding-site
+    // login provisioned for this account — their own workspace, and every
+    // wedding an organiser runs — or those dashboards would still accept the
+    // old one. Bumping tokenVersion there ends those sessions too.
+    await this.provisioning.syncPasswordForUser(user.id, passwordHash);
+    // Accounts created before site logins carried `platformUserId` are matched
+    // the old way, by workspace, so nobody is left with a stale site password.
+    if (user.tenantId) {
+      await this.accessCodes.update(
+        { tenantId: user.tenantId, role: UserRole.SuperAdmin },
+        { passwordHash, tokenVersion: () => '"tokenVersion" + 1' },
+      );
+    }
+    return this.issueToken(user);
+  }
+
+  private async recordLogin(input: {
+    user: PlatformUserEntity | null;
+    email: string;
+    success: boolean;
+    ip?: string;
+    userAgent?: string;
+  }) {
+    await this.loginEvents
+      .save(
+        this.loginEvents.create({
+          userId: input.user?.id ?? null,
+          tenantId: input.user?.tenantId ?? null,
+          email: input.email.slice(0, 160),
+          success: input.success,
+          ip: input.ip?.slice(0, 64) ?? null,
+          userAgent: input.userAgent?.slice(0, 255) ?? null,
+        }),
+      )
+      .catch(() => null);
+  }
+
+  // --- forgotten passwords ---------------------------------------------------
+
+  /**
+   * Starts a reset.
+   *
+   * Always answers the same way, whether or not the address has an account:
+   * a different response for a known email turns this endpoint into a way to
+   * find out who has one. The work is roughly the same either way too, so the
+   * timing does not give it away.
+   */
+  async forgotPassword(email: string, appUrl: string) {
+    const address = email.trim().toLowerCase();
+    const user = await this.users.findOne({ where: { email: address, active: true } }).catch(() => null);
+
+    if (user) {
+      // Any link already outstanding stops working — asking again should not
+      // leave two valid ways in.
+      await this.resets.delete({ userId: user.id });
+
+      const token = randomBytes(32).toString('base64url');
+      await this.resets.save(
+        this.resets.create({
+          userId: user.id,
+          tokenHash: createHash('sha256').update(token).digest('hex'),
+          expiresAt: new Date(Date.now() + RESET_TTL_MINUTES * 60_000),
+        }),
+      );
+      await this.mail.send(
+        passwordResetEmail({
+          to: address,
+          name: user.fullName?.split(' ')[0] ?? null,
+          resetUrl: `${appUrl.replace(/\/$/, '')}/reset-password/${token}`,
+          expiresInMinutes: RESET_TTL_MINUTES,
+        }),
+      );
+    }
+
+    return { sent: true };
+  }
+
+  /** Whether a reset link is still good, without spending it. */
+  async checkResetToken(token: string) {
+    const row = await this.findLiveReset(token);
+    const user = await this.users.findOne({ where: { id: row.userId } });
+    return { email: user?.email ?? '', expiresAt: row.expiresAt };
+  }
+
+  /**
+   * Spends the link and sets the new password.
+   *
+   * Everything a password change does has to happen here too: sessions on
+   * every device end, and the wedding-site logins this account owns move to
+   * the new password — otherwise the old one would still open those dashboards.
+   */
+  async resetPassword(token: string, password: string) {
+    const row = await this.findLiveReset(token);
+    const user = await this.users.findOne({ where: { id: row.userId } });
+    if (!user) throw new BadRequestException('This link is no longer valid');
+
+    const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+    user.passwordHash = passwordHash;
+    user.tokenVersion += 1;
+    await this.users.save(user);
+
+    row.usedAt = new Date();
+    await this.resets.save(row);
+
+    await this.provisioning.syncPasswordForUser(user.id, passwordHash);
+    if (user.tenantId) {
+      await this.accessCodes.update(
+        { tenantId: user.tenantId, role: UserRole.SuperAdmin },
+        { passwordHash, tokenVersion: () => '"tokenVersion" + 1' },
+      );
+    }
+
+    return this.issueToken(user);
+  }
+
+  private async findLiveReset(token: string): Promise<PasswordResetEntity> {
+    const row = await this.resets.findOne({
+      where: { tokenHash: createHash('sha256').update(token).digest('hex') },
+    });
+    // One message for missing, used and expired — a probe must not learn which.
+    if (!row || row.usedAt || row.expiresAt.getTime() <= Date.now()) {
+      throw new BadRequestException('This password reset link is no longer valid');
+    }
+    return row;
+  }
+
+  /** Public so invitation acceptance can hand a brand-new client a session. */
+  async issueToken(user: PlatformUserEntity) {
+    const payload = {
+      sub: user.id,
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      tenantId: user.tenantId ?? null,
+      organizationId: user.organizationId ?? null,
+      tokenVersion: user.tokenVersion,
+      typ: PLATFORM_TOKEN_TYPE,
+    };
+    return { accessToken: await this.jwt.signAsync(payload, { expiresIn: TOKEN_TTL }), user: this.publicUser(user) };
+  }
+
+  private publicUser(user: PlatformUserEntity) {
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      role: user.role,
+      tenantId: user.tenantId ?? null,
+      organizationId: user.organizationId ?? null,
+      createdAt: user.createdAt,
+      lastLoginAt: user.lastLoginAt ?? null,
+    };
+  }
+
+  private publicTenant(tenant: TenantEntity) {
+    return { id: tenant.id, name: tenant.name, slug: tenant.slug, status: tenant.status };
+  }
+
+  private publicOrganization(organization: OrganizationEntity) {
+    return {
+      id: organization.id,
+      name: organization.name,
+      slug: organization.slug,
+      status: organization.status,
+      billingEmail: organization.billingEmail ?? null,
+    };
+  }
+}

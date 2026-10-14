@@ -1,0 +1,35 @@
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { PlatformAdminModule } from './admin/platform-admin.module';
+import { PlatformAuthModule } from './auth/platform-auth.module';
+import { BillingModule } from './billing/billing.module';
+import { MailModule } from './mail/mail.module';
+import { MarketingModule } from './marketing/marketing.module';
+import { OrganizationsModule } from './organizations/organizations.module';
+import { PlansModule } from './plans/plans.module';
+import { TenancyModule } from './tenancy/tenancy.module';
+import { TenantMiddleware } from './tenancy/tenant.middleware';
+
+/**
+ * The SaaS layer: accounts, workspaces, packages, payments, and the platform
+ * owner's dashboard. It also installs the middleware that resolves a workspace
+ * for every request in the application, including the wedding-side routes.
+ */
+@Module({
+  imports: [
+    MailModule,
+    TenancyModule,
+    PlatformAuthModule,
+    PlansModule,
+    BillingModule,
+    OrganizationsModule,
+    MarketingModule,
+    PlatformAdminModule,
+  ],
+})
+export class PlatformModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    // Every route, wedding-side included: controllers read `req.tenantId`
+    // through the @TenantId() decorator and must never see it unset.
+    consumer.apply(TenantMiddleware).forRoutes('*');
+  }
+}

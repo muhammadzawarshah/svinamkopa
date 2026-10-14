@@ -1,0 +1,39 @@
+const mediaBase = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api').replace(/\/api$/, '');
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  images: { unoptimized: true },
+  /**
+   * The dev-only build indicator sits in the bottom-left corner, which is
+   * where the owner's "Site setup / Memories / Dashboard" chip lives — it
+   * covered the first link and made the chip look broken in development,
+   * while production (no indicator) was fine. Remove this line to bring the
+   * indicator back.
+   */
+  devIndicators: false,
+  async headers() {
+    return [
+      {
+        source: '/banner.jpg',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      },
+      {
+        source: '/banner.webp',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      },
+      {
+        source: '/couple.jpeg',
+        headers: [{ key: 'Cache-Control', value: 'private, max-age=3600, stale-while-revalidate=86400' }],
+      },
+    ];
+  },
+  async rewrites() {
+    return [
+      {
+        source: '/uploads/:path*',
+        destination: `${mediaBase}/uploads/:path*`,
+      },
+    ];
+  },
+};
+export default nextConfig;

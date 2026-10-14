@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Superadmin Console — Design Reference</title>
+  <style>
+    /* This file is a committed layout reference, not the live UI.
+       It documents the intended structure of the seven-section superadmin
+       console so the design intent survives alongside the code.
+       The live implementation lives in:
+         src/app/superadmin/page.tsx
+         src/components/platform/*.tsx
+         src/styles/platform.css  (.pf-admin block)
+    */
+
+    :root {
+      --bg:      #0d0b13;
+      --surface: #17141f;
+      --surf2:   #1e1a29;
+      --line:    #2c2738;
+      --text:    #f4f1fa;
+      --muted:   #a49dba;
+      --hint:    #726d7c;
+      --gold:    #c9a227;
+      --gold-s:  rgba(201,162,39,.13);
+      --gold-l:  rgba(201,162,39,.35);
+      --good:    #4ade80;
+      --bad:     #f87171;
+      --warn:    #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; font-size: 14px; }
+
+    /* Top bar */
+    .topbar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 24px; border-bottom: 1px solid var(--line);
+      background: var(--surface); position: sticky; top: 0; z-index: 10;
+    }
+    .brand { font-weight: 700; font-size: 15px; }
+    .badge {
+      padding: 3px 10px; border-radius: 999px; font-size: 10px; font-weight: 800;
+      letter-spacing: .07em; text-transform: uppercase;
+      background: var(--gold-s); border: 1px solid var(--gold-l); color: var(--gold);
+    }
+    .nav-links { display: flex; gap: 8px; margin-left: auto; }
+    .nav-link {
+      padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line);
+      color: var(--muted); font-size: 13px; text-decoration: none;
+    }
+    .nav-link[aria-current] { color: var(--gold); border-color: var(--gold-l); }
+    .admin-user { display: flex; align-items: center; gap: 8px; margin-left: 12px; }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--gold-s); border: 1px solid var(--gold-l);
+      color: var(--gold); display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    /* Shell */
+    .shell { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 53px); }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--surface); border-right: 1px solid var(--line);
+      padding: 12px 8px; display: flex; flex-direction: column;
+    }
+    .nav-group { margin-top: 12px; }
+    .nav-label {
+      padding: 0 12px 5px; font-size: 10px; font-weight: 700;
+      letter-spacing: .10em; text-transform: uppercase; color: var(--hint);
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; border-radius: 10px; border-left: 3px solid transparent;
+      color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .nav-item.active { background: var(--gold-s); color: var(--gold); border-left-color: var(--gold); }
+    .sidebar-note {
+      margin-top: auto; padding: 10px 8px 0; border-top: 1px solid var(--line);
+      color: var(--hint); font-size: 11px; line-height: 1.5;
+    }
+
+    /* Main */
+    .main { padding: 28px 32px; }
+
+    /* Section header */
+    .section-head { padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--gold); }
+    .section-title { font-size: 26px; font-weight: 600; margin: 4px 0; }
+    .section-desc { font-size: 13px; color: var(--muted); }
+
+    /* KPI grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+      padding: 18px 20px; position: relative; overflow: hidden;
+    }
+    .kpi::before { content:''; position:absolute; top:0;left:0;width:100%;height:3px; background: var(--muted); }
+    .kpi.paying::before { background: var(--gold); }
+    .kpi.trial::before  { background: var(--bad); }
+    .kpi-value { font-size: 30px; font-weight: 700; }
+    .kpi.paying .kpi-value { color: var(--gold); }
+    .kpi.trial  .kpi-value { color: var(--bad); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Attention panel */
+    .attention {
+      background: var(--surface); border: 1px solid rgba(245,158,11,.18);
+      border-left: 3px solid var(--warn); border-radius: 14px; padding: 18px;
+    }
+    .attention-title { font-size: 12px; font-weight: 700; color: var(--warn); margin-bottom: 12px; }
+    .arow { display:flex; justify-content:space-between; align-items:center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+    .arow:last-child { border-bottom:0; }
+    .pill { padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; background:var(--surf2); border:1px solid var(--line); color:var(--muted); }
+    .pill.urgent { background:rgba(248,113,113,.12); border-color:rgba(248,113,113,.35); color:var(--bad); }
+
+    /* Two-col */
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+    /* Chips */
+    .chips { display:flex; gap:6px; margin-bottom:14px; }
+    .chip { padding:5px 14px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--muted); font-size:12px; font-weight:600; cursor:pointer; }
+    .chip.on { background:var(--gold-s); border-color:var(--gold-l); color:var(--gold); }
+
+    /* Table */
+    .table-wrap { border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th { background:var(--surf2); color:var(--muted); font-size:11px; padding:10px 14px; text-align:left; border-bottom:1px solid var(--line); }
+    td { padding:11px 14px; border-bottom:1px solid var(--line); }
+    tr:last-child td { border-bottom:0; }
+
+    /* Tags */
+    .tag { display:inline-block; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:600; background:var(--surf2); border:1px solid var(--line); color:var(--muted); }
+    .tag.good { background:rgba(74,222,128,.12); border-color:rgba(74,222,128,.35); color:var(--good); }
+    .tag.bad  { background:rgba(248,113,113,.12); border-color:rgba(248,113,113,.35); color:var(--bad); }
+    .tag.warn { background:rgba(245,158,11,.12); border-color:rgba(245,158,11,.35); color:var(--warn); }
+
+    /* ⋯ menu trigger */
+    .menu-btn { width:28px; height:28px; border-radius:7px; border:1px solid var(--line); background:transparent; color:var(--muted); cursor:pointer; font-size:15px; }
+
+    /* Dialog */
+    .dialog-demo {
+      background:var(--surface); border:1px solid var(--line); border-radius:18px;
+      padding:26px; max-width:420px; margin:24px 0; box-shadow:0 24px 64px rgba(0,0,0,.5);
+    }
+    .dialog-title { font-size:18px; font-weight:700; margin-bottom:10px; }
+    .dialog-body  { font-size:14px; color:var(--muted); line-height:1.6; margin-bottom:18px; }
+    .dialog-actions { display:flex; gap:8px; justify-content:flex-end; }
+    .btn { padding:7px 16px; border-radius:10px; border:1px solid var(--line); background:var(--surf2); color:var(--text); font-size:13px; cursor:pointer; }
+    .btn.primary { background:var(--gold); border-color:var(--gold); color:#201a05; }
+    .btn.danger  { border-color:rgba(248,113,113,.35); color:var(--bad); background:transparent; }
+    .btn:disabled { opacity:.4; cursor:not-allowed; }
+
+    /* Save bar */
+    .save-bar {
+      position:sticky; bottom:0; display:flex; align-items:center; justify-content:space-between;
+      padding:12px 20px; background:var(--surface); border-top:1px solid var(--gold-l);
+      box-shadow:0 -8px 32px rgba(0,0,0,.4);
+    }
+
+    /* Card */
+    .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; }
+    .card-title { font-size:14px; font-weight:700; margin-bottom:4px; }
+
+    /* Mono */
+    .mono { font-family:ui-monospace,SFMono-Regular,monospace; font-size:12px; color:var(--muted); }
+
+    h2.section { font-size:13px; font-weight:700; color:var(--muted); margin:28px 0 12px; text-transform:uppercase; letter-spacing:.07em; }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="brand">Wedding Studio</div>
+  <span class="badge">⚡ Platform mode</span>
+  <div class="nav-links">
+    <a href="#" class="nav-link">Packages</a>
+    <a href="#" class="nav-link">Dashboard</a>
+    <a href="#" class="nav-link" aria-current="page">Platform</a>
+    <a href="#" class="nav-link">Sign out</a>
+  </div>
+  <div class="admin-user">
+    <span style="font-size:12px;color:var(--muted)">admin@example.com</span>
+    <div class="avatar">SA</div>
+  </div>
+</div>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="nav-group">
+      <p class="nav-label">Manage</p>
+      <div class="nav-item active">📊 Overview</div>
+      <div class="nav-item">👥 Accounts</div>
+      <div class="nav-item">💼 Organisers</div>
+      <div class="nav-item">💳 Payments</div>
+      <div class="nav-item">🔐 Sign-in activity</div>
+    </div>
+    <div class="nav-group">
+      <p class="nav-label">Configuration</p>
+      <div class="nav-item">💰 Packages &amp; rates</div>
+      <div class="nav-item">🖼️ Website images</div>
+    </div>
+    <p class="sidebar-note">Every action taken here is logged against your admin account.</p>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- OVERVIEW SECTION -->
+    <div class="section-head">
+      <p class="eyebrow">Platform</p>
+      <h1 class="section-title">Overview</h1>
+      <p class="section-desc">Live numbers across every account on the platform.</p>
+    </div>
+
+    <!-- KPI strip -->
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-value">11</div><div class="kpi-label">Weddings</div></div>
+      <div class="kpi"><div class="kpi-value">9</div><div class="kpi-label">Organisers</div></div>
+      <div class="kpi paying"><div class="kpi-value">2</div><div class="kpi-label">Paying</div></div>
+      <div class="kpi trial"><div class="kpi-value">10</div><div class="kpi-label">On free trial</div></div>
+    </div>
+
+    <!-- Revenue + Attention -->
+    <div class="two-col">
+      <div class="card">
+        <p class="card-title" style="margin-bottom:12px">Revenue</p>
+        <p style="font-size:13px;color:var(--muted)">No payments taken yet.</p>
+      </div>
+      <div class="attention">
+        <p class="attention-title">⚠ Trials ending soon</p>
+        <div class="arow">
+          <div>
+            <div style="font-weight:600">Aija &amp; Abhi</div>
+            <div class="mono">/aija-abhi</div>
+          </div>
+          <span class="pill urgent">11d left</span>
+        </div>
+        <div class="arow">
+          <div>
+            <div style="font-weight:600">Sam &amp; Jo</div>
+            <div class="mono">/sam-jo</div>
+          </div>
+          <span class="pill urgent">12d left</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Accounts section preview -->
+    <h2 class="section">Accounts — table preview</h2>
+    <div class="chips">
+      <button class="chip on">All <span style="margin-left:4px;padding:1px 6px;border-radius:999px;background:var(--gold-s);color:var(--gold);font-size:10px">11</span></button>
+      <button class="chip">Trial</button>
+      <button class="chip">Paying</button>
+      <button class="chip">Suspended</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Workspace</th><th>Organiser</th><th>Owner</th>
+            <th>Package</th><th style="text-align:right">Photos</th>
+            <th>Joined</th><th>Status</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Aija &amp; Abhi</strong><div class="mono">/aija-abhi</div></td>
+            <td>Azure Events</td>
+            <td><div>Aija Patel</div><div class="mono" style="font-size:11px">aija@example.com</div></td>
+            <td><span class="tag warn">Complete</span><div style="font-size:11px;color:var(--muted);margin-top:3px">Trial · ends 12 Sep 2026</div></td>
+            <td style="text-align:right;font-family:ui-monospace,monospace">47</td>
+            <td style="color:var(--muted)">1 Aug 2026</td>
+            <td><span class="tag good">Active</span></td>
+            <td><button class="menu-btn">⋯</button></td>
+          </tr>
+          <tr>
+            <td><strong>Priya &amp; Ravi</strong><div class="mono">/priya-ravi</div></td>
+            <td><span style="color:var(--muted)">Direct signup</span></td>
+            <td><div>Priya Sharma</div><div class="mono" style="font-size:11px">priya@example.com</div></td>
+            <td><span class="tag good">Website</span><div style="font-size:11px;color:var(--muted);margin-top:3px">Yearly · renews Jan 2027</div></td>
+            <td style="text-align:right;font-family:ui-monospace,monospace">12</td>
+            <td style="color:var(--muted)">15 Jul 2026</td>
+            <td><span class="tag good">Active</span></td>
+            <td><button class="menu-btn">⋯</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Dialogs preview -->
+    <h2 class="section">Delete dialog</h2>
+    <div class="dialog-demo">
+      <p class="dialog-title">Delete "Aija &amp; Abhi"?</p>
+      <div class="dialog-body">
+        <p style="margin-bottom:8px"><strong>This cannot be undone.</strong> Deleting this workspace permanently destroys:</p>
+        <ul style="margin:0 0 8px;padding-left:20px;line-height:1.7">
+          <li>Every photo and memory uploaded by guests</li>
+          <li>All guest access codes and invitations</li>
+          <li>The public wedding website at <code>/aija-abhi</code></li>
+          <li>All subscription and billing records for this workspace</li>
+        </ul>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:6px">Type <code style="background:var(--surf2);padding:1px 5px;border-radius:4px">aija-abhi</code> to confirm:</p>
+      <input type="text" placeholder="aija-abhi" style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);color:var(--text);font-size:14px;margin-bottom:16px" />
+      <div class="dialog-actions">
+        <button class="btn">Cancel</button>
+        <button class="btn danger" disabled>Delete permanently</button>
+      </div>
+    </div>
+
+    <!-- Packages & save bar preview -->
+    <h2 class="section">Packages — save bar</h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">
+      Changes go live on save. Existing customers keep their agreed rate until renewal.
+    </p>
+    <div class="save-bar">
+      <span>You have unsaved changes to package rates.</span>
+      <div style="display:flex;gap:8px">
+        <button class="btn">Discard</button>
+        <button class="btn primary">Save changes</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+</body>
+</html>

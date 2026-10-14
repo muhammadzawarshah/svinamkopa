@@ -1,0 +1,428 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { PlatformShell } from '@/components/platform/PlatformShell';
+import { platformApi, type Wedding } from '@/lib/platform-api';
+import { isOrganizer, readPlatformToken, readPlatformUser, type PlatformOrganization } from '@/lib/platform-session';
+
+type Filter = 'upcoming' | 'needs-setup' | 'past' | 'all';
+
+const FILTERS: Array<{ key: Filter; label: string }> = [
+  { key: 'upcoming', label: 'Upcoming' },
+  { key: 'needs-setup', label: 'Needs setup' },
+  { key: 'past', label: 'Past' },
+  { key: 'all', label: 'All' },
+];
+
+const DAY = 86_400_000;
+/** Midnight today, so "upcoming" does not flip at lunchtime. */
+function startOfToday(): number {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+}
+
+function dateOf(wedding: Wedding): number | null {
+  if (!wedding.weddingDate) return null;
+  const time = new Date(wedding.weddingDate).getTime();
+  return Number.isNaN(time) ? null : time;
+}
+
+/** `In 12 days`, `In 6 weeks`, or just the year once it is far enough out. */
+function relativeTime(time: number | null): string {
+  if (time === null) return 'Date not set';
+  const days = Math.round((time - startOfToday()) / DAY);
+  if (days < 0) return `${new Date(time).getFullYear()}`;
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  if (days < 14) return `In ${days} days`;
+  if (days < 60) return `In ${Math.round(days / 7)} weeks`;
+  if (days < 365) return `In ${Math.round(days / 30)} months`;
+  return `${new Date(time).getFullYear()}`;
+}
+
+/** Days left on a trial, or null when the plan is not a trial. */
+function trialDaysLeft(wedding: Wedding): number | null {
+  const plan = wedding.plan;
+  if (!plan?.isTrial || !plan.expiresAt) return null;
+  return Math.max(0, Math.ceil((new Date(plan.expiresAt).getTime() - Date.now()) / DAY));
+}
+
+/**
+ * One pill per wedding, chosen from what the API actually reports.
+ *
+ * There is deliberately no "Not shared yet": nothing in the product records
+ * whether a couple has handed their link out, and inventing it from an
+ * unrelated field would put a claim on screen we cannot stand behind.
+ */
+function statusOf(wedding: Wedding): { label: string; tone: string } {
+  if (wedding.status === 'suspended') return { label: 'Archived', tone: '' };
+  const plan = wedding.plan;
+  if (!plan) return { label: 'No package', tone: '' };
+  if (plan.status === 'expired') return { label: 'Expired', tone: 'is-urgent' };
+  const trial = trialDaysLeft(wedding);
+  if (trial !== null) {
+    return {
+      label: `Trial · ${trial} ${trial === 1 ? 'day' : 'days'}`,
+      tone: trial <= 3 ? 'is-urgent' : 'is-trial',
+    };
+  }
+  if (plan.status === 'cancelled') return { label: 'Cancelled', tone: '' };
+  return { label: 'Live', tone: 'is-live' };
+}
+
+/** The couple's names with the ampersand set apart, when there are two. */
+function CoupleNames({ name }: { name: string }) {
+  const parts = name.split(/\s*(?:&|\+|\band\b)\s*/i).filter(Boolean);
+  if (parts.length !== 2) return <>{name}</>;
+  return (
+    <>
+      {parts[0]}
+      <span className="ow-amp">&amp;</span>
+      {parts[1]}
+    </>
+  );
+}
+
+/**
+ * The organiser's home: every wedding they run, what still needs doing, and
+ * the one form that adds another.
+ */
+export default function OrganizerPage() {
+  const router = useRouter();
+  const [organization, setOrganization] = useState<PlatformOrganization | null>(null);
+  const [weddings, setWeddings] = useState<Wedding[]>([]);
+  const [filter, setFilter] = useState<Filter>('upcoming');
+  const [query, setQuery] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    const [org, list] = await Promise.all([platformApi.organization(), platformApi.weddings()]);
+    setOrganization(org);
+    setWeddings(list);
+  }, []);
+
+  useEffect(() => {
+    if (!readPlatformToken()) {
+      router.replace('/login?next=%2Forganizer');
+      return;
+    }
+    // The API enforces this too; this only avoids rendering a console that
+    // would answer 403 to every request in it.
+    if (!isOrganizer(readPlatformUser())) {
+      router.replace('/dashboard');
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load()
+      .catch((loadError) => setError(loadError instanceof Error ? loadError.message : 'Could not load your weddings'))
+      .finally(() => setLoading(false));
+  }, [load, router]);
+
+  /** Soonest upcoming first; anything without a date sorts to the end. */
+  const sorted = useMemo(() => {
+    const today = startOfToday();
+    return [...weddings].sort((a, b) => {
+      const aTime = dateOf(a);
+      const bTime = dateOf(b);
+      if (aTime === null && bTime === null) return a.name.localeCompare(b.name);
+      if (aTime === null) return 1;
+      if (bTime === null) return -1;
+      const aPast = aTime < today;
+      const bPast = bTime < today;
+      // Past weddings sit after upcoming ones, most recent of them first.
+      if (aPast !== bPast) return aPast ? 1 : -1;
+      return aPast ? bTime - aTime : aTime - bTime;
+    });
+  }, [weddings]);
+
+  /** The single soonest upcoming wedding, which the design marks in gold. */
+  const soonestId = useMemo(() => {
+    const today = startOfToday();
+    return sorted.find((wedding) => {
+      const time = dateOf(wedding);
+      return wedding.status !== 'suspended' && time !== null && time >= today;
+    })?.id ?? null;
+  }, [sorted]);
+
+  const stats = useMemo(() => {
+    const today = startOfToday();
+    const live = weddings.filter((wedding) => wedding.status !== 'suspended');
+    const upcoming = live.filter((wedding) => (dateOf(wedding) ?? -1) >= today);
+    const nextTime = upcoming.map(dateOf).filter((t): t is number => t !== null).sort((a, b) => a - b)[0];
+    return {
+      upcoming: upcoming.length,
+      needSetup: live.filter((wedding) => wedding.setup && wedding.setup.ready < wedding.setup.total).length,
+      trialSoon: live.filter((wedding) => {
+        const days = trialDaysLeft(wedding);
+        return days !== null && days <= 7;
+      }).length,
+      nextIn: nextTime === undefined ? '—' : `${Math.max(0, Math.round((nextTime - today) / DAY))} days`,
+    };
+  }, [weddings]);
+
+  const visible = useMemo(() => {
+    const today = startOfToday();
+    const term = query.trim().toLowerCase();
+    return sorted.filter((wedding) => {
+      if (term && !wedding.name.toLowerCase().includes(term) && !(wedding.guestCode ?? '').includes(term)) {
+        return false;
+      }
+      // Archived weddings stay out of the working lists and appear, dimmed,
+      // only under "All" — so nothing is ever lost, and nothing clutters.
+      const archived = wedding.status === 'suspended';
+      const time = dateOf(wedding);
+      switch (filter) {
+        case 'upcoming': return !archived && time !== null && time >= today;
+        case 'needs-setup': return !archived && !!wedding.setup && wedding.setup.ready < wedding.setup.total;
+        case 'past': return !archived && time !== null && time < today;
+        case 'all': return true;
+      }
+    });
+  }, [sorted, filter, query]);
+
+  if (loading) return <PlatformShell><p className="pf-empty">Loading your weddings…</p></PlatformShell>;
+
+  const needSetupSentence = stats.needSetup > 0
+    ? ` ${stats.needSetup} still ${stats.needSetup === 1 ? 'needs' : 'need'} setup.`
+    : ' Every site has its details in place.';
+
+  return (
+    <PlatformShell>
+      <div className="ow">
+        <header className="ow-head">
+          <div>
+            <p className="ow-eyebrow">Organizer</p>
+            <h1 className="ow-title">My weddings</h1>
+            <p className="ow-summary">
+              {weddings.length === 0
+                ? `${organization?.name ?? 'Your business'} has no weddings yet.`
+                : `${weddings.length} ${weddings.length === 1 ? 'wedding' : 'weddings'}.${needSetupSentence}`}
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            {/* Managing the team is the owner's job; the API returns 403 for staff. */}
+            {readPlatformUser()?.role === 'organizer_owner' && (
+              <Link href="/organizer/team" className="ow-btn ow-btn-quiet">Team</Link>
+            )}
+            <button type="button" className="ow-btn" onClick={() => setShowForm((open) => !open)}>
+              {showForm ? 'Close' : '+ New wedding'}
+            </button>
+          </div>
+        </header>
+
+        {error && <p className="ow-error">{error}</p>}
+
+        {showForm && (
+          <NewWeddingForm
+            onCreated={(wedding) => {
+              setShowForm(false);
+              router.push(`/organizer/weddings/${wedding.id}`);
+            }}
+          />
+        )}
+
+        {weddings.length === 0 ? (
+          !showForm && (
+            <div className="ow-empty">
+              <h2 className="ow-h">Add your first wedding</h2>
+              <p>
+                You get a working site straight away on a 14-day trial: its own guest code, its own
+                web address, and a dashboard you open with the password you already use. Choose the
+                package that client needs whenever you are ready.
+              </p>
+              <button type="button" className="ow-btn" onClick={() => setShowForm(true)}>+ New wedding</button>
+            </div>
+          )
+        ) : (
+          <>
+            <div className="ow-stats">
+              <div className="ow-stat">
+                <p className="ow-eyebrow">Upcoming</p>
+                <p className="ow-stat-value">{stats.upcoming}</p>
+              </div>
+              <div className="ow-stat">
+                <p className="ow-eyebrow">Need setup</p>
+                <p className="ow-stat-value is-gold">{stats.needSetup}</p>
+              </div>
+              <div className="ow-stat">
+                <p className="ow-eyebrow">Trial ending soon</p>
+                <p className="ow-stat-value is-red">{stats.trialSoon}</p>
+              </div>
+              <div className="ow-stat">
+                <p className="ow-eyebrow">Next wedding</p>
+                <p className="ow-stat-value">{stats.nextIn}</p>
+              </div>
+            </div>
+
+            <div className="ow-toolbar">
+              <div className="ow-segment" role="group" aria-label="Filter weddings">
+                {FILTERS.map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    aria-pressed={filter === option.key}
+                    onClick={() => setFilter(option.key)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <input
+                className="ow-input ow-search"
+                type="search"
+                placeholder="Search by couple or guest code"
+                aria-label="Search weddings by couple name or guest code"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </div>
+
+            <div className="ow-cols" aria-hidden="true">
+              <span>Date</span><span>Couple</span><span>Setup</span><span>Status</span><span />
+            </div>
+
+            {visible.length === 0 ? (
+              <p className="pf-empty">No weddings match that.</p>
+            ) : (
+              <div className="ow-rows">
+                {visible.map((wedding) => (
+                  <WeddingRow key={wedding.id} wedding={wedding} isSoonest={wedding.id === soonestId} />
+                ))}
+              </div>
+            )}
+
+            <button type="button" className="ow-addtile" onClick={() => setShowForm(true)}>
+              + Add another wedding
+            </button>
+          </>
+        )}
+      </div>
+    </PlatformShell>
+  );
+}
+
+/** One wedding: a whole row that behaves like the link it is. */
+function WeddingRow({ wedding, isSoonest }: { wedding: Wedding; isSoonest: boolean }) {
+  const time = dateOf(wedding);
+  const date = time === null ? null : new Date(time);
+  const status = statusOf(wedding);
+  const setup = wedding.setup;
+  const done = !!setup && setup.ready === setup.total;
+
+  return (
+    <Link
+      href={`/organizer/weddings/${wedding.id}`}
+      className={`ow-row${wedding.status === 'suspended' ? ' is-archived' : ''}`}
+    >
+      <span className={`ow-datechip${isSoonest ? ' soon' : ''}`}>
+        <b>{date ? date.getDate() : '–'}</b>
+        <span>{date ? date.toLocaleDateString('en-GB', { month: 'short' }) : '—'}</span>
+      </span>
+
+      <span>
+        <span className="ow-couple"><CoupleNames name={wedding.name} /></span>
+        <span className="ow-meta">
+          <span className={isSoonest ? 'is-soon' : undefined}>{relativeTime(time)}</span>
+          {date && <span>{date.getFullYear()}</span>}
+          {wedding.guestCode && <span className="ow-minipill">{wedding.guestCode}</span>}
+        </span>
+      </span>
+
+      {/* A wedding with no setup reading at all shows nothing rather than a
+          bar stuck at zero, which would read as "nothing done". */}
+      {setup ? (
+        <span className="ow-setup">
+          <span className="ow-setup-track">
+            <span
+              className={`ow-setup-fill${done ? ' is-done' : ''}`}
+              style={{ width: `${(setup.ready / setup.total) * 100}%` }}
+            />
+          </span>
+          <span className="ow-setup-count">{setup.ready}/{setup.total}</span>
+        </span>
+      ) : (
+        <span />
+      )}
+
+      <span><span className={`ow-status ${status.tone}`}>{status.label}</span></span>
+      <ChevronRight size={17} className="ow-chev" aria-hidden="true" />
+    </Link>
+  );
+}
+
+/**
+ * Only the couple's names are required. Everything else is filled in later in
+ * the wedding's own dashboard — asking an organiser for a venue address before
+ * they can create the site would stall them at the one screen they cannot skip.
+ */
+function NewWeddingForm({ onCreated }: { onCreated: (wedding: Wedding) => void }) {
+  const [brideName, setBride] = useState('');
+  const [groomName, setGroom] = useState('');
+  const [weddingDate, setDate] = useState('');
+  const [venueName, setVenue] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      onCreated(
+        await platformApi.createWedding({
+          brideName,
+          groomName,
+          weddingDate: weddingDate || undefined,
+          venueName: venueName.trim() || undefined,
+          clientEmail: clientEmail.trim() || undefined,
+        }),
+      );
+    } catch (createError) {
+      setError(createError instanceof Error ? createError.message : 'Could not create this wedding');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="ow-card" onSubmit={submit} style={{ marginBottom: 22 }}>
+      <h2 className="ow-h">New wedding</h2>
+      <p className="ow-sub">
+        This creates a private site for the couple with a 14-day trial. You choose its package on
+        the next screen.
+      </p>
+      <div className="ow-fields" style={{ marginTop: 18 }}>
+        <div className="ow-field">
+          <label className="ow-label" htmlFor="brideName">Bride</label>
+          <input id="brideName" className="ow-input" value={brideName} onChange={(e) => setBride(e.target.value)} required />
+        </div>
+        <div className="ow-field">
+          <label className="ow-label" htmlFor="groomName">Groom</label>
+          <input id="groomName" className="ow-input" value={groomName} onChange={(e) => setGroom(e.target.value)} required />
+        </div>
+        <div className="ow-field">
+          <label className="ow-label" htmlFor="newWeddingDate">Wedding date</label>
+          <input id="newWeddingDate" type="date" className="ow-input" value={weddingDate} onChange={(e) => setDate(e.target.value)} />
+        </div>
+        <div className="ow-field">
+          <label className="ow-label" htmlFor="venueName">Venue</label>
+          <input id="venueName" className="ow-input" value={venueName} onChange={(e) => setVenue(e.target.value)} placeholder="Optional" />
+        </div>
+        <div className="ow-field" style={{ gridColumn: 'span 2' }}>
+          <label className="ow-label" htmlFor="newClientEmail">Client email</label>
+          <input id="newClientEmail" type="email" className="ow-input" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} placeholder="Optional — you can invite them later" />
+        </div>
+      </div>
+      {error && <p className="ow-error">{error}</p>}
+      <div className="ow-formfoot">
+        <p className="ow-help">Used to invite the couple to their own login once the site is ready.</p>
+        <button className="ow-btn" disabled={busy}>{busy ? 'Creating the site…' : 'Create wedding'}</button>
+      </div>
+    </form>
+  );
+}

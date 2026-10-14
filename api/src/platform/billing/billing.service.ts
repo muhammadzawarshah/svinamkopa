@@ -1,0 +1,324 @@
+import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { OrganizationEntity, PaymentEntity, SubscriptionEntity, TenantEntity } from '../entities';
+import { BillingCycle, PaymentProvider, PaymentStatus, PlanKey } from '../platform.enums';
+import { PlansService } from '../plans/plans.service';
+import { PayPalProvider } from './paypal.provider';
+import { StripeProvider } from './stripe.provider';
+import { SubscriptionsService } from './subscriptions.service';
+
+@Injectable()
+export class BillingService implements OnModuleInit {
+  private readonly logger = new Logger(BillingService.name);
+
+  constructor(
+    @InjectRepository(PaymentEntity) private readonly payments: Repository<PaymentEntity>,
+    @InjectRepository(SubscriptionEntity) private readonly subscriptionRepo: Repository<SubscriptionEntity>,
+    @InjectRepository(TenantEntity) private readonly tenants: Repository<TenantEntity>,
+    @InjectRepository(OrganizationEntity) private readonly organizations: Repository<OrganizationEntity>,
+    private readonly subscriptions: SubscriptionsService,
+    private readonly plans: PlansService,
+    private readonly stripe: StripeProvider,
+    private readonly paypal: PayPalProvider,
+    private readonly config: ConfigService,
+  ) {}
+
+  /**
+   * Adds the commission columns where they are missing.
+   *
+   * TypeORM only synchronises the schema outside production, so a deployed
+   * database would otherwise be missing these and every checkout would fail on
+   * the insert. Same approach AuthService uses for the columns it added.
+   */
+  async onModuleInit() {
+    try {
+      await this.organizations.query(
+        'ALTER TABLE organizations ADD COLUMN IF NOT EXISTS "commissionRate" integer NOT NULL DEFAULT 0',
+      );
+      await this.payments.query(
+        'ALTER TABLE platform_payments ADD COLUMN IF NOT EXISTS "organizationId" uuid, ' +
+          'ADD COLUMN IF NOT EXISTS "commissionRate" integer NOT NULL DEFAULT 0, ' +
+          'ADD COLUMN IF NOT EXISTS "commissionAmount" integer NOT NULL DEFAULT 0',
+      );
+    } catch (error) {
+      // Database not reachable yet, or no permission to alter. Neither is
+      // worth refusing to boot over — say so and carry on.
+      this.logger.warn(`Could not ensure commission columns: ${String(error)}`);
+    }
+  }
+
+  private get appUrl(): string {
+    return (this.config.get<string>('APP_URL') ?? 'http://localhost:3000').replace(/\/$/, '');
+  }
+
+  /** Which payment buttons the checkout page should offer. */
+  availableProviders() {
+    return { stripe: this.stripe.configured, paypal: this.paypal.configured };
+  }
+
+  /**
+   * Starts a purchase: a pending subscription, a pending payment, and a hosted
+   * checkout at the chosen provider. Nothing is unlocked here — access is
+   * granted only when the provider confirms the money, in `confirm()`.
+   */
+  async startCheckout(input: {
+    tenantId: string;
+    email: string;
+    planKey: PlanKey;
+    billingCycle: BillingCycle;
+    provider: PaymentProvider;
+  }) {
+    const plan = await this.plans.byKey(input.planKey);
+    if (!plan.active) throw new BadRequestException('That package is no longer on sale');
+
+    const amount = this.plans.priceFor(plan, input.billingCycle);
+    if (amount <= 0) {
+      throw new BadRequestException(`${plan.name} is not available on a ${input.billingCycle} plan`);
+    }
+
+    const subscription = await this.subscriptions.createPending({
+      tenantId: input.tenantId,
+      planKey: plan.key,
+      billingCycle: input.billingCycle,
+      provider: input.provider,
+      amount,
+      currency: plan.currency,
+    });
+
+    // Who, if anyone, earns on this sale — resolved before the provider is
+    // called so the payment row is written complete the first time.
+    const commission = await this.commissionFor(input.tenantId, amount);
+
+    const label = `${plan.name} — ${input.billingCycle}`;
+    const returnUrl = `${this.appUrl}/checkout/complete?subscription=${subscription.id}`;
+    const cancelUrl = `${this.appUrl}/checkout/cancelled?subscription=${subscription.id}`;
+
+    const { reference, redirectUrl } =
+      input.provider === PaymentProvider.Stripe
+        ? await this.startStripe({ plan: label, description: plan.tagline ?? '', amount, currency: plan.currency, subscription, email: input.email, returnUrl, cancelUrl })
+        : await this.startPayPal({ plan: label, amount, currency: plan.currency, subscription, returnUrl, cancelUrl });
+
+    await this.payments.save(
+      this.payments.create({
+        tenantId: input.tenantId,
+        subscriptionId: subscription.id,
+        provider: input.provider,
+        providerRef: reference,
+        status: PaymentStatus.Pending,
+        planKey: plan.key,
+        billingCycle: input.billingCycle,
+        amount,
+        currency: plan.currency,
+        payerEmail: input.email,
+        ...commission,
+      }),
+    );
+
+    return { subscriptionId: subscription.id, provider: input.provider, redirectUrl, amount, currency: plan.currency };
+  }
+
+  /**
+   * The organiser's cut of one sale, frozen at the moment of checkout.
+   *
+   * The organiser still pays the full price — this is a record of what the
+   * platform owes them, not a discount. A wedding a couple bought themselves
+   * has no organisation and therefore no commission.
+   *
+   * Rounded to the nearest minor unit: a rate of 15% on €39.99 is not a whole
+   * cent, and a fraction of a cent in a figure somebody is owed is worse than
+   * a rounding rule written down.
+   */
+  private async commissionFor(tenantId: string, amount: number) {
+    const tenant = await this.tenants.findOne({ where: { id: tenantId } }).catch(() => null);
+    if (!tenant?.organizationId) return { organizationId: null, commissionRate: 0, commissionAmount: 0 };
+
+    const organization = await this.organizations
+      .findOne({ where: { id: tenant.organizationId } })
+      .catch(() => null);
+    const rate = organization?.commissionRate ?? 0;
+    return {
+      organizationId: tenant.organizationId,
+      commissionRate: rate,
+      commissionAmount: rate > 0 ? Math.round((amount * rate) / 10_000) : 0,
+    };
+  }
+
+  private async startStripe(input: {
+    plan: string;
+    description: string;
+    amount: number;
+    currency: string;
+    subscription: SubscriptionEntity;
+    email: string;
+    returnUrl: string;
+    cancelUrl: string;
+  }) {
+    const session = await this.stripe.createCheckoutSession({
+      amount: input.amount,
+      currency: input.currency,
+      productName: input.plan,
+      description: input.description || undefined,
+      successUrl: `${input.returnUrl}&provider=stripe&session={CHECKOUT_SESSION_ID}`,
+      cancelUrl: input.cancelUrl,
+      reference: input.subscription.id,
+      customerEmail: input.email,
+      metadata: { subscriptionId: input.subscription.id, tenantId: input.subscription.tenantId },
+    });
+    return { reference: session.id, redirectUrl: session.url };
+  }
+
+  private async startPayPal(input: {
+    plan: string;
+    amount: number;
+    currency: string;
+    subscription: SubscriptionEntity;
+    returnUrl: string;
+    cancelUrl: string;
+  }) {
+    const order = await this.paypal.createOrder({
+      amount: input.amount,
+      currency: input.currency,
+      description: input.plan,
+      reference: input.subscription.id,
+      returnUrl: `${input.returnUrl}&provider=paypal`,
+      cancelUrl: input.cancelUrl,
+    });
+    return { reference: order.id, redirectUrl: order.approveUrl };
+  }
+
+  /**
+   * The one place a payment turns into access, shared by the Stripe webhook
+   * and the PayPal capture. Idempotent by design: an already-paid payment row
+   * short-circuits, so a webhook delivered three times (as Stripe will) grants
+   * exactly one billing period.
+   */
+  private async confirm(providerRef: string, extra: { payerEmail?: string | null } = {}) {
+    const payment = await this.payments.findOne({ where: { providerRef } });
+    if (!payment) {
+      this.logger.warn(`Payment confirmation for unknown reference ${providerRef}`);
+      return null;
+    }
+    if (payment.status === PaymentStatus.Paid) return payment;
+
+    payment.status = PaymentStatus.Paid;
+    payment.paidAt = new Date();
+    if (extra.payerEmail) payment.payerEmail = extra.payerEmail;
+    await this.payments.save(payment);
+
+    if (payment.subscriptionId) await this.subscriptions.activate(payment.subscriptionId, providerRef);
+    return payment;
+  }
+
+  private async markFailed(providerRef: string) {
+    const payment = await this.payments.findOne({ where: { providerRef } });
+    if (!payment || payment.status === PaymentStatus.Paid) return;
+    payment.status = PaymentStatus.Failed;
+    await this.payments.save(payment);
+  }
+
+  /**
+   * Stripe's server-to-server confirmation. This — not the browser landing on
+   * the success URL — is what actually unlocks a package: the success URL is
+   * just a redirect anyone can visit.
+   */
+  async handleStripeWebhook(rawBody: Buffer | string, signature: string | undefined) {
+    const event = this.stripe.verifyWebhook(rawBody, signature) as
+      | { type?: string; data?: { object?: { id?: string; payment_status?: string; customer_details?: { email?: string } } } }
+      | null;
+    if (!event) throw new BadRequestException('Invalid webhook signature');
+
+    const session = event.data?.object;
+    if (!session?.id) return { received: true };
+
+    if (event.type === 'checkout.session.completed' && session.payment_status === 'paid') {
+      await this.confirm(session.id, { payerEmail: session.customer_details?.email ?? null });
+    } else if (event.type === 'checkout.session.async_payment_failed' || event.type === 'checkout.session.expired') {
+      await this.markFailed(session.id);
+    }
+    return { received: true };
+  }
+
+  /**
+   * PayPal has no webhook in this flow: the buyer returns from approval and
+   * the server captures the order itself. The capture response is PayPal's own
+   * word for the money having moved, so it is as trustworthy as a webhook.
+   */
+  async capturePayPalOrder(tenantId: string, orderId: string) {
+    const result = await this.paypal.captureOrder(orderId);
+    if (!result.completed || !result.subscriptionId) {
+      await this.markFailed(orderId);
+      throw new BadRequestException('PayPal did not complete this payment');
+    }
+    const subscription = await this.subscriptionRepo.findOne({ where: { id: result.subscriptionId } });
+    // The order's custom_id must belong to the workspace asking to capture it.
+    if (!subscription || subscription.tenantId !== tenantId) {
+      throw new NotFoundException('This payment does not belong to your workspace');
+    }
+    await this.confirm(orderId, { payerEmail: result.payerEmail });
+    return this.subscriptions.entitlement(tenantId);
+  }
+
+  /**
+   * Finishes a checkout for a buyer who never loads the web return page.
+   *
+   * The mobile app hands the hosted checkout to a browser and is brought back
+   * to itself, so `/checkout/complete` — where a PayPal order is captured
+   * today — is never opened. The app names the subscription it started and
+   * this does the rest: captures the PayPal order if one is still waiting,
+   * and for Stripe simply reports what the webhook has already recorded.
+   *
+   * A capture that PayPal refuses (the buyer closed the page, or came back
+   * before approving) is reported as still pending rather than thrown: the
+   * payment row is left alone so the same order can be completed later, and
+   * starting over writes a fresh subscription either way.
+   */
+  async confirmSubscription(tenantId: string, subscriptionId: string) {
+    const payment = await this.payments.findOne({ where: { subscriptionId } });
+    if (!payment) throw new NotFoundException('That checkout could not be found');
+    if (payment.tenantId !== tenantId) {
+      throw new NotFoundException('This payment does not belong to your workspace');
+    }
+
+    if (payment.status !== PaymentStatus.Paid && payment.provider === PaymentProvider.PayPal) {
+      try {
+        await this.paypal.captureOrder(payment.providerRef).then(async (result) => {
+          if (result.completed && result.subscriptionId === subscriptionId) {
+            await this.confirm(payment.providerRef, { payerEmail: result.payerEmail });
+          }
+        });
+      } catch (error) {
+        this.logger.warn(`PayPal capture from app for ${payment.providerRef}: ${String(error)}`);
+      }
+    }
+
+    const current = await this.payments.findOne({ where: { id: payment.id } });
+    return {
+      status: current?.status ?? PaymentStatus.Pending,
+      planKey: payment.planKey,
+      billingCycle: payment.billingCycle,
+      entitlement: await this.subscriptions.entitlement(tenantId),
+    };
+  }
+
+  /** Payment history for one workspace, newest first. */
+  listForTenant(tenantId: string) {
+    return this.payments.find({ where: { tenantId }, order: { createdAt: 'DESC' }, take: 100 });
+  }
+
+  /**
+   * Every receipt across an organiser's weddings, newest first. Joined through
+   * `tenants` rather than fetched per wedding so an agency with sixty clients
+   * still renders its billing page in one query.
+   */
+  listForOrganization(organizationId: string) {
+    return this.payments
+      .createQueryBuilder('p')
+      .innerJoin(TenantEntity, 't', 't.id = p."tenantId"')
+      .where('t."organizationId" = :organizationId', { organizationId })
+      .orderBy('p.createdAt', 'DESC')
+      .take(500)
+      .getMany();
+  }
+}

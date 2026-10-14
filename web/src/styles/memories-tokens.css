@@ -1,0 +1,34 @@
+/*
+ * Design tokens for the /memories album page only. A resold copy of this site
+ * re-skins the whole page by changing the six colours and two font names below
+ * — no component file should ever need to change for a rebrand.
+ */
+:root {
+  /* Surfaces — cool, so photos carry all the warmth */
+  --mem-ink:        #23201F;
+  --mem-ink-soft:   #4A4341;
+  --mem-mist:       #F7E4E5;
+  --mem-paper:      #FDF7F5;
+  --mem-hairline:   #EFE1E2;
+
+  /* Accent — used only for the active chapter pill and the primary CTA */
+  --mem-gold:       #C1526A;
+  --mem-gold-deep:  #A8425A;
+
+  /* Type — reuses the site's already-loaded fonts (no extra font downloads) */
+  --mem-display: var(--font-serif), Georgia, serif;
+  --mem-body:    var(--font-sans), system-ui, sans-serif;
+
+  /* Scale */
+  --mem-step--1: 0.8125rem;
+  --mem-step-0:  1rem;
+  --mem-step-1:  1.25rem;
+  --mem-step-2:  1.75rem;
+  --mem-step-3:  clamp(2.25rem, 6vw, 3.75rem);
+
+  --mem-radius:  14px;
+  --mem-gutter:  clamp(1rem, 4vw, 2.5rem);
+
+  --mem-dur:     240ms;
+  --mem-ease:    cubic-bezier(0.22, 0.61, 0.36, 1);
+}

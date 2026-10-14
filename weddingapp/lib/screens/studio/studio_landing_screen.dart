@@ -1,0 +1,983 @@
+import 'package:flutter/material.dart';
+
+import '../../config/studio_session.dart';
+import '../../services/platform_api.dart';
+import '../../theme/studio_theme.dart';
+import '../../widgets/server_settings_dialog.dart';
+import '../../widgets/studio/studio_widgets.dart';
+import '../../config/app_config.dart';
+import '../../config/guest_session.dart';
+import '../../models/wedding_models.dart';
+import '../admin_dashboard_screen.dart';
+import '../home_screen.dart';
+import '../join_wedding_screen.dart';
+import '../login_screen.dart';
+import 'studio_auth_screen.dart';
+import 'studio_checkout_screen.dart';
+import 'studio_dashboard_screen.dart';
+
+/// The shop window — the first thing a fresh install opens onto.
+///
+/// This is the app's copy of the website's landing page, and it exists so that
+/// somebody who never visits the website is not a second-class customer: they
+/// can read what the product is, see what it costs, sign up and pay without
+/// leaving the app. Same sections in the same order, same words, same palette;
+/// laid out in one column because a phone is the small end of the page's own
+/// responsive range rather than a different design.
+///
+/// The guest route out of here matters as much as the selling: most people who
+/// install this app were handed a wedding code, not a sales pitch, and the
+/// band under the hero is how they get to their wedding in one tap.
+class StudioLandingScreen extends StatefulWidget {
+  const StudioLandingScreen({super.key});
+
+  @override
+  State<StudioLandingScreen> createState() => _StudioLandingScreenState();
+}
+
+class _StudioLandingScreenState extends State<StudioLandingScreen> {
+  final ScrollController _scroll = ScrollController();
+  final GlobalKey _packagesKey = GlobalKey();
+
+  MarketingPhotos _photos = const MarketingPhotos.bundled();
+  List<Plan> _plans = const [];
+  String _cycle = 'yearly';
+  String? _plansError;
+  bool _loadingPlans = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    // The pictures and the prices are asked for together; neither blocks the
+    // page, which is already painted from the bundled copies by now.
+    final overrides = await PlatformApi.instance.marketingImages();
+    if (mounted && overrides.isNotEmpty) {
+      setState(() => _photos = MarketingPhotos(overrides));
+    }
+    try {
+      final plans = await PlatformApi.instance.plans();
+      if (!mounted) return;
+      setState(() {
+        _plans = plans;
+        _loadingPlans = false;
+        _plansError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadingPlans = false;
+        _plansError = error is StudioException
+            ? error.message
+            : 'Packages could not be loaded. Pull down to try again.';
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _scrollToPackages() {
+    final context = _packagesKey.currentContext;
+    if (context == null) return;
+    Scrollable.ensureVisible(
+      context,
+      duration: const Duration(milliseconds: 480),
+      curve: Curves.easeOutCubic,
+      alignment: 0.02,
+    );
+  }
+
+  /// Where the "get started" actions go.
+  ///
+  /// Signed in, straight to the dashboard; signed out, to create an account.
+  /// Same rule as the website, so a customer who did half of this in a browser
+  /// is not made to start again.
+  void _getStarted() {
+    if (StudioSession.isSignedIn) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const StudioDashboardScreen()),
+      );
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const StudioAuthScreen(mode: StudioAuthMode.signup)),
+    );
+  }
+
+  void _openSignIn() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const StudioAuthScreen(mode: StudioAuthMode.login)),
+    );
+  }
+
+  /// Picking a package. An account has to exist before there is anything to
+  /// bill, so a signed-out buyer creates one first and is carried straight on
+  /// to the same checkout rather than dropped back at the price list.
+  Future<void> _choose(Plan plan) async {
+    if (!StudioSession.isSignedIn) {
+      final signedIn = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => StudioAuthScreen(
+            mode: StudioAuthMode.signup,
+            reason: 'Create your account to continue with ${plan.name}.',
+          ),
+        ),
+      );
+      if (signedIn != true || !mounted) return;
+    }
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StudioCheckoutScreen(plan: plan, cycle: _cycle),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: StudioTheme.themeData,
+      child: Scaffold(
+        backgroundColor: StudioColors.paper,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _header(),
+              Expanded(
+                child: RefreshIndicator(
+                  color: StudioColors.rose,
+                  onRefresh: _load,
+                  child: ListView(
+                    controller: _scroll,
+                    padding: EdgeInsets.zero,
+                    children: [
+                      _hero(),
+                      _guestBand(),
+                      _howItWorks(),
+                      _gallery(),
+                      _packages(),
+                      _testimonial(),
+                      _faq(),
+                      _closingCta(),
+                      _footer(),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------- header --
+
+  Widget _header() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 10, 14, 10),
+      decoration: const BoxDecoration(
+        color: StudioColors.paper,
+        border: Border(bottom: BorderSide(color: StudioColors.line)),
+      ),
+      child: Row(
+        children: [
+          const StudioBrand(compact: true),
+          const Spacer(),
+          ValueListenableBuilder<StudioUser?>(
+            valueListenable: StudioSession.account,
+            builder: (context, account, _) {
+              if (account == null) {
+                // `HeaderSessionLinks`, signed out: the quiet link beside the
+                // filled button. The nav's section links are not here because
+                // the page itself hides them below 1040px.
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(
+                      onPressed: _openSignIn,
+                      style: TextButton.styleFrom(foregroundColor: StudioColors.rose),
+                      child: const Text(
+                        'Sign in',
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    StudioButton(label: 'Get started', onPressed: _getStarted),
+                  ],
+                );
+              }
+              return StudioButton(
+                label: 'Your dashboard',
+                ghost: true,
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const StudioDashboardScreen()),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ hero --
+
+  Widget _hero() {
+    return Container(
+      color: StudioColors.paper,
+      padding: const EdgeInsets.only(top: 26, bottom: 34),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: studioGutter,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const StudioEyebrow('For couples, families and friends'),
+                const SizedBox(height: 14),
+                const StudioHeading(
+                  'Turn Your\nSpecial Day into\n',
+                  accent: 'Lasting Memories',
+                  size: 34,
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'A simple and beautiful way to collect all your wedding moments from '
+                  'your guests — photos, videos and messages, all in one private place. '
+                  'No app, no hassle, just a code.',
+                  style: StudioTheme.lede,
+                ),
+                const SizedBox(height: 22),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    ValueListenableBuilder<StudioUser?>(
+                      valueListenable: StudioSession.account,
+                      builder: (context, account, _) => StudioButton(
+                        label: account == null ? 'Start free trial' : 'Go to my dashboard',
+                        icon: Icons.arrow_forward_rounded,
+                        onPressed: _getStarted,
+                      ),
+                    ),
+                    StudioButton(
+                      label: 'See packages',
+                      ghost: true,
+                      onPressed: _scrollToPackages,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 26),
+          _heroArt(),
+          const SizedBox(height: 26),
+          Padding(padding: studioGutter, child: _promises()),
+        ],
+      ),
+    );
+  }
+
+  Widget _heroArt() {
+    return Padding(
+      padding: studioGutter,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(StudioTheme.radius + 6),
+        child: AspectRatio(
+          aspectRatio: 4 / 3,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              StudioPhoto(photos: _photos, slot: 'hero'),
+              // The script line sits over the photograph on the web too; the
+              // scrim is what keeps it readable over a bright frame.
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomLeft,
+                    end: Alignment.topRight,
+                    colors: [Color(0x73000000), Color(0x00000000)],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 18,
+                bottom: 16,
+                right: 18,
+                child: Text(
+                  'Real People\nReal Moments\nForever  ♥',
+                  style: TextStyle(
+                    fontFamily: StudioTheme.display,
+                    fontStyle: FontStyle.italic,
+                    fontSize: 21,
+                    height: 1.25,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                    shadows: [
+                      Shadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 12),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _promises() {
+    const promises = [
+      (Icons.photo_camera_outlined, 'Collect', 'Photos & Videos'),
+      (Icons.verified_user_outlined, 'Private', '& Secure'),
+      (Icons.group_outlined, 'Easy for Guests', 'No App Needed'),
+    ];
+    return Column(
+      children: promises.map((promise) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: StudioColors.blush,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(promise.$1, size: 20, color: StudioColors.rose),
+              ),
+              const SizedBox(width: 13),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    promise.$2,
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: StudioColors.ink,
+                    ),
+                  ),
+                  Text(promise.$3, style: StudioTheme.small),
+                ],
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  // ------------------------------------------------------------ guest band --
+
+  /// The way in for the people this app is mostly installed by.
+  ///
+  /// A guest with a code on their invitation has no interest in packages, and
+  /// making them scroll a sales page to find the door would be the one way to
+  /// get this wrong. It sits directly under the hero for that reason.
+  ///
+  /// Once this phone has joined a wedding the band becomes that wedding's
+  /// front door — one tap, no code — which is what the invitation link does on
+  /// the web. That is what lets the app open on the home page the way the
+  /// website does without putting a sales page between a guest and the
+  /// wedding they installed this for.
+  Widget _guestBand() {
+    final joined = AppConfig.hasTenant;
+    final name = AppConfig.tenantName.trim();
+
+    return Container(
+      color: StudioColors.blush,
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(color: StudioColors.paper, shape: BoxShape.circle),
+            child: Icon(
+              joined ? Icons.favorite_border_rounded : Icons.confirmation_number_outlined,
+              size: 21,
+              color: StudioColors.rose,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  joined
+                      ? (name.isNotEmpty ? name : 'Your wedding')
+                      : 'Invited to a wedding?',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: StudioColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  joined
+                      ? 'You have joined this wedding on this phone.'
+                      : 'Enter the code from your invitation.',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: StudioTheme.small,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          StudioButton(
+            label: joined ? 'Open' : 'Enter code',
+            ghost: !joined,
+            onPressed: joined ? _openJoinedWedding : _openJoinWedding,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openJoinWedding() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const JoinWeddingScreen()),
+    );
+  }
+
+  /// Straight into the wedding, and past the code screen when this phone has
+  /// already been through it — the same promise the website's cookie makes.
+  void _openJoinedWedding() {
+    final guest = GuestSession.user;
+    final Widget screen;
+    if (guest == null) {
+      screen = const LoginScreen();
+    } else if (guest.role == UserRole.guest) {
+      screen = const HomeScreen();
+    } else {
+      screen = AdminDashboardScreen(admin: guest);
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  }
+
+  // ----------------------------------------------------------- how it works --
+
+  Widget _howItWorks() {
+    const steps = [
+      ('01', Icons.link_rounded, 'Choose a Package', 'Pick the plan that fits your celebration.'),
+      ('02', Icons.qr_code_2_rounded, 'Get Your Guest Code', 'Share the unique code with your guests.'),
+      ('03', Icons.image_outlined, 'Guests Share Moments', 'They upload photos, videos and messages.'),
+      ('04', Icons.favorite_border_rounded, 'Relive Forever', 'View, download and cherish all your memories.'),
+    ];
+
+    return Container(
+      width: double.infinity,
+      color: StudioColors.blush2,
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 44),
+      child: Column(
+        children: [
+          const StudioRuleTitle(
+            'How It Works',
+            subtitle: 'Get started in just a few simple steps.',
+          ),
+          const SizedBox(height: 30),
+          ...steps.map(
+            (step) => Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: StudioColors.paper,
+                borderRadius: BorderRadius.circular(StudioTheme.radius),
+                border: Border.all(color: StudioColors.line),
+                boxShadow: StudioTheme.shadowSmall,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          color: StudioColors.blush,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(step.$2, size: 21, color: StudioColors.rose),
+                      ),
+                      Positioned(
+                        top: -6,
+                        left: -6,
+                        child: Text(
+                          step.$1,
+                          style: TextStyle(
+                            fontFamily: StudioTheme.display,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: StudioColors.roseSoft,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          step.$3,
+                          style: TextStyle(
+                            fontFamily: StudioTheme.display,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: StudioColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(step.$4, style: StudioTheme.body),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --------------------------------------------------------------- gallery --
+
+  Widget _gallery() {
+    // The same seven slots the page lists, in the same order.
+    const tiles = [
+      'ribbon-1',
+      'ribbon-2',
+      'detail',
+      'ribbon-3',
+      'ribbon-4',
+      'ribbon-5',
+      'venue',
+    ];
+    return Container(
+      color: StudioColors.paper,
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 44),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const StudioHeading('A Gallery\nFull of ', accent: 'Love', size: 32),
+          const SizedBox(height: 14),
+          const Text(
+            'Every smile, every moment, every guest — all in one beautiful place.',
+            style: StudioTheme.lede,
+          ),
+          const SizedBox(height: 14),
+          // `.lp-textlink` — it goes where the page's does: to signing up.
+          GestureDetector(
+            onTap: _getStarted,
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'See example gallery',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: StudioColors.rose,
+                  ),
+                ),
+                SizedBox(width: 7),
+                Icon(Icons.arrow_forward_rounded, size: 17, color: StudioColors.rose),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            children: tiles
+                .map(
+                  (slot) => ClipRRect(
+                    borderRadius: BorderRadius.circular(StudioTheme.radiusSmall),
+                    child: StudioPhoto(photos: _photos, slot: slot),
+                  ),
+                )
+                .toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------- packages --
+
+  Widget _packages() {
+    return Container(
+      key: _packagesKey,
+      width: double.infinity,
+      color: StudioColors.surface2,
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 44),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const StudioEyebrow('Packages'),
+          const SizedBox(height: 12),
+          const StudioHeading('Pick what you need. ', accent: 'Change it whenever.', size: 30),
+          const SizedBox(height: 24),
+          Center(
+            child: StudioCycleToggle(
+              cycle: _cycle,
+              onChanged: (cycle) => setState(() => _cycle = cycle),
+            ),
+          ),
+          const SizedBox(height: 26),
+          if (_loadingPlans)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(
+                child: CircularProgressIndicator(color: StudioColors.rose, strokeWidth: 2.4),
+              ),
+            )
+          else if (_plansError != null) ...[
+            StudioError(_plansError!, center: true),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                StudioButton(label: 'Try again', ghost: true, onPressed: _load),
+                const SizedBox(width: 10),
+                // The usual cause of an unreachable backend on a phone is a
+                // build pointed at the wrong host. Saying so is no use without
+                // a way to fix it from here.
+                StudioButton(
+                  label: 'Server settings',
+                  ghost: true,
+                  onPressed: () => showServerSettingsDialog(context),
+                ),
+              ],
+            ),
+          ]
+          else
+            ..._plans.map(
+              (plan) => Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: StudioPlanCard(
+                  plan: plan,
+                  cycle: _cycle,
+                  onChoose: () => _choose(plan),
+                ),
+              ),
+            ),
+          const SizedBox(height: 6),
+          const Text(
+            'Fourteen days with everything switched on, and no card asked for.',
+            textAlign: TextAlign.center,
+            style: StudioTheme.small,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ----------------------------------------------------------- testimonial --
+
+  Widget _testimonial() {
+    return Container(
+      width: double.infinity,
+      color: StudioColors.blush,
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 44),
+      child: Column(
+        children: [
+          ClipOval(
+            child: SizedBox(
+              width: 78,
+              height: 78,
+              child: StudioPhoto(photos: _photos, slot: 'ribbon-2'),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Icon(Icons.format_quote_rounded, size: 30, color: StudioColors.roseSoft),
+          const SizedBox(height: 8),
+          Text(
+            'It was so easy to use! All our guests shared amazing photos and videos. '
+            'We’ll cherish these memories forever!',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: StudioTheme.display,
+              fontSize: 19,
+              height: 1.5,
+              fontStyle: FontStyle.italic,
+              color: StudioColors.ink,
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '— Sara & Ali',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: StudioColors.ink),
+                ),
+                TextSpan(text: '  |  Married June 2026', style: TextStyle(color: StudioColors.muted)),
+              ],
+            ),
+            style: TextStyle(fontSize: 13.5),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------- faq --
+
+  Widget _faq() {
+    const faqs = [
+      (
+        'Do guests need to install anything?',
+        'No. They open the link, type the four-digit code from your invitation, and they '
+            'are in — on any phone, in any browser. This app works the same way.',
+      ),
+      (
+        'Who can see our photos?',
+        'Only people with your code. Nothing is public, nothing is indexed by search '
+            'engines, and the code never opens your dashboard.',
+      ),
+      (
+        'Can we download everything afterwards?',
+        'Yes — every photo and video at full quality, whenever you like. The memories '
+            'outlast the wedding and they stay yours.',
+      ),
+      (
+        'What if we change our minds about a package?',
+        'Change or cancel at any time from your dashboard. You are charged the new rate '
+            'from the moment it starts.',
+      ),
+      (
+        'We organise weddings for a living — can we run several?',
+        'Yes. An organiser account keeps every client’s wedding in one console, each with '
+            'its own site, code and package.',
+      ),
+      (
+        'Is there a free trial?',
+        'Fourteen days with everything switched on, and no card asked for. Build the whole '
+            'site before you decide.',
+      ),
+    ];
+
+    return Container(
+      color: StudioColors.paper,
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 44),
+      child: Column(
+        children: [
+          const StudioRuleTitle(
+            'Questions',
+            subtitle: 'The things couples ask us before they start.',
+          ),
+          const SizedBox(height: 22),
+          ...faqs.map(
+            (faq) => Theme(
+              // The default divider would draw a line through a list that the
+              // card borders already separate.
+              data: StudioTheme.themeData.copyWith(dividerColor: Colors.transparent),
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(
+                  color: StudioColors.blush2,
+                  borderRadius: BorderRadius.circular(StudioTheme.radius),
+                  border: Border.all(color: StudioColors.lineSoft),
+                ),
+                child: ExpansionTile(
+                  iconColor: StudioColors.rose,
+                  collapsedIconColor: StudioColors.muted,
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2),
+                  childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  title: Text(
+                    faq.$1,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      height: 1.35,
+                      color: StudioColors.ink,
+                    ),
+                  ),
+                  children: [Text(faq.$2, style: StudioTheme.body)],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------- cta --
+
+  Widget _closingCta() {
+    const points = [
+      (Icons.photo_camera_outlined, 'Photos & Videos'),
+      (Icons.lock_outline_rounded, 'Private & Secure'),
+      (Icons.all_inclusive_rounded, 'Yours Forever'),
+    ];
+
+    return SizedBox(
+      width: double.infinity,
+      child: Stack(
+        children: [
+          Positioned.fill(child: StudioPhoto(photos: _photos, slot: 'closing')),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xD923201F), Color(0xF223201F)],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 46),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const StudioHeading(
+                  'Ready to Collect Your\nWedding Memories?',
+                  size: 29,
+                  color: Colors.white,
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Join thousands of couples who are keeping their special day alive forever.',
+                  style: StudioTheme.lede.copyWith(color: Colors.white.withValues(alpha: 0.86)),
+                ),
+                const SizedBox(height: 22),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    ValueListenableBuilder<StudioUser?>(
+                      valueListenable: StudioSession.account,
+                      builder: (context, account, _) => StudioButton(
+                        label: account == null ? 'Start free trial' : 'Go to my dashboard',
+                        icon: Icons.arrow_forward_rounded,
+                        onPressed: _getStarted,
+                      ),
+                    ),
+                    StudioButton(
+                      label: 'View packages',
+                      ghost: true,
+                      onPhoto: true,
+                      onPressed: _scrollToPackages,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 26),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(StudioTheme.radius),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+                  ),
+                  child: Column(
+                    children: points.map((point) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 7),
+                        child: Row(
+                          children: [
+                            Icon(point.$1, size: 19, color: StudioColors.roseSoft),
+                            const SizedBox(width: 12),
+                            Text(
+                              point.$2,
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------- footer --
+
+  Widget _footer() {
+    return Container(
+      width: double.infinity,
+      color: StudioColors.paper,
+      padding: const EdgeInsets.fromLTRB(22, 32, 22, 34),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          const StudioBrand(),
+          const SizedBox(height: 18),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 18,
+            children: const [
+              Icon(Icons.camera_alt_outlined, size: 19, color: StudioColors.roseSoft),
+              Icon(Icons.facebook_outlined, size: 19, color: StudioColors.roseSoft),
+              Icon(Icons.play_circle_outline, size: 19, color: StudioColors.roseSoft),
+            ],
+          ),
+          const SizedBox(height: 18),
+          const Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: 'Made with '),
+                TextSpan(
+                  text: '♥',
+                  style: TextStyle(color: StudioColors.rose, fontWeight: FontWeight.w700),
+                ),
+                TextSpan(text: '\nfor beautiful stories'),
+              ],
+            ),
+            textAlign: TextAlign.center,
+            style: StudioTheme.small,
+          ),
+        ],
+      ),
+    );
+  }
+}

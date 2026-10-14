@@ -1,0 +1,503 @@
+'use client';
+
+import { API_URL } from './config';
+import {
+  clearPlatformSession,
+  readPlatformToken,
+  type PlatformOrganization,
+  type PlatformTenant,
+  type PlatformUser,
+} from './platform-session';
+
+export type PlanKey = 'memories' | 'website' | 'complete';
+export type BillingCycle = 'monthly' | 'yearly' | 'lifetime';
+export type PaymentProvider = 'stripe' | 'paypal';
+
+export type Plan = {
+  id: string;
+  key: PlanKey;
+  name: string;
+  tagline: string | null;
+  description: string | null;
+  highlights: string[] | null;
+  priceMonthly: number;
+  priceYearly: number;
+  priceLifetime: number;
+  currency: string;
+  featured: boolean;
+  active: boolean;
+  sortOrder: number;
+  features: Array<'memories' | 'website'>;
+};
+
+export type Entitlement = {
+  planKey: PlanKey | null;
+  status: string;
+  billingCycle: BillingCycle | null;
+  features: Array<'memories' | 'website'>;
+  isTrial: boolean;
+  expiresAt: string | null;
+  daysRemaining: number | null;
+};
+
+export type Payment = {
+  id: string;
+  provider: PaymentProvider;
+  providerRef: string;
+  status: 'pending' | 'paid' | 'failed' | 'refunded';
+  planKey: PlanKey;
+  billingCycle: BillingCycle;
+  amount: number;
+  currency: string;
+  payerEmail: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  tenant?: { id: string; name: string; slug: string } | null;
+};
+
+export type Account = {
+  id: string;
+  name: string;
+  slug: string;
+  status: 'active' | 'suspended';
+  createdAt: string;
+  weddingDate: string | null;
+  /** The organiser business running this wedding; null for a direct signup. */
+  organization: { id: string; name: string } | null;
+  owner: { id: string; email: string; fullName: string; lastLoginAt: string | null } | null;
+  plan: {
+    key: PlanKey;
+    billingCycle: BillingCycle;
+    status: string;
+    isTrial: boolean;
+    expiresAt: string | null;
+    amount: number;
+    currency: string;
+  } | null;
+  memories: number;
+};
+
+export type LoginEvent = {
+  id: string;
+  email: string;
+  tenantId: string | null;
+  success: boolean;
+  ip: string | null;
+  userAgent: string | null;
+  createdAt: string;
+};
+
+export type PlatformOverview = {
+  accounts: number;
+  users: number;
+  /** Organiser businesses, as distinct from individual weddings. */
+  organizers: number;
+  activeSubscriptions: number;
+  trials: number;
+  newAccountsLast30Days: number;
+  paidPayments: number;
+  revenueByCurrency: Record<string, number>;
+  revenueLast30Days: number;
+  byPlan: Partial<Record<PlanKey, number>>;
+};
+
+/** One page of rows plus the total, so a table can say "showing 25 of 340". */
+export type Page<T> = { rows: T[]; total: number };
+
+export type SessionResult = {
+  accessToken: string;
+  user: PlatformUser;
+  tenant: PlatformTenant | null;
+  organization?: PlatformOrganization | null;
+};
+
+/** Which of the two signup shapes the form is asking for. */
+export type AccountType = 'couple' | 'organizer';
+
+/** What a client may edit on the wedding site their organiser built. */
+export type AccessLevel = 'full' | 'sections' | 'view';
+
+/** Admin panels an organiser can hand to a client one at a time. */
+export const ADMIN_SECTIONS = [
+  { key: 'settings', label: 'Wedding details' },
+  { key: 'events', label: 'Events & schedule' },
+  { key: 'family', label: 'Family' },
+  { key: 'gallery', label: 'Gallery' },
+  { key: 'guest-uploads', label: 'Guest uploads' },
+  { key: 'carousel', label: 'Carousel' },
+  { key: 'payments', label: 'Gifts & payments' },
+  { key: 'faqs', label: 'FAQs' },
+  { key: 'notes', label: 'AI notes' },
+] as const;
+
+/** Which parts of a wedding site have real content in them yet. */
+export type WeddingSetup = {
+  ready: number;
+  total: number;
+  sections: Array<{ key: string; label: string; ready: boolean }>;
+};
+
+/** One wedding as an organiser sees it in their list. */
+export type Wedding = {
+  id: string;
+  name: string;
+  slug: string;
+  status: 'active' | 'suspended';
+  clientEmail: string | null;
+  weddingDate: string | null;
+  createdAt: string;
+  guestCode: string | null;
+  /** How much of the site has real content in it yet. */
+  setup: WeddingSetup | null;
+  plan: {
+    key: PlanKey;
+    billingCycle: BillingCycle;
+    status: string;
+    isTrial: boolean;
+    expiresAt: string | null;
+    amount: number;
+    currency: string;
+  } | null;
+  client: {
+    userId: string;
+    email: string | null;
+    fullName: string | null;
+    access: AccessLevel;
+    permissions: string[] | null;
+  } | null;
+  memberCount: number;
+};
+
+export type WeddingMember = {
+  userId: string;
+  email: string | null;
+  fullName: string | null;
+  role: 'client_owner' | 'client_member' | 'organizer_staff';
+  access: AccessLevel;
+  permissions: string[] | null;
+  lastLoginAt: string | null;
+};
+
+export type WeddingDetail = {
+  wedding: Omit<Wedding, 'guestCode' | 'plan' | 'client' | 'memberCount'>;
+  guestCode: string | null;
+  entitlement: Entitlement;
+  setup: WeddingSetup;
+  canManageBilling: boolean;
+  permissions: string[] | null;
+  members: WeddingMember[];
+  invites: Array<{
+    id: string;
+    email: string;
+    role: string;
+    access: AccessLevel;
+    expiresAt: string;
+    createdAt: string;
+  }>;
+  subscriptions: Array<{ id: string; planKey: PlanKey; status: string; createdAt: string }>;
+};
+
+export type InvitePreview = {
+  /** A couple being handed their wedding, or somebody joining the business. */
+  kind: 'client' | 'staff';
+  email: string;
+  weddingName: string | null;
+  organizerName: string | null;
+  access: AccessLevel;
+  expiresAt: string;
+};
+
+/** Someone on an organiser's team, with the weddings they were put on. */
+export type StaffMember = {
+  id: string;
+  email: string;
+  fullName: string;
+  role: 'organizer_owner' | 'organizer_staff';
+  active: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  weddings: Array<{ id: string; name: string; access: AccessLevel }>;
+};
+
+export type Team = {
+  members: StaffMember[];
+  invites: Array<{ id: string; email: string; expiresAt: string; createdAt: string }>;
+};
+
+/** An organiser business, as the platform owner sees it. */
+export type OrganizerAccount = {
+  id: string;
+  name: string;
+  slug: string;
+  status: 'active' | 'suspended';
+  billingEmail: string | null;
+  createdAt: string;
+  owner: { id: string; email: string; fullName: string; lastLoginAt: string | null } | null;
+  teamSize: number;
+  weddings: number;
+  activeWeddings: number;
+  revenueByCurrency: Record<string, number>;
+  /** What this organiser earns per package sale, as a percentage. */
+  commissionPercent: number;
+  /** Earned on paid sales so far, per currency. A running total: the platform
+   *  keeps no record of payouts, so nothing here is ever marked settled. */
+  commissionByCurrency: Record<string, number>;
+};
+
+export type OrganizerDetail = {
+  organization: OrganizerAccount;
+  commission: { percent: number; earnedByCurrency: Record<string, number> };
+  team: Array<{ id: string; email: string; fullName: string; role: string; active: boolean; lastLoginAt: string | null }>;
+  weddings: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    status: string;
+    weddingDate: string | null;
+    createdAt: string;
+    plan: { key: PlanKey; status: string; isTrial: boolean } | null;
+  }>;
+};
+
+/**
+ * One fetch wrapper for every platform call. A 401 clears the stored session
+ * on the spot, so a revoked token cannot leave the UI in a half-signed-in
+ * state where every subsequent action fails with an unexplained error.
+ */
+/** Drops empty values so the URL carries only what was actually asked for. */
+function query(options: Record<string, string | number | boolean | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(options)) {
+    if (value !== undefined && value !== '' && value !== false) params.set(key, String(value));
+  }
+  return params.toString();
+}
+
+async function request<T>(path: string, init?: RequestInit & { auth?: boolean }): Promise<T> {
+  const token = init?.auth === false ? null : readPlatformToken();
+  const response = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...init?.headers,
+    },
+  });
+  if (!response.ok) {
+    if (response.status === 401) clearPlatformSession();
+    const detail = (await response.json().catch(() => null)) as { message?: string | string[] } | null;
+    const message = Array.isArray(detail?.message) ? detail?.message[0] : detail?.message;
+    throw new Error(message ?? 'Something went wrong. Please try again.');
+  }
+  // 204s (there are none today, but a delete could become one) have no body.
+  return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
+}
+
+export const platformApi = {
+  // --- public ---------------------------------------------------------------
+  plans: () => request<Plan[]>('/plans', { auth: false }),
+  paymentProviders: () => request<{ stripe: boolean; paypal: boolean }>('/billing/providers', { auth: false }),
+
+  // --- account --------------------------------------------------------------
+  signup: (body: {
+    fullName: string;
+    email: string;
+    password: string;
+    workspaceName?: string;
+    accountType?: AccountType;
+    organizationName?: string;
+  }) =>
+    request<SessionResult>('/platform/auth/signup', { method: 'POST', body: JSON.stringify(body), auth: false }),
+  login: (body: { email: string; password: string }) =>
+    request<SessionResult>('/platform/auth/login', { method: 'POST', body: JSON.stringify(body), auth: false }),
+  me: () =>
+    request<{
+      user: PlatformUser;
+      tenant: PlatformTenant | null;
+      entitlement: Entitlement | null;
+      guestCode: string | null;
+      organization: PlatformOrganization | null;
+      /** How this account reaches `tenant`, and what it may edit there. */
+      membership: { role: string; permissions: string[] | null } | null;
+      weddingCount: number;
+    }>('/platform/auth/me'),
+  forgotPassword: (email: string) =>
+    request<{ sent: true }>('/platform/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+      auth: false,
+    }),
+  checkResetToken: (token: string) =>
+    request<{ email: string; expiresAt: string }>(
+      `/platform/auth/reset-password/${encodeURIComponent(token)}`,
+      { auth: false },
+    ),
+  resetPassword: (token: string, password: string) =>
+    request<SessionResult>(`/platform/auth/reset-password/${encodeURIComponent(token)}`, {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+      auth: false,
+    }),
+  changePassword: (body: { currentPassword: string; newPassword: string }) =>
+    request<{ accessToken: string; user: PlatformUser }>('/platform/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  // --- billing --------------------------------------------------------------
+  checkout: (body: { planKey: PlanKey; billingCycle: BillingCycle; provider: PaymentProvider; tenantId?: string }) =>
+    request<{ subscriptionId: string; provider: PaymentProvider; redirectUrl: string; amount: number; currency: string }>(
+      '/billing/checkout',
+      { method: 'POST', body: JSON.stringify(body) },
+    ),
+  capturePayPal: (orderId: string, tenantId?: string) =>
+    request<Entitlement>('/billing/paypal/capture', { method: 'POST', body: JSON.stringify({ orderId, tenantId }) }),
+  myPayments: (tenantId?: string) =>
+    request<Payment[]>(`/billing/payments${tenantId ? `?tenantId=${encodeURIComponent(tenantId)}` : ''}`),
+  cancelSubscription: (tenantId?: string) =>
+    request<Entitlement>('/billing/cancel', { method: 'POST', body: JSON.stringify({ tenantId }) }),
+
+  // --- wedding organiser ----------------------------------------------------
+  organization: () => request<PlatformOrganization>('/platform/org'),
+  updateOrganization: (body: { name?: string; billingEmail?: string }) =>
+    request<PlatformOrganization>('/platform/org', { method: 'PATCH', body: JSON.stringify(body) }),
+  weddings: () => request<Wedding[]>('/platform/org/weddings'),
+  createWedding: (body: {
+    brideName: string;
+    groomName: string;
+    displayName?: string;
+    weddingDate?: string;
+    venueName?: string;
+    venueAddress?: string;
+    clientEmail?: string;
+  }) => request<Wedding>('/platform/org/weddings', { method: 'POST', body: JSON.stringify(body) }),
+  wedding: (id: string) => request<WeddingDetail>(`/platform/org/weddings/${id}`),
+  updateWedding: (id: string, body: { name?: string; weddingDate?: string; clientEmail?: string }) =>
+    request<Wedding>(`/platform/org/weddings/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  archiveWedding: (id: string) => request<Wedding>(`/platform/org/weddings/${id}/archive`, { method: 'POST' }),
+  restoreWedding: (id: string) => request<Wedding>(`/platform/org/weddings/${id}/restore`, { method: 'POST' }),
+  inviteClient: (
+    id: string,
+    body: { email: string; role?: 'client_owner' | 'organizer_staff'; access: { level: AccessLevel; sections?: string[] } },
+  ) =>
+    request<{ joined: boolean; email: string; inviteUrl: string | null; expiresAt: string | null; emailed: boolean }>(
+      `/platform/org/weddings/${id}/invite`,
+      { method: 'POST', body: JSON.stringify(body) },
+    ),
+
+  // --- the organiser's team -------------------------------------------------
+  team: () => request<Team>('/platform/org/staff'),
+  inviteStaff: (body: { email: string }) =>
+    request<{ email: string; inviteUrl: string; expiresAt: string; emailed: boolean }>('/platform/org/staff', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  removeStaff: (userId: string) => request<unknown>(`/platform/org/staff/${userId}`, { method: 'DELETE' }),
+  revokeInvite: (id: string, inviteId: string) =>
+    request<unknown>(`/platform/org/weddings/${id}/invites/${inviteId}`, { method: 'DELETE' }),
+  setClientAccess: (id: string, userId: string, body: { level: AccessLevel; sections?: string[] }) =>
+    request<{ userId: string; access: AccessLevel; permissions: string[] | null }>(
+      `/platform/org/weddings/${id}/members/${userId}`,
+      { method: 'PATCH', body: JSON.stringify(body) },
+    ),
+  removeMember: (id: string, userId: string) =>
+    request<unknown>(`/platform/org/weddings/${id}/members/${userId}`, { method: 'DELETE' }),
+
+  // --- the client's invitation ----------------------------------------------
+  invitePreview: (token: string) =>
+    request<InvitePreview>(`/platform/invites/${encodeURIComponent(token)}`, { auth: false }),
+  acceptInvite: (token: string, body: { fullName: string; password: string }) =>
+    request<SessionResult>(`/platform/invites/${encodeURIComponent(token)}/accept`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      auth: false,
+    }),
+
+  // --- platform super-admin -------------------------------------------------
+  adminOverview: () => request<PlatformOverview>('/platform/admin/overview'),
+  adminAccounts: (options: { search?: string; limit?: number; offset?: number } = {}) =>
+    request<Page<Account>>(`/platform/admin/accounts?${query(options)}`),
+  adminSetAccountStatus: (id: string, status: 'active' | 'suspended') =>
+    request<unknown>(`/platform/admin/accounts/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  adminGrantPlan: (id: string, planKey: PlanKey, billingCycle: BillingCycle) =>
+    request<unknown>(`/platform/admin/accounts/${id}/grant`, {
+      method: 'POST',
+      body: JSON.stringify({ planKey, billingCycle }),
+    }),
+  adminDeleteAccount: (id: string) => request<unknown>(`/platform/admin/accounts/${id}`, { method: 'DELETE' }),
+  adminOrganizations: (options: { search?: string; limit?: number; offset?: number } = {}) =>
+    request<Page<OrganizerAccount>>(`/platform/admin/organizations?${query(options)}`),
+  adminOrganization: (id: string) => request<OrganizerDetail>(`/platform/admin/organizations/${id}`),
+  adminSetOrganizationStatus: (id: string, status: 'active' | 'suspended') =>
+    request<unknown>(`/platform/admin/organizations/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+  /** Percent of each package sale this organiser earns. Applies to future
+   *  sales only — what has already been earned keeps its own rate. */
+  adminSetOrganizationCommission: (id: string, commissionPercent: number) =>
+    request<unknown>(`/platform/admin/organizations/${id}/commission`, {
+      method: 'PATCH',
+      body: JSON.stringify({ commissionPercent }),
+    }),
+  // --- the marketing page's images -----------------------------------------
+  marketingSlots: () =>
+    request<Array<{
+      key: string;
+      label: string;
+      hint: string;
+      url: string | null;
+      updatedBy: string | null;
+      updatedAt: string | null;
+    }>>('/platform/marketing/slots'),
+  /**
+   * Uploads a replacement for one slot. Sent as multipart, so the shared JSON
+   * request helper is bypassed — it sets a Content-Type that would stop the
+   * browser writing its own multipart boundary.
+   */
+  replaceMarketingImage: async (key: string, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await fetch(`${API_URL}/platform/marketing/images/${encodeURIComponent(key)}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${readPlatformToken() ?? ''}` },
+      body: form,
+    });
+    if (!response.ok) {
+      const detail = (await response.json().catch(() => null)) as { message?: string } | null;
+      throw new Error(detail?.message ?? 'That image could not be uploaded');
+    }
+    return (await response.json()) as { key: string; url: string };
+  },
+  resetMarketingImage: (key: string) =>
+    request<{ key: string; url: null }>(`/platform/marketing/images/${encodeURIComponent(key)}`, {
+      method: 'DELETE',
+    }),
+
+  adminLogins: (options: { failures?: boolean; search?: string; limit?: number; offset?: number } = {}) =>
+    request<Page<LoginEvent>>(`/platform/admin/logins?${query(options)}`),
+  adminPayments: (options: { status?: string; limit?: number; offset?: number } = {}) =>
+    request<Page<Payment>>(`/platform/admin/payments?${query(options)}`),
+  /**
+   * Downloads one of the tables as CSV.
+   *
+   * Goes through fetch rather than a plain link because the export needs the
+   * bearer token, which a link cannot carry.
+   */
+  adminExportCsv: async (kind: 'accounts' | 'organizations' | 'payments' | 'logins') => {
+    const response = await fetch(`${API_URL}/platform/admin/export/${kind}`, {
+      headers: { Authorization: `Bearer ${readPlatformToken() ?? ''}` },
+    });
+    if (!response.ok) throw new Error('That export could not be prepared');
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${kind}-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  },
+  adminAllPlans: () => request<Plan[]>('/plans/all'),
+  adminUpdatePlan: (id: string, body: Partial<Plan>) =>
+    request<Plan>(`/plans/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+};
