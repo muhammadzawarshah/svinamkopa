@@ -43,6 +43,29 @@ export function HeroSessionCta() {
     : <Link className="lp-btn" href="/signup">Start your free 14 days <ArrowRight /></Link>;
 }
 
+/** Header, top right, in the redesigned hero: "Sign In" and "Open Dashboard". */
+export function LandingHeaderActions() {
+  const home = useHome();
+  return (
+    <>
+      {!home && <Link className="lph-signin" href="/login">Sign In</Link>}
+      <Link className="lph-dash" href={home || '/login'}>
+        Open Dashboard <ArrowRight />
+      </Link>
+    </>
+  );
+}
+
+/** The redesigned hero's primary button. */
+export function LandingHeroCta() {
+  const home = useHome();
+  return (
+    <Link className="lph-btn" href={home || '/signup'}>
+      Open your dashboard <ArrowRight />
+    </Link>
+  );
+}
+
 /** Footer link, where "Sign in" sat next to the legal pages. */
 export function FooterSessionLink() {
   const home = useHome();

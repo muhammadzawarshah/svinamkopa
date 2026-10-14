@@ -1,30 +1,32 @@
+import { Fragment } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
   Camera,
+  Check,
+  Cloud,
   Facebook,
   Heart,
-  Image as ImageIcon,
   Infinity as InfinityIcon,
   Instagram,
-  Link2,
   Lock,
-  Play,
-  QrCode,
   Quote,
-  ShieldCheck,
+  Share2,
+  Smartphone,
   Users,
   Youtube,
 } from 'lucide-react';
 import { PricingSection } from '@/components/marketing/PricingSection';
 import {
   FooterSessionLink,
-  HeaderSessionLinks,
   HeroSessionCta,
+  LandingHeaderActions,
+  LandingHeroCta,
 } from '@/components/marketing/SessionNav';
 import '@/styles/landing.css';
+import '@/styles/landing-hero.css';
 
 export const metadata = {
   title: 'Wedding Studio',
@@ -58,17 +60,37 @@ const NAV = [
   { href: '#faq', label: 'FAQ' },
 ];
 
-const PROMISES = [
+const HEADER_NAV = [
+  { key: 'home', href: '#top', label: 'Home', active: true },
+  { key: 'features', href: '#features', label: 'Features' },
+  { key: 'packages', href: '#packages', label: 'Packages' },
+  { key: 'gallery', href: '#gallery', label: 'Gallery' },
+  { key: 'how', href: '#how', label: 'How It Works' },
+  { key: 'faq', href: '#faq', label: 'FAQ' },
+];
+
+const HERO_CHECKS = [
+  'Collect photos & videos from guests',
+  'Works on web and mobile app',
+  'Private & secure',
+  'Real moments, forever',
+];
+
+const FEATURES = [
   { Icon: Camera, title: 'Collect', sub: 'Photos & Videos' },
-  { Icon: ShieldCheck, title: 'Private', sub: '& Secure' },
+  { Icon: Lock, title: 'Private', sub: 'Only invited guests' },
+  { Icon: Smartphone, title: 'Mobile App', sub: 'iOS & Android' },
   { Icon: Users, title: 'Easy for Guests', sub: 'No App Needed' },
+  { Icon: Cloud, title: 'Cloud Storage', sub: 'All moments in one place' },
+  { Icon: Share2, title: 'Share & Download', sub: 'Beautiful albums' },
+  { Icon: Heart, title: 'Real Emotions', sub: 'Messages from loved ones' },
 ];
 
 const STEPS = [
-  { n: '01', Icon: Link2, title: 'Choose a Package', body: 'Pick the plan that fits your celebration.' },
-  { n: '02', Icon: QrCode, title: 'Get Your Guest Code', body: 'Share the unique code with your guests.' },
-  { n: '03', Icon: ImageIcon, title: 'Guests Share Moments', body: 'They upload photos, videos and messages.' },
-  { n: '04', Icon: Heart, title: 'Relive Forever', body: 'View, download and cherish all your memories.' },
+  { n: '01', title: 'Create Your Event', body: ['Set up your wedding event', 'in minutes and get your', 'unique code.'] },
+  { n: '02', title: 'Share with Guests', body: ['Share the code or QR with', 'your guests. No app', 'needed.'] },
+  { n: '03', title: 'Guests Upload', body: ['Guests share their photos,', 'videos and messages in', 'real-time.'] },
+  { n: '04', title: 'Relive Forever', body: ['All your memories in one', 'beautiful, private gallery', 'to keep forever.'] },
 ];
 
 const QUOTE = {
@@ -139,22 +161,23 @@ export default async function PricingPage() {
 
   return (
     <div className="lp" id="top">
-      {/* -------------------------------------------------------- header -- */}
-      <header className="lp-header">
-        <div className="lp-wrap lp-nav">
-          <Link href="/pricing" className="lp-brand" aria-label={`${PRODUCT_NAME} home`}>
-            <span className="lp-seal" aria-hidden="true">W</span>
-            <span className="lp-brand-name">
-              <b>{PRODUCT_NAME}</b>
-              <span>{TAGLINE}</span>
-            </span>
+      {/* ------------------------------------- header, hero, strip, steps -- */}
+      {/* Built to the approved reference image: every size is in reference
+          pixels times --u (the page width over 1536), so the composition
+          scales as one piece. The artwork is cut from that image. */}
+      <header className="lph-header">
+        <div className="lph-canvas lph-header-canvas">
+          <Link href="/pricing" className="lph-brand" aria-label={`${PRODUCT_NAME} home`}>
+            <Image className="lph-seal" src="/marketing/landing/seal.png" alt="" width={52} height={51} priority />
+            <b>{PRODUCT_NAME}</b>
+            <span>{TAGLINE}</span>
           </Link>
 
-          <nav className="lp-navlinks" aria-label="Sections">
-            {NAV.map((item) => (
+          <nav className="lph-nav" aria-label="Sections">
+            {HEADER_NAV.map((item) => (
               <a
                 key={item.label}
-                className={`lp-navlink${item.active ? ' is-active' : ''}`}
+                className={`lph-navlink lph-nav-${item.key}${item.active ? ' is-active' : ''}`}
                 href={item.href}
               >
                 {item.label}
@@ -162,87 +185,98 @@ export default async function PricingPage() {
             ))}
           </nav>
 
-          <div className="lp-nav-right">
-            <span className="lp-heart" aria-hidden="true"><Heart size={19} /></span>
-            <HeaderSessionLinks />
-          </div>
+          <span className="lph-heart" aria-hidden="true"><Heart /></span>
+          <LandingHeaderActions />
         </div>
       </header>
 
-      {/* ---------------------------------------------------------- hero -- */}
-      <section className="lp-hero">
-        <div className="lp-wrap lp-hero-grid">
-          <div className="lp-hero-copy">
-            <p className="lp-eyebrow">For couples, families and friends</p>
-            <h1>
-              Turn Your<br />Special Day into<br />
-              <em>Lasting Memories</em>
-            </h1>
-            <p className="lp-lede">
-              A simple and beautiful way to collect all your wedding moments from your guests —
-              photos, videos and messages, all in one private place. No app, no hassle, just a code.
-            </p>
+      <section className="lph-hero">
+        <div className="lph-canvas lph-hero-canvas">
+          <div className="lph-art">
+            <Image
+              src="/marketing/landing/hero-art.jpg"
+              alt="The Wedding Studio app on two phones: the wedding home screen and the shared guest gallery"
+              fill
+              priority
+              sizes="60vw"
+            />
+          </div>
+          <Image className="lph-heart-left" src="/marketing/landing/heart-left.png" alt="" width={64} height={74} />
 
-            <div className="lp-hero-actions">
-              <HeroSessionCta />
-              <a className="lp-btn lp-btn-ghost" href="#packages">See packages</a>
-            </div>
+          <p className="lph-eyebrow"><i aria-hidden="true" />For couples, families and friends<i aria-hidden="true" /></p>
+          <h1 className="lph-h1">
+            Turn Your<br />Special Day into<br />
+            <em>Lasting Memories</em>
+          </h1>
+          <p className="lph-lede">
+            A simple and beautiful way to collect all your wedding moments<br className="lph-br" />{' '}
+            from your guests — photos, videos and messages, all in one private<br className="lph-br" />{' '}
+            place. No app, no hassle, just a code.
+          </p>
 
-            <div className="lp-promises">
-              {PROMISES.map(({ Icon, title, sub }) => (
-                <div className="lp-promise" key={title}>
-                  <span className="lp-promise-ic" aria-hidden="true"><Icon /></span>
-                  <span className="lp-promise-text">
-                    <b>{title}</b>
-                    <span>{sub}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
+          <ul className="lph-checks">
+            {HERO_CHECKS.map((label) => (
+              <li key={label}><span aria-hidden="true"><Check /></span>{label}</li>
+            ))}
+          </ul>
+
+          <div className="lph-actions">
+            <LandingHeroCta />
+            <a className="lph-ghost" href="#packages">See packages</a>
           </div>
 
-          <div className="lp-hero-art">
-            <div className="lp-hero-photo">
-              <Image src={photo('hero')} alt="" fill priority sizes="(max-width: 980px) 100vw, 55vw" />
-            </div>
-
-            <p className="lp-script" aria-hidden="true">
-              Real People<br />Real Moments<br />Forever
-              <span className="lp-script-heart">♥</span>
-            </p>
-
-            <figure className="lp-video">
-              <div className="lp-video-thumb">
-                <Image src={photo('couple')} alt="" fill sizes="300px" />
-                <span className="lp-play" aria-hidden="true"><Play fill="currentColor" /></span>
-                <figcaption className="lp-video-foot">
-                  <span className="lp-play" aria-hidden="true"><Play fill="currentColor" /></span>
-                  <span>Watch<br />Our Story</span>
-                </figcaption>
-              </div>
-            </figure>
+          <div className="lph-trust">
+            <Image className="lph-avatars" src="/marketing/landing/avatars.png" alt="" width={140} height={44} />
+            <span>Trusted by 10,000+ couples</span>
+            <Image className="lph-stars" src="/marketing/landing/stars.png" alt="Five stars" width={97} height={21} />
           </div>
         </div>
       </section>
 
-      {/* ------------------------------------------------- how it works -- */}
-      <section className="lp-band" id="how">
-        <div className="lp-wrap">
-          <h2 className="lp-h2 lp-rule-title">How It Works</h2>
-          <p className="lp-band-sub">Get started in just a few simple steps.</p>
-
-          <div className="lp-steps">
-            {STEPS.map(({ n, Icon, title, body }) => (
-              <div className="lp-step" key={n}>
-                <span className="lp-step-icons">
-                  <span className="lp-step-n" aria-hidden="true">{n}</span>
-                  <span className="lp-step-ic" aria-hidden="true"><Icon /></span>
+      <section className="lph-strip-band" id="features" aria-label="Features">
+        <div className="lph-canvas">
+          <ul className="lph-strip">
+            {FEATURES.map(({ Icon, title, sub }) => (
+              <li key={title}>
+                <span className="lph-strip-ic" aria-hidden="true"><Icon /></span>
+                <span className="lph-strip-text">
+                  <b>{title}</b>
+                  <span>{sub}</span>
                 </span>
-                <h3>{title}</h3>
-                <p>{body}</p>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
+        </div>
+      </section>
+
+      <section className="lph-how" id="how">
+        <div className="lph-canvas">
+          <h2 className="lph-how-title">How It Works</h2>
+          <p className="lph-how-sub">Get started in just a few simple steps.</p>
+
+          <ol className="lph-steps">
+            {STEPS.map(({ n, title, body }, index) => (
+              <li className="lph-step" key={n}>
+                <span className="lph-step-n" aria-hidden="true">{n}</span>
+                <Image className="lph-step-art" src={`/marketing/landing/step-${index + 1}.png`} alt="" width={84} height={95} />
+                <span className="lph-step-text">
+                  <b>{title}</b>
+                  <span>
+                    {body.map((line, i) => (
+                      <Fragment key={line}>
+                        {i > 0 && <br className="lph-br" />}
+                        {i > 0 && ' '}
+                        {line}
+                      </Fragment>
+                    ))}
+                  </span>
+                </span>
+                {index < STEPS.length - 1 && (
+                  <Image className="lph-step-arrow" src="/marketing/landing/arrow-1.png" alt="" width={40} height={30} />
+                )}
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
