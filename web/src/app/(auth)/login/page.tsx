@@ -8,7 +8,7 @@ export default async function LoginPage() {
   return (
     <AuthShell
       photo={await authPhoto()}
-      line="Everything you have built is where you left it."
+      line="The day goes by. The memories stay."
       label="Welcome back"
     >
       <SignInForm />

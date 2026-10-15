@@ -8,7 +8,7 @@ export default async function SignupPage() {
   return (
     <AuthShell
       photo={await authPhoto()}
-      line="One private space for the day, and for everything your guests bring to it."
+      line="Your next chapter starts with a little space."
       label="Free for 14 days"
     >
       <SignUpForm />

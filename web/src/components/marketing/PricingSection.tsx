@@ -72,12 +72,13 @@ export function PricingSection() {
       {error && <p className="lp-lede" style={{ margin: '24px auto 0', textAlign: 'center' }}>{error}</p>}
 
       <div className="lp-plans">
-        {plans.map((plan) => {
+        {plans.map((plan, index) => {
           const price = priceFor(plan, cycle);
           const saving = cycle === 'yearly' ? yearlySaving(plan) : null;
           return (
             <article key={plan.id} className={`lp-plan${plan.featured ? ' lp-plan-featured' : ''}`}>
               {plan.featured && <span className="lp-pill">Most chosen</span>}
+              <span className="lp-plan-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
               <h3>{plan.name}</h3>
               <p className="lp-plan-tag">{plan.tagline}</p>
 

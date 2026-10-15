@@ -1,4 +1,4 @@
-import { SiteHomeLink } from '@/components/SiteHomeLink';
+import { LegalDocument } from '@/components/legal/LegalDocument';
 
 const guidelines = [
   {
@@ -116,34 +116,8 @@ const guidelines = [
   },
 ];
 
+export const metadata = { title: "Community Guidelines and Acceptable Use Policy | Wedding Studio" };
+
 export default function CommunityGuidelinesPage() {
-  return (
-    <main className="legal-page">
-      <section className="legal-hero">
-        <SiteHomeLink className="legal-back">Back to wedding site</SiteHomeLink>
-        <span className="eyebrow">Guest conduct</span>
-        <h1>Community Guidelines and Acceptable Use Policy</h1>
-        <p>
-          Last Updated: June 2026
-        </p>
-      </section>
-      <section className="legal-content" aria-label="Community Guidelines content">
-        {guidelines.map((guideline) => (
-          <article key={guideline.title}>
-            <h2>{guideline.title}</h2>
-            {guideline.body.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-            {guideline.items && (
-              <ul>
-                {guideline.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            )}
-          </article>
-        ))}
-      </section>
-    </main>
-  );
+  return <LegalDocument kind="community" title="Community Guidelines and Acceptable Use Policy" accent="and Acceptable Use Policy" intro="Guidance for a respectful, welcoming community." sections={guidelines} />;
 }

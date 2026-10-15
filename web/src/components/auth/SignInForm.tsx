@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { Mail } from 'lucide-react';
+import { ArrowRight, Mail, Users } from 'lucide-react';
 import { platformApi } from '@/lib/platform-api';
 import { homePathFor, storePlatformSession } from '@/lib/platform-session';
 import { AuthLegal } from './AuthShell';
@@ -42,13 +42,10 @@ function Form() {
   }
 
   return (
-    <form onSubmit={submit} noValidate>
-      <p className="au-eyebrow">Welcome back</p>
-      <h1 className="au-title">Sign in to your wedding.</h1>
-      <p className="au-intro">
-        For couples and wedding organisers. If you are a <strong>guest</strong>, you do not need an
-        account — use the four-digit code on your invitation on the wedding&apos;s own site.
-      </p>
+    <form onSubmit={submit} noValidate data-auth="login">
+      <p className="au-eyebrow">YOUR WEDDING STUDIO</p>
+      <h1 className="au-title">Welcome back<br /><em>to your story.</em></h1>
+      <p className="au-intro">Sign in to your wedding space and pick up where you left off.</p>
 
       {/* One region, announced politely, for whatever the server says. */}
       <div aria-live="polite">
@@ -69,6 +66,7 @@ function Form() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               autoComplete="email"
+              placeholder="you@example.com"
               disabled={busy}
               required
             />
@@ -83,7 +81,7 @@ function Form() {
           onChange={setPassword}
           autoComplete="current-password"
           disabled={busy}
-          labelExtra={<Link href="/forgot-password">Forgot it?</Link>}
+          labelExtra={<Link href="/forgot-password">Forgot password?</Link>}
         />
       </div>
 
@@ -95,11 +93,13 @@ function Form() {
             "insertBefore: the node ... is not a child of this node". */}
         {busy && <span className="au-spinner" aria-hidden="true" />}
         <span>{busy ? 'Signing in…' : 'Sign in'}</span>
+        {!busy && <ArrowRight aria-hidden="true" />}
       </button>
 
       <p className="au-alt">
         New here? <Link href="/signup">Create an account</Link>
       </p>
+      <div className="au-guest-note"><Users aria-hidden="true" /><p><strong>Joining as a guest?</strong> Use the code on your wedding invitation. No account needed.</p></div>
       <AuthLegal />
     </form>
   );

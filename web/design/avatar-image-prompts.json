@@ -1,0 +1,26 @@
+{
+  "tool": "built-in image_gen",
+  "usage": "Fictional illustrative wedding guest portraits",
+  "assets": [
+    {
+      "file": "/marketing/avatars/guest-1.webp",
+      "prompt": "Use case: photorealistic-natural. Asset type: one individual square avatar photograph for a wedding website. Subject: A smiling adult South Asian man around 30, short dark wavy hair, neatly trimmed beard, ivory formal jacket. Exactly one person, face and upper shoulders, looking toward the camera with a warm natural smile. Center the head precisely, eyes near 42 percent of the image height, full head including hair visible with generous margin, head occupies about 55 percent of image width. Soft natural daylight, subtly blurred warm cream garden background, realistic skin detail, professional candid portrait photograph. Compose to remain clear in a tiny circular avatar. Square 1:1 image, full bleed. No border, no circle baked into image, no text, no logos, no other people, no collage, no watermark. Fictional person used as illustrative sample photography."
+    },
+    {
+      "file": "/marketing/avatars/guest-2.webp",
+      "prompt": "Use case: photorealistic-natural. Asset type: one individual square avatar photograph for a wedding website. Subject: A smiling adult Black woman around 30, natural curly hair worn up, subtle gold earrings, soft sage wedding guest dress. Exactly one person, face and upper shoulders, looking toward the camera with a warm natural smile. Center the head precisely, eyes near 42 percent of the image height, full head including hair visible with generous margin, head occupies about 55 percent of image width. Soft natural daylight, subtly blurred warm cream garden background, realistic skin detail, professional candid portrait photograph. Compose to remain clear in a tiny circular avatar. Square 1:1 image, full bleed. No border, no circle baked into image, no text, no logos, no other people, no collage, no watermark. Fictional person used as illustrative sample photography."
+    },
+    {
+      "file": "/marketing/avatars/guest-3.webp",
+      "prompt": "Use case: photorealistic-natural. Asset type: one individual square avatar photograph for a wedding website. Subject: A smiling adult South Asian woman around 28, dark hair softly pulled back, small gold earrings, blush pink formal outfit. Exactly one person, face and upper shoulders, looking toward the camera with a warm natural smile. Center the head precisely, eyes near 42 percent of the image height, full head including hair visible with generous margin, head occupies about 55 percent of image width. Soft natural daylight, subtly blurred warm cream garden background, realistic skin detail, professional candid portrait photograph. Compose to remain clear in a tiny circular avatar. Square 1:1 image, full bleed. No border, no circle baked into image, no text, no logos, no other people, no collage, no watermark. Fictional person used as illustrative sample photography."
+    },
+    {
+      "file": "/marketing/avatars/guest-4.webp",
+      "prompt": "Use case: photorealistic-natural. Asset type: one individual square avatar photograph for a wedding website. Subject: A smiling adult white man around 32, short light brown hair, clean shaven, navy wedding guest suit and white shirt. Exactly one person, face and upper shoulders, looking toward the camera with a warm natural smile. Center the head precisely, eyes near 42 percent of the image height, full head including hair visible with generous margin, head occupies about 55 percent of image width. Soft natural daylight, subtly blurred warm cream garden background, realistic skin detail, professional candid portrait photograph. Compose to remain clear in a tiny circular avatar. Square 1:1 image, full bleed. No border, no circle baked into image, no text, no logos, no other people, no collage, no watermark. Fictional person used as illustrative sample photography."
+    },
+    {
+      "file": "/marketing/avatars/guest-5.webp",
+      "prompt": "Use case: photorealistic-natural. Asset type: one individual square avatar photograph for a wedding website. Subject: A smiling adult East Asian man around 30, neatly styled black hair, clean shaven, charcoal wedding guest jacket. Exactly one person, face and upper shoulders, looking toward the camera with a warm natural smile. Center the head precisely, eyes near 42 percent of the image height, full head including hair visible with generous margin, head occupies about 55 percent of image width. Soft natural daylight, subtly blurred warm cream garden background, realistic skin detail, professional candid portrait photograph. Compose to remain clear in a tiny circular avatar. Square 1:1 image, full bleed. No border, no circle baked into image, no text, no logos, no other people, no collage, no watermark. Fictional person used as illustrative sample photography."
+    }
+  ]
+}

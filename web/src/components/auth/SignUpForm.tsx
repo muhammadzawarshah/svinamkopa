@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Heart, Mail, UserRound } from 'lucide-react';
+import { ArrowRight, Heart, Mail, UserRound } from 'lucide-react';
 import { platformApi, type AccountType } from '@/lib/platform-api';
 import { homePathFor, storePlatformSession } from '@/lib/platform-session';
 import { AuthLegal } from './AuthShell';
@@ -72,14 +72,46 @@ function Form() {
   }
 
   return (
-    <form onSubmit={submit} noValidate>
-      <p className="au-eyebrow">Get started</p>
-      <h1 className="au-title">Create your wedding space.</h1>
-      <p className="au-intro">Free for 14 days with everything switched on. No card to start.</p>
+    <form onSubmit={submit} noValidate data-auth="signup">
+      <p className="au-eyebrow">A LITTLE SPACE FOR YOUR BIG DAY</p>
+      <h1 className="au-title">Your story<br /><em>starts here.</em></h1>
+      <p className="au-intro">Create your wedding space. Enjoy 14 days on us, with no card needed.</p>
 
       <div aria-live="polite">
         {error && <p className="au-banner">{error}</p>}
       </div>
+
+        <fieldset className="au-account-choice">
+          <legend className="au-label">
+            Make it yours
+          </legend>
+          <div className="au-types">
+            <label className="au-type">
+              <input
+                type="radio"
+                name="accountType"
+                value="couple"
+                checked={!isOrganizer}
+                onChange={() => setAccountType('couple')}
+                disabled={busy}
+              />
+              <b>Our wedding</b>
+              <span>A space for your own day.</span>
+            </label>
+            <label className="au-type">
+              <input
+                type="radio"
+                name="accountType"
+                value="organizer"
+                checked={isOrganizer}
+                onChange={() => setAccountType('organizer')}
+                disabled={busy}
+              />
+              <b>Wedding planner</b>
+              <span>Manage client celebrations.</span>
+            </label>
+          </div>
+        </fieldset>
 
       <div className="au-fields">
         <div className="au-field">
@@ -94,6 +126,7 @@ function Form() {
               value={fullName}
               onChange={(event) => setFullName(event.target.value)}
               autoComplete="name"
+              placeholder="Your full name"
               disabled={busy}
               minLength={2}
               required
@@ -113,6 +146,7 @@ function Form() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               autoComplete="email"
+              placeholder="you@example.com"
               disabled={busy}
               required
             />
@@ -140,37 +174,7 @@ function Form() {
           </ul>
         </div>
 
-        <fieldset className="au-field" style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend className="au-label" style={{ padding: 0, marginBottom: 7 }}>
-            What are you here for?
-          </legend>
-          <div className="au-types">
-            <label className="au-type">
-              <input
-                type="radio"
-                name="accountType"
-                value="couple"
-                checked={!isOrganizer}
-                onChange={() => setAccountType('couple')}
-                disabled={busy}
-              />
-              <b>I&apos;m getting married</b>
-              <span>One space for your own day.</span>
-            </label>
-            <label className="au-type">
-              <input
-                type="radio"
-                name="accountType"
-                value="organizer"
-                checked={isOrganizer}
-                onChange={() => setAccountType('organizer')}
-                disabled={busy}
-              />
-              <b>I plan weddings for others</b>
-              <span>Run every client from one account.</span>
-            </label>
-          </div>
-        </fieldset>
+
 
         <div className="au-field">
           <label className="au-label" htmlFor="spaceName">
@@ -184,7 +188,7 @@ function Form() {
               className="au-input"
               value={spaceName}
               onChange={(event) => setSpaceName(event.target.value)}
-              placeholder={isOrganizer ? 'e.g. Lahore Wedding Co.' : 'e.g. Aija & Abhi'}
+              placeholder={isOrganizer ? 'e.g. Rose & Co. Weddings' : 'e.g. Emma & James'}
               disabled={busy}
             />
           </div>
@@ -204,6 +208,7 @@ function Form() {
             "insertBefore: the node ... is not a child of this node". */}
         {busy && <span className="au-spinner" aria-hidden="true" />}
         <span>{busy ? 'Creating your account…' : 'Create my account'}</span>
+        {!busy && <ArrowRight aria-hidden="true" />}
       </button>
 
       <p className="au-alt">

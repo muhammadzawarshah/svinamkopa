@@ -1,0 +1,34 @@
+{
+  "tool": "Built-in image_gen",
+  "purpose": "AI-generated illustrative wedding samples for the marketing gallery; not customer-uploaded wedding photographs.",
+  "images": [
+    {
+      "file": "../public/marketing/gallery-samples/ribbon-1.webp",
+      "prompt": "Use case: photorealistic-natural. Asset type: sample wedding photograph for a wedding website marketing gallery. Create one editorial photograph, landscape 4:3. A joyful South Asian bride in an ivory embroidered lehenga and groom in a cream sherwani walking through an English garden just after their wedding, guests softly throwing pale rose petals, natural candid expressions. Elegant blush and ivory wedding palette, soft late afternoon light, believable skin texture, professional documentary wedding photography. Center the couple with room for responsive cropping. Full bleed photograph only; no words, no logos, no border, no collage, no UI, no watermark. These are fictional models, illustrative sample content."
+    },
+    {
+      "file": "../public/marketing/gallery-samples/ribbon-2.webp",
+      "prompt": "Use case: photorealistic-natural. Asset type: illustrative sample wedding photograph for a website marketing gallery. Primary request: Landscape 4:3 close-up still life of a lush bouquet of blush pink and ivory roses, small white flowers and sage greenery resting on an ivory linen chair at an English garden wedding. Beautiful petal details, background softly blurred. Style: polished documentary wedding photography, natural believable textures, cohesive blush ivory and sage palette, romantic but realistic. Full bleed photograph only. No text, logos, watermark, frames, collage or user interface. Fictional sample content."
+    },
+    {
+      "file": "../public/marketing/gallery-samples/detail.webp",
+      "prompt": "Use case: photorealistic-natural. Asset type: illustrative sample wedding photograph for a website marketing gallery. Primary request: Tall portrait 2:3 full length photograph of a joyful South Asian bride in an ivory embroidered lehenga holding a pale pink bouquet beneath a rose-covered garden arch. Natural elegant pose, full figure centered with space around her, softly blurred summer garden behind her. Style: polished documentary wedding photography, natural believable textures, cohesive blush ivory and sage palette, romantic but realistic. Full bleed photograph only. No text, logos, watermark, frames, collage or user interface. Fictional sample content."
+    },
+    {
+      "file": "../public/marketing/gallery-samples/ribbon-3.webp",
+      "prompt": "Use case: photorealistic-natural. Asset type: illustrative sample wedding photograph for a website marketing gallery. Primary request: Landscape 4:3 candid photograph of four adult wedding guests in blush and sage formal clothes laughing together in a sunny English garden reception. Friendly natural moment, varied ages and skin tones, faces well composed with safe margins. Style: polished documentary wedding photography, natural believable textures, cohesive blush ivory and sage palette, romantic but realistic. Full bleed photograph only. No text, logos, watermark, frames, collage or user interface. Fictional sample content."
+    },
+    {
+      "file": "../public/marketing/gallery-samples/ribbon-4.webp",
+      "prompt": "Use case: photorealistic-natural. Asset type: illustrative sample wedding photograph for a website marketing gallery. Primary request: Landscape 4:3 close-up still life of two elegant gold wedding bands beside blush rose petals and ivory silk ribbon on a cream linen surface. Delicate natural side light, rings sharply focused, refined editorial wedding detail photo. Style: polished documentary wedding photography, natural believable textures, cohesive blush ivory and sage palette, romantic but realistic. Full bleed photograph only. No text, logos, watermark, frames, collage or user interface. Fictional sample content."
+    },
+    {
+      "file": "../public/marketing/gallery-samples/ribbon-5.webp",
+      "prompt": "Use case: photorealistic-natural. Asset type: illustrative sample wedding photograph for a website marketing gallery. Primary request: Landscape 4:3 candid photograph of a South Asian bride in ivory embroidered lehenga and groom in cream sherwani sharing their first dance at an outdoor evening wedding reception. Warm fairy lights in the softly blurred background, authentic happy expressions, medium shot with couple centered. Style: polished documentary wedding photography, natural believable textures, cohesive blush ivory and sage palette, romantic but realistic. Full bleed photograph only. No text, logos, watermark, frames, collage or user interface. Fictional sample content."
+    },
+    {
+      "file": "../public/marketing/gallery-samples/venue.webp",
+      "prompt": "Use case: photorealistic-natural. Asset type: illustrative sample wedding photograph for a website marketing gallery. Primary request: Landscape 4:3 photograph of an elegant English garden wedding reception table under a glass conservatory, ivory linens, blush rose centerpieces, golden candlelight, crystal glasses, greenery. Inviting warm natural evening ambience, no people in foreground. Style: polished documentary wedding photography, natural believable textures, cohesive blush ivory and sage palette, romantic but realistic. Full bleed photograph only. No text, logos, watermark, frames, collage or user interface. Fictional sample content."
+    }
+  ]
+}

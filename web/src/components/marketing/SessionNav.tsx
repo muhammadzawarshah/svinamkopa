@@ -48,9 +48,9 @@ export function LandingHeaderActions() {
   const home = useHome();
   return (
     <>
-      {!home && <Link className="lph-signin" href="/login">Sign In</Link>}
-      <Link className="lph-dash" href={home || '/login'}>
-        Open Dashboard <ArrowRight />
+      {!home && <Link className="lp-nav-signin" href="/login"><span>Sign In</span></Link>}
+      <Link className="lph-dash" href={home || '/signup'}>
+        {home ? 'Dashboard' : 'Get started'} <ArrowRight />
       </Link>
     </>
   );
@@ -61,7 +61,7 @@ export function LandingHeroCta() {
   const home = useHome();
   return (
     <Link className="lph-btn" href={home || '/signup'}>
-      Open your dashboard <ArrowRight />
+      {home ? 'Open your dashboard' : 'Create your wedding'} <ArrowRight />
     </Link>
   );
 }

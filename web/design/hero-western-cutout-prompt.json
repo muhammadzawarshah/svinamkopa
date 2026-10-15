@@ -1,0 +1,5 @@
+{
+  "tool": "built-in image_gen",
+  "file": "/marketing/landing/hero-western-cutout.webp",
+  "prompt": "Use case: background-extraction. Edit the provided wedding smartphone hero image into a clean transparent product cutout for a website.\nKeep ONLY the two complete smartphones, their exact Western bride-and-groom photographs and gallery screen content, their realistic metallic edges, their relative sizes and overlapping arrangement. Preserve the white gown and black tuxedo wedding imagery. Remove ALL background, burgundy cloth, tabletop, flowers outside the phones, leaves, printed photos and external props. Every pixel outside the two phones must be transparent, including the gap between the phones; do not leave a colored backdrop or floor. Keep any delicate contact shadow extremely subtle and transparent. Center the pair together, fully visible with about 5 percent transparent padding around the phones. Tight near-square composition. Preserve sharp screen details and realistic phones. No added words, icons or hearts. Actual transparent alpha background, not a checkerboard drawn into the image."
+}

@@ -68,6 +68,7 @@ export function PasswordField({
           onKeyDown={(event) => setCapsLock(event.getModifierState('CapsLock'))}
           onBlur={() => setCapsLock(false)}
           autoComplete={autoComplete}
+          placeholder={autoComplete === 'new-password' ? 'Create a strong password' : 'Enter your password'}
           disabled={disabled}
           required
           aria-invalid={error ? true : undefined}

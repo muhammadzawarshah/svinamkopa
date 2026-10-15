@@ -1,16 +1,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { ArrowLeft, LockKeyhole } from 'lucide-react';
 
 const PRODUCT_NAME = 'Wedding Studio';
 
-/**
- * The two-column frame every auth screen sits in.
- *
- * The left panel is decorative — the photograph and its line say nothing the
- * form does not — so it is hidden from assistive technology entirely rather
- * than merely being given an empty alt. A screen-reader user tabbing into
- * this page should land on the form, not on scenery.
- */
+/** Shared frame for sign-in, signup and password recovery. */
 export function AuthShell({
   photo,
   line,
@@ -25,29 +19,34 @@ export function AuthShell({
   return (
     <div className="au">
       <aside className="au-panel" aria-hidden="true">
-        <Image src={photo} alt="" fill priority sizes="(max-width: 900px) 100vw, 52vw" />
+        <Image src={photo} alt="" fill priority sizes="(max-width: 900px) 1px, 48vw" />
         <div className="au-panel-inner">
           <span className="au-brand">
             <span className="au-seal">W</span>
-            <span>{PRODUCT_NAME}</span>
+            <span>{PRODUCT_NAME}<small>Your moments. Forever.</small></span>
           </span>
           <div className="au-panel-foot">
+            <p className="au-panel-kicker">THE BEGINNING OF YOUR FOREVER</p>
             <p className="au-panel-line">{line}</p>
-            <hr className="au-panel-rule" />
-            <p className="au-panel-label">{label}</p>
+            <p className="au-panel-label"><span />{label}</p>
           </div>
         </div>
       </aside>
 
       <main className="au-side">
-        <Link href="/pricing" className="au-help">Need help signing in?</Link>
+        <div className="au-topbar">
+          <Link href="/pricing" className="au-mobile-brand">
+            <span className="au-seal" aria-hidden="true">W</span><span>{PRODUCT_NAME}</span>
+          </Link>
+          <Link href="/pricing" className="au-back"><ArrowLeft aria-hidden="true" />Back to website</Link>
+          <span className="au-safe"><LockKeyhole aria-hidden="true" />Your own private space</span>
+        </div>
         <div className="au-form">{children}</div>
       </main>
     </div>
   );
 }
 
-/** The line under every form. Same wording on all four screens. */
 export function AuthLegal() {
   return (
     <p className="au-legal">

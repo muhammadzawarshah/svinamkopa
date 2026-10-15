@@ -1,0 +1,69 @@
+/* A coordinated motion system for the public wedding experience. */
+html:has(.lp) { scroll-behavior: smooth; }
+/* Below-fold elements are prepared before entry; visible content is never reset. */
+/* GSAP prepares offscreen elements synchronously; visible content stays visible. */
+.lp .lp-cinematic-copy { animation: none; }
+.lp .lp-title-line { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; padding-right: .08em; margin-right: -.08em; }
+.lp .lp-title-line > span { display: block; animation: lp-title-arrive 1100ms cubic-bezier(.16,1,.3,1) both; }
+.lp .lp-title-line:nth-child(2) > span { animation-delay: 110ms; }
+.lp .lp-title-line:nth-child(3) > span { animation-delay: 220ms; }
+.lp .lp-cinematic-kicker { animation: lp-detail-arrive 850ms 60ms cubic-bezier(.16,1,.3,1) both; }
+.lp .lp-cinematic-description { animation: lp-detail-arrive 900ms 300ms cubic-bezier(.16,1,.3,1) both; }
+.lp .lp-cinematic-actions { animation: lp-detail-arrive 900ms 410ms cubic-bezier(.16,1,.3,1) both; }
+.lp .lp-cinematic-proof { animation: lp-detail-arrive 900ms 520ms cubic-bezier(.16,1,.3,1) both; }
+.lp .lp-cinematic-caption, .lp .lp-cinematic-explore { animation: lp-detail-arrive 1000ms 620ms cubic-bezier(.16,1,.3,1) both; }
+@keyframes lp-title-arrive {
+  from { transform: translate3d(0,108%,0) rotate(1.5deg); opacity: 0; }
+  to { transform: translate3d(0,0,0) rotate(0); opacity: 1; }
+}
+@keyframes lp-detail-arrive {
+  from { transform: translate3d(0,14px,0); opacity: 0; }
+  to { transform: translate3d(0,0,0); opacity: 1; }
+}
+.lp .lp-faq summary::after, .lp .lp-gallery-more summary::after { transition: color 220ms ease, transform 300ms cubic-bezier(.22,1,.36,1); }
+.lp .lp-faq[open] summary::after, .lp .lp-gallery-more[open] summary::after { transform: rotate(180deg); }
+.lp .lp-private-lock { transition: border-color 400ms ease, box-shadow 500ms ease; }
+.lp .lp-private-card:hover .lp-private-lock { border-color: #b7082c70; box-shadow: 0 0 0 18px #b7082c04, 0 0 0 36px #b7082c02; }
+.lp .lp-private-people img { transition: transform 350ms cubic-bezier(.22,1,.36,1); }
+.lp .lp-private-card:hover .lp-private-people img:nth-child(1) { transform: translateY(-3px) rotate(-3deg); }
+.lp .lp-private-card:hover .lp-private-people img:nth-child(3) { transform: translateY(-3px) rotate(3deg); }
+.lp .lp-plan, .lp .lp-private-card { position: relative; }
+.lp .lp-plan::after, .lp .lp-private-card::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(360px circle at var(--card-x,50%) var(--card-y,50%), #b7082c06, transparent 65%);
+  transition: opacity 350ms ease;
+}
+.lp .lp-plan-featured::after { background: radial-gradient(360px circle at var(--card-x,50%) var(--card-y,50%), #ffffff0d, transparent 65%); }
+.lp .lp-plan.is-pointer-active::after, .lp .lp-private-card.is-pointer-active::after { opacity: 1; }
+.lp .lp-private-card { transition: transform 400ms cubic-bezier(.22,1,.36,1), box-shadow 400ms ease; }
+.lp .lp-cinematic .lph-btn, .lp .lp-plan .lp-btn, .lp .lp-cta .lp-btn, .lp .lph-header .lph-dash {
+  transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 300ms ease, transform 300ms cubic-bezier(.22,1,.36,1);
+}
+.lp .lp-cinematic .lph-btn:hover, .lp .lp-plan .lp-btn:not(:disabled):hover, .lp .lp-cta .lp-btn:hover, .lp .lph-header .lph-dash:hover {
+  box-shadow: 0 8px 22px #16050d1c;
+}
+.lp .lp-cinematic .lph-btn:active, .lp .lp-plan .lp-btn:not(:disabled):active, .lp .lp-cta .lp-btn:active, .lp .lph-header .lph-dash:active { transform: translateY(1px); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lp .lp-editorial-photo img { transition: transform 800ms cubic-bezier(.22,1,.36,1); }
+  .lp .lp-editorial-photo:hover img { transform: scale(1.055); }
+  .lp .lp-editorial-photo figcaption { transition: padding-bottom 450ms cubic-bezier(.22,1,.36,1); }
+  .lp .lp-editorial-photo:hover figcaption { padding-bottom: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.lp) { scroll-behavior: auto; }
+  .lp *, .lp *::before, .lp *::after { animation: none !important; transition: none !important; }
+  .lp .lp-title-line { overflow: visible; }
+  .lp .lp-plan:hover, .lp .lp-private-card:hover,
+  .lp .lp-private-card:hover .lp-private-people img,
+  .lp .lp-editorial-photo:hover img { transform: none; }
+}
+
+/* GSAP owns transforms; CSS continues to own colour and focus states. */
+.lp[data-motion="ready"] .lp-plan, .lp[data-motion="ready"] .lp-private-card { transition: border-color 250ms ease, box-shadow 350ms ease; }
+.lp[data-motion="ready"] .lp-cinematic .lph-btn, .lp[data-motion="ready"] .lp-cta .lp-btn { transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 300ms ease; }
+.lp[data-motion="ready"] .lp-plan:hover { transform: none; }

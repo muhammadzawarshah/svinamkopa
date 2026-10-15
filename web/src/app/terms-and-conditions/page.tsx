@@ -1,4 +1,4 @@
-import { SiteHomeLink } from '@/components/SiteHomeLink';
+import { LegalDocument } from '@/components/legal/LegalDocument';
 
 const sections = [
   {
@@ -147,37 +147,8 @@ const sections = [
   },
 ];
 
+export const metadata = { title: "Terms and Conditions | Wedding Studio" };
+
 export default function TermsAndConditionsPage() {
-  return (
-    <main className="legal-page">
-      <section className="legal-hero">
-        <SiteHomeLink className="legal-back">Back to wedding site</SiteHomeLink>
-        <span className="eyebrow">Guest policy</span>
-        <h1>Terms and Conditions</h1>
-        <p>
-          Last Updated: June 2026
-        </p>
-      </section>
-      <section className="legal-content" aria-label="Terms and Conditions content">
-        {sections.map((section) => (
-          <article key={section.title}>
-            <h2>{section.title}</h2>
-            {section.body.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-            {section.items && (
-              <ul>
-                {section.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            )}
-            {section.after?.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </article>
-        ))}
-      </section>
-    </main>
-  );
+  return <LegalDocument kind="terms" title="Terms and Conditions" accent="Conditions" intro="Please read these terms before using the platform." sections={sections} />;
 }
