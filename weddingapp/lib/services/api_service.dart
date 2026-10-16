@@ -13,12 +13,8 @@ import '../models/wedding_models.dart';
 /// caller should fall back to bundled mock data so the app keeps working
 /// offline / in APK demo mode.
 class ApiResult<T> {
-  const ApiResult.online(this.data)
-      : online = true,
-        error = null;
-  const ApiResult.offline([this.error])
-      : online = false,
-        data = null;
+  const ApiResult.online(this.data) : online = true, error = null;
+  const ApiResult.offline([this.error]) : online = false, data = null;
 
   final bool online;
   final T? data;
@@ -26,13 +22,20 @@ class ApiResult<T> {
 }
 
 /// A wedding the app can join, as returned by the code lookup.
+class GuestJoinException implements Exception {
+  const GuestJoinException(this.message);
+  final String message;
+}
+
 class WeddingLookup {
   const WeddingLookup({
+    this.id = '',
     required this.slug,
     required this.name,
     required this.features,
   });
 
+  final String id;
   final String slug;
   final String name;
 
@@ -122,6 +125,7 @@ class ApiService {
       final tenant = body['tenant'] as Map<String, dynamic>?;
       if (tenant == null) return null;
       return WeddingLookup(
+        id: (tenant['id'] ?? '').toString(),
         slug: (tenant['slug'] ?? slug).toString(),
         name: (tenant['name'] ?? '').toString(),
         features: ((body['features'] as List<dynamic>?) ?? const <dynamic>[])
@@ -131,6 +135,91 @@ class ApiService {
     } catch (_) {
       _setOnline(false);
       return null;
+    }
+  }
+
+  /// Resolves an invitation and authenticates against that wedding only.
+  /// Failed attempts preserve the currently selected wedding and session.
+  /// This guest flow never uses the legacy offline/demo login fallback.
+  Future<AdminUser> joinGuestWedding(String weddingName, String code) async {
+    final input = weddingName.trim();
+    if (input.isEmpty || !RegExp(r'^\d{4}$').hasMatch(code)) {
+      throw const GuestJoinException(
+        'Enter the wedding name and your 4-digit guest code.',
+      );
+    }
+    var wedding = await lookupWedding(input);
+    // Display names normally map to the host's invitation slug.
+    // A host-supplied unique ID also works, including collision suffixes.
+    final slug = input
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    if (wedding == null &&
+        AppConfig.backendOnline.value &&
+        slug.isNotEmpty &&
+        slug != input.toLowerCase()) {
+      wedding = await lookupWedding(slug);
+    }
+    if (wedding == null) {
+      throw GuestJoinException(
+        AppConfig.backendOnline.value
+            ? 'Wedding not found. Check the name or ask your host for the unique wedding ID.'
+            : 'Cannot reach the server. Check your connection and try again.',
+      );
+    }
+    try {
+      final response = await _client
+          .post(
+            _uri('/auth/code-login'),
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Tenant': wedding.slug,
+            },
+            body: jsonEncode({'code': code}),
+          )
+          .timeout(AppConfig.requestTimeout);
+      _setOnline(true);
+      if (response.statusCode == 429) {
+        throw const GuestJoinException(
+          'Too many attempts. Please wait and try again later.',
+        );
+      }
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        throw const GuestJoinException(
+          'That guest code does not match this wedding. Check with your host.',
+        );
+      }
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final userData = body['user'] as Map<String, dynamic>?;
+      final token = body['accessToken'];
+      if (userData == null ||
+          userData['role'] != 'guest' ||
+          token is! String ||
+          token.isEmpty ||
+          wedding.id.isEmpty ||
+          userData['tenantId'] != wedding.id) {
+        throw const GuestJoinException(
+          'Please use a guest invitation code for this wedding.',
+        );
+      }
+      final user = AdminUser.fromApi(userData, code: code);
+      await AppConfig.setTenant(
+        wedding.slug,
+        name: wedding.name,
+        features: wedding.features,
+      );
+      await GuestSession.save(user, token: token);
+      _token = token;
+      _currentUser = user;
+      return user;
+    } on GuestJoinException {
+      rethrow;
+    } catch (_) {
+      _setOnline(false);
+      throw const GuestJoinException(
+        'Cannot reach the server. Check your connection and try again.',
+      );
     }
   }
 
@@ -297,8 +386,11 @@ class ApiService {
   Future<List<FamilyMember>> fetchFamily() =>
       _getList('/wedding/family', FamilyMember.fromApi, const <FamilyMember>[]);
 
-  Future<List<PaymentMethod>> fetchPaymentMethods() =>
-      _getList('/wedding/payment-methods', PaymentMethod.fromApi, const <PaymentMethod>[]);
+  Future<List<PaymentMethod>> fetchPaymentMethods() => _getList(
+    '/wedding/payment-methods',
+    PaymentMethod.fromApi,
+    const <PaymentMethod>[],
+  );
 
   /// Fetches official wedding gallery items from `GET /api/wedding/gallery`.
   Future<List<GalleryItem>> fetchGallery() =>
@@ -331,7 +423,11 @@ class ApiService {
     if (_token == null) return false;
     try {
       final res = await _client
-          .post(_uri('/admin/events'), headers: _headers(auth: true), body: jsonEncode(dto))
+          .post(
+            _uri('/admin/events'),
+            headers: _headers(auth: true),
+            body: jsonEncode(dto),
+          )
           .timeout(AppConfig.requestTimeout);
       return res.statusCode == 200 || res.statusCode == 201;
     } catch (_) {
@@ -343,7 +439,11 @@ class ApiService {
     if (_token == null) return false;
     try {
       final res = await _client
-          .patch(_uri('/admin/events/$id'), headers: _headers(auth: true), body: jsonEncode(dto))
+          .patch(
+            _uri('/admin/events/$id'),
+            headers: _headers(auth: true),
+            body: jsonEncode(dto),
+          )
           .timeout(AppConfig.requestTimeout);
       return res.statusCode == 200 || res.statusCode == 201;
     } catch (_) {
@@ -368,7 +468,11 @@ class ApiService {
     if (_token == null) return false;
     try {
       final res = await _client
-          .post(_uri('/admin/family'), headers: _headers(auth: true), body: jsonEncode(dto))
+          .post(
+            _uri('/admin/family'),
+            headers: _headers(auth: true),
+            body: jsonEncode(dto),
+          )
           .timeout(AppConfig.requestTimeout);
       return res.statusCode == 200 || res.statusCode == 201;
     } catch (_) {
@@ -380,7 +484,11 @@ class ApiService {
     if (_token == null) return false;
     try {
       final res = await _client
-          .patch(_uri('/admin/family/$id'), headers: _headers(auth: true), body: jsonEncode(dto))
+          .patch(
+            _uri('/admin/family/$id'),
+            headers: _headers(auth: true),
+            body: jsonEncode(dto),
+          )
           .timeout(AppConfig.requestTimeout);
       return res.statusCode == 200 || res.statusCode == 201;
     } catch (_) {
@@ -405,7 +513,11 @@ class ApiService {
     if (_token == null) return false;
     try {
       final res = await _client
-          .post(_uri('/admin/gallery'), headers: _headers(auth: true), body: jsonEncode(dto))
+          .post(
+            _uri('/admin/gallery'),
+            headers: _headers(auth: true),
+            body: jsonEncode(dto),
+          )
           .timeout(AppConfig.requestTimeout);
       return res.statusCode == 200 || res.statusCode == 201;
     } catch (_) {
@@ -426,14 +538,21 @@ class ApiService {
   }
 
   /// Access Codes management (`GET/POST/DELETE /api/access-codes`)
-  Future<List<AccessCodeItem>> fetchAccessCodes() =>
-      _getList('/access-codes', AccessCodeItem.fromApi, const <AccessCodeItem>[]);
+  Future<List<AccessCodeItem>> fetchAccessCodes() => _getList(
+    '/access-codes',
+    AccessCodeItem.fromApi,
+    const <AccessCodeItem>[],
+  );
 
   Future<bool> createAccessCode(Map<String, dynamic> dto) async {
     if (_token == null) return false;
     try {
       final res = await _client
-          .post(_uri('/access-codes'), headers: _headers(auth: true), body: jsonEncode(dto))
+          .post(
+            _uri('/access-codes'),
+            headers: _headers(auth: true),
+            body: jsonEncode(dto),
+          )
           .timeout(AppConfig.requestTimeout);
       return res.statusCode == 200 || res.statusCode == 201;
     } catch (_) {
@@ -467,7 +586,9 @@ class ApiService {
       if (decoded is! List) return const [];
       return decoded
           .whereType<Map<String, dynamic>>()
-          .map((row) => AppConfig.resolveMedia(row['imageUrl'] as String? ?? ''))
+          .map(
+            (row) => AppConfig.resolveMedia(row['imageUrl'] as String? ?? ''),
+          )
           .where((url) => url.isNotEmpty)
           .toList(growable: false);
     } catch (_) {
@@ -506,7 +627,9 @@ class ApiService {
       final request = http.MultipartRequest('POST', _uri('/admin/media'))
         ..headers['Authorization'] = 'Bearer $_token'
         ..files.add(await http.MultipartFile.fromPath('file', filePath));
-      final streamed = await request.send().timeout(const Duration(seconds: 60));
+      final streamed = await request.send().timeout(
+        const Duration(seconds: 60),
+      );
       final response = await http.Response.fromStream(streamed);
       if (response.statusCode != 200 && response.statusCode != 201) return null;
       final body = jsonDecode(response.body) as Map<String, dynamic>;
@@ -567,7 +690,9 @@ class ApiService {
     try {
       final request = http.MultipartRequest('POST', _uri('/uploads/file'))
         ..files.add(await http.MultipartFile.fromPath('file', filePath));
-      final streamed = await request.send().timeout(const Duration(seconds: 90));
+      final streamed = await request.send().timeout(
+        const Duration(seconds: 90),
+      );
       final response = await http.Response.fromStream(streamed);
       if (response.statusCode != 200 && response.statusCode != 201) return null;
       final body = jsonDecode(response.body) as Map<String, dynamic>;
@@ -621,8 +746,9 @@ class ApiService {
   /// Approved memories for one event — `GET /api/uploads/approved?eventId=`.
   Future<List<GuestUpload>> fetchApprovedForEvent(String eventId) async {
     try {
-      final uri = Uri.parse('${AppConfig.apiBaseUrl}/uploads/approved')
-          .replace(queryParameters: {'eventId': eventId, 'limit': '200'});
+      final uri = Uri.parse(
+        '${AppConfig.apiBaseUrl}/uploads/approved',
+      ).replace(queryParameters: {'eventId': eventId, 'limit': '200'});
       final response = await _client
           .get(uri, headers: _headers())
           .timeout(AppConfig.requestTimeout);
@@ -631,7 +757,8 @@ class ApiService {
       final body = jsonDecode(response.body);
       final rows = body is List
           ? body
-          : (body is Map<String, dynamic> ? body['uploads'] as List? : null) ?? const [];
+          : (body is Map<String, dynamic> ? body['uploads'] as List? : null) ??
+                const [];
       return rows
           .whereType<Map<String, dynamic>>()
           .map(GuestUpload.fromApi)
@@ -709,7 +836,9 @@ class ApiService {
             _uri('/uploads/$id/moderate'),
             headers: _headers(auth: true),
             body: jsonEncode({
-              'status': status == UploadStatus.approved ? 'approved' : 'rejected',
+              'status': status == UploadStatus.approved
+                  ? 'approved'
+                  : 'rejected',
               'moderatedBy': moderatedBy,
             }),
           )
@@ -773,8 +902,9 @@ class ApiService {
   /// appear here only once approved.
   Future<List<GuestUpload>> fetchStories({int limit = 24}) async {
     try {
-      final uri = Uri.parse('${AppConfig.apiBaseUrl}/uploads/stories')
-          .replace(queryParameters: {'limit': '$limit'});
+      final uri = Uri.parse(
+        '${AppConfig.apiBaseUrl}/uploads/stories',
+      ).replace(queryParameters: {'limit': '$limit'});
       final response = await _client
           .get(uri, headers: _headers())
           .timeout(AppConfig.requestTimeout);
@@ -783,7 +913,8 @@ class ApiService {
       final body = jsonDecode(response.body);
       final rows = body is List
           ? body
-          : (body is Map<String, dynamic> ? body['stories'] as List? : null) ?? const [];
+          : (body is Map<String, dynamic> ? body['stories'] as List? : null) ??
+                const [];
       return rows
           .whereType<Map<String, dynamic>>()
           .map(GuestUpload.fromApi)
@@ -847,7 +978,10 @@ class ApiService {
     }
   }
 
-  Future<ChatbotReply?> askChatbot(String question, {String askedBy = 'Guest'}) async {
+  Future<ChatbotReply?> askChatbot(
+    String question, {
+    String askedBy = 'Guest',
+  }) async {
     try {
       final response = await _client
           .post(

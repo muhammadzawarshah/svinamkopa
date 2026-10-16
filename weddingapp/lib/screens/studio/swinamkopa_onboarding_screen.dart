@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'studio_auth_screen.dart';
+import '../guest_entry_screen.dart';
 import 'studio_dashboard_screen.dart';
 import '../../config/studio_session.dart';
 
@@ -290,6 +291,33 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
                                         ),
                                       )
                                     : () => _auth(StudioAuthMode.signup),
+                              ),
+                              const SizedBox(height: 10),
+                              OutlinedButton.icon(
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const GuestEntryScreen(),
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: _cherry,
+                                  side: const BorderSide(
+                                    color: Color(0xFFEDCBD7),
+                                  ),
+                                  minimumSize: const Size(double.infinity, 52),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.people_outline_rounded,
+                                  size: 20,
+                                ),
+                                label: const Text(
+                                  'Guest',
+                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                ),
                               ),
                               const SizedBox(height: 8),
                               TextButton(
