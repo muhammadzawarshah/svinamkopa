@@ -4,8 +4,7 @@ import 'package:flutter/services.dart';
 import '../../config/app_config.dart';
 import '../../config/studio_session.dart';
 import '../../services/platform_api.dart';
-import '../../theme/studio_theme.dart';
-import '../../widgets/studio/studio_widgets.dart';
+import '../../widgets/studio/studio_home_widgets.dart';
 import '../login_screen.dart';
 import 'studio_checkout_screen.dart';
 import 'studio_landing_screen.dart';
@@ -32,7 +31,8 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
   String? _error;
   bool _loading = true;
 
-  bool get _isOrganizer => _account?.user.isOrganizer ?? StudioSession.user?.isOrganizer ?? false;
+  bool get _isOrganizer =>
+      _account?.user.isOrganizer ?? StudioSession.user?.isOrganizer ?? false;
 
   @override
   void initState() {
@@ -49,9 +49,9 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
           ? await PlatformApi.instance.weddings()
           : const <Wedding>[];
       // Receipts are a nicety, not a reason to fail the whole screen.
-      final payments = await PlatformApi.instance
-          .payments()
-          .catchError((_) => const <Payment>[]);
+      final payments = await PlatformApi.instance.payments().catchError(
+        (_) => const <Payment>[],
+      );
 
       if (!mounted) return;
       setState(() {
@@ -94,16 +94,25 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
   /// already proved it owns this wedding, and making the couple type their own
   /// guest code to look at their own site would be theatre. The code itself is
   /// still shown above — it is what they pass on to their guests.
-  Future<void> _openWeddingApp(String slug, String name, List<String> features) async {
+  Future<void> _openWeddingApp(
+    String slug,
+    String name,
+    List<String> features,
+  ) async {
     await AppConfig.setTenant(slug, name: name, features: features);
     if (!mounted) return;
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+    );
   }
 
   Future<void> _choose(Plan plan) async {
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => StudioCheckoutScreen(plan: plan, cycle: _cycle)),
+      MaterialPageRoute(
+        builder: (_) => StudioCheckoutScreen(plan: plan, cycle: _cycle),
+      ),
     );
     if (mounted) _load();
   }
@@ -112,12 +121,12 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: StudioColors.paper,
+        backgroundColor: HomeColors.paper,
         title: const Text('Cancel this package?'),
         content: const Text(
           'Your package keeps working until the period you have already paid for '
           'runs out. Nothing is deleted.',
-          style: StudioTheme.body,
+          style: HomeTheme.body,
         ),
         actions: [
           TextButton(
@@ -126,7 +135,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(foregroundColor: StudioColors.red),
+            style: TextButton.styleFrom(foregroundColor: HomeColors.red),
             child: const Text('Cancel package'),
           ),
         ],
@@ -141,53 +150,150 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = error is StudioException ? error.message : 'The package could not be cancelled.';
+        _error = error is StudioException
+            ? error.message
+            : 'The package could not be cancelled.';
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: StudioTheme.themeData,
-      child: Scaffold(
-        backgroundColor: StudioColors.surface2,
-        appBar: AppBar(
-          backgroundColor: StudioColors.surface2,
-          surfaceTintColor: StudioColors.surface2,
-          elevation: 0,
-          foregroundColor: StudioColors.ink,
-          title: const StudioBrand(compact: true),
-          actions: [
-            TextButton(
-              onPressed: _signOut,
-              style: TextButton.styleFrom(foregroundColor: StudioColors.muted),
-              child: const Text('Sign out', style: TextStyle(fontSize: 13.5)),
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: _loading
-              ? const Center(
-                  child: CircularProgressIndicator(color: StudioColors.rose, strokeWidth: 2.4),
-                )
-              : RefreshIndicator(
-                  color: StudioColors.rose,
-                  onRefresh: _load,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(22, 8, 22, 36),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: HomeColors.surface2,
+        systemNavigationBarColor: HomeColors.surface2,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+      child: Theme(
+        data: HomeTheme.themeData,
+        child: Scaffold(
+          backgroundColor: HomeColors.surface2,
+          appBar: AppBar(
+            backgroundColor: HomeColors.surface2,
+            surfaceTintColor: Colors.transparent,
+            foregroundColor: HomeColors.ink,
+            elevation: 0,
+            toolbarHeight: 76,
+            titleSpacing: 8,
+            title: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: HomeColors.blush,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Text(
+                      'W',
+                      style: TextStyle(
+                        fontFamily: 'Italiana',
+                        color: HomeColors.rose,
+                        fontSize: 25,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (_error != null) ...[StudioError(_error!), const SizedBox(height: 18)],
-                      _greeting(),
-                      const SizedBox(height: 20),
-                      if (_isOrganizer) ..._organizerBody() else ..._coupleBody(),
-                      if (_payments.isNotEmpty) ...[
-                        const SizedBox(height: 28),
-                        _receipts(),
-                      ],
+                      Text(
+                        'Wedding Studio',
+                        style: TextStyle(
+                          fontFamily: 'Italiana',
+                          fontSize: 22,
+                          color: HomeColors.ink,
+                        ),
+                      ),
+                      Text(
+                        'YOUR MOMENTS, FOREVER',
+                        style: TextStyle(
+                          fontSize: 6.5,
+                          letterSpacing: 1.2,
+                          color: HomeColors.muted,
+                        ),
+                      ),
                     ],
                   ),
-                ),
+                ],
+              ),
+            ),
+            actions: [
+              PopupMenuButton<String>(
+                tooltip: 'Account menu',
+                icon: const Icon(Icons.more_horiz_rounded),
+                onSelected: (_) => _signOut(),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'sign-out', child: Text('Sign out')),
+                ],
+              ),
+              const SizedBox(width: 10),
+            ],
+          ),
+          body: SafeArea(
+            top: false,
+            child: _loading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: HomeColors.rose,
+                      strokeWidth: 2,
+                    ),
+                  )
+                : RefreshIndicator(
+                    color: HomeColors.rose,
+                    onRefresh: _load,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 680),
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+                          children: [
+                            if (_error != null) ...[
+                              HomeError(_error!, onRetry: _load),
+                              const SizedBox(height: 18),
+                            ],
+                            _greeting(),
+                            const SizedBox(height: 24),
+                            if (_isOrganizer)
+                              ..._organizerBody()
+                            else
+                              ..._coupleBody(),
+                            if (_payments.isNotEmpty) ...[
+                              const SizedBox(height: 28),
+                              _receipts(),
+                            ],
+                            const SizedBox(height: 20),
+                            const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.lock_outline_rounded,
+                                  color: HomeColors.muted,
+                                  size: 12,
+                                ),
+                                SizedBox(width: 7),
+                                Flexible(
+                                  child: Text(
+                                    'Your memories. Your private space.',
+                                    style: HomeTheme.small,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
         ),
       ),
     );
@@ -195,18 +301,77 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
 
   Widget _greeting() {
     final user = _account?.user ?? StudioSession.user;
-    final name = (user?.fullName ?? '').split(' ').first;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        StudioHeading(
-          name.isEmpty ? 'Your ' : 'Hello, ',
-          accent: name.isEmpty ? 'dashboard' : name,
-          size: 30,
-        ),
-        const SizedBox(height: 8),
-        Text(user?.email ?? '', style: StudioTheme.small),
-      ],
+    final name = (user?.fullName ?? '').trim().split(RegExp(r'\s+')).first;
+    return Container(
+      key: const ValueKey('home-welcome'),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        color: HomeColors.wine,
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/marketing/onboarding-day.webp',
+              fit: BoxFit.cover,
+              alignment: const Alignment(.75, 0),
+              excludeFromSemantics: true,
+            ),
+          ),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    Color(0xF0440E26),
+                    Color(0xA6440E26),
+                    Color(0x33440E26),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'WELCOME HOME',
+                  style: TextStyle(
+                    fontFamily: 'DM Sans',
+                    fontSize: 9,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 2,
+                    color: HomeColors.roseSoft,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                HomeHeading(
+                  name.isEmpty ? 'Your day.\n' : 'Hello,\n',
+                  accent: name.isEmpty ? 'Your space.' : '$name.',
+                  color: Colors.white,
+                  size: 34,
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  _isOrganizer
+                      ? 'Beautiful celebrations begin here.'
+                      : 'A little space for your biggest day.',
+                  style: HomeTheme.body.copyWith(
+                    color: const Color(0xFFF7DCE6),
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -223,7 +388,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       if (account?.guestCode != null) _guestCodeCard(account!.guestCode!),
       if (user?.tenantSlug != null) ...[
         const SizedBox(height: 16),
-        StudioButton(
+        HomeButton(
           label: 'Open our wedding app',
           icon: Icons.favorite_rounded,
           expand: true,
@@ -236,16 +401,25 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       ],
       const SizedBox(height: 30),
       _plansSection(
-        title: entitlement?.isTrial ?? true ? 'Choose your package' : 'Change your package',
-        currentPlan: (entitlement?.isTrial ?? true) ? null : entitlement?.planKey,
+        title: entitlement?.isTrial ?? true
+            ? 'Choose your package'
+            : 'Change your package',
+        currentPlan: (entitlement?.isTrial ?? true)
+            ? null
+            : entitlement?.planKey,
       ),
-      if (entitlement != null && entitlement.isActive && !entitlement.isTrial) ...[
+      if (entitlement != null &&
+          entitlement.isActive &&
+          !entitlement.isTrial) ...[
         const SizedBox(height: 18),
         Center(
           child: TextButton(
             onPressed: _cancel,
-            style: TextButton.styleFrom(foregroundColor: StudioColors.muted),
-            child: const Text('Cancel my package', style: TextStyle(fontSize: 13.5)),
+            style: TextButton.styleFrom(foregroundColor: HomeColors.muted),
+            child: const Text(
+              'Cancel my package',
+              style: TextStyle(fontSize: 13.5),
+            ),
           ),
         ),
       ],
@@ -255,56 +429,67 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
   /// What this account has right now, said plainly.
   Widget _packageCard(Entitlement? entitlement) {
     final (label, tone, detail) = _packageState(entitlement);
-
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: StudioColors.paper,
-        borderRadius: BorderRadius.circular(StudioTheme.radius),
-        border: Border.all(color: StudioColors.line),
-        boxShadow: StudioTheme.shadowSmall,
+        color: HomeColors.paper,
+        borderRadius: BorderRadius.circular(HomeTheme.radius),
+        border: Border.all(color: HomeColors.line),
+        boxShadow: HomeTheme.shadowSmall,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 14,
+            runSpacing: 10,
             children: [
-              const Expanded(
-                child: Text(
-                  'Your package',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.4,
-                    color: StudioColors.muted,
+              const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.workspace_premium_outlined,
+                    size: 17,
+                    color: HomeColors.rose,
                   ),
-                ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Your package',
+                    style: TextStyle(
+                      fontFamily: 'DM Sans',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: HomeColors.muted,
+                    ),
+                  ),
+                ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
-                  color: tone.withValues(alpha: 0.12),
+                  color: tone.withValues(alpha: .1),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   label,
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: tone),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: tone,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            _planName(entitlement?.planKey),
-            style: TextStyle(
-              fontFamily: StudioTheme.display,
-              fontSize: 26,
-              fontWeight: FontWeight.w700,
-              color: StudioColors.ink,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(detail, style: StudioTheme.body),
+          const SizedBox(height: 16),
+          HomeHeading(_planName(entitlement?.planKey), size: 26),
+          const SizedBox(height: 8),
+          Text(detail, style: HomeTheme.body),
         ],
       ),
     );
@@ -315,7 +500,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     if (entitlement == null || entitlement.status == 'none') {
       return (
         'No package',
-        StudioColors.muted,
+        HomeColors.muted,
         'Pick a package below to switch your wedding on.',
       );
     }
@@ -323,7 +508,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     if (entitlement.isTrial) {
       return (
         'Free trial',
-        StudioColors.amber,
+        HomeColors.amber,
         days == null
             ? 'Everything is switched on while you try it out.'
             : 'Everything is switched on for another $days ${days == 1 ? 'day' : 'days'}.',
@@ -332,14 +517,14 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     return switch (entitlement.status) {
       'active' => (
         'Active',
-        StudioColors.green,
+        HomeColors.green,
         days == null
             ? 'Yours for good — there is nothing more to pay.'
             : 'Renews in $days ${days == 1 ? 'day' : 'days'}.',
       ),
       'cancelled' => (
         'Cancelled',
-        StudioColors.amber,
+        HomeColors.amber,
         days == null
             ? 'Cancelled. Everything keeps working until the paid period ends.'
             : 'Cancelled — everything keeps working for another $days '
@@ -347,19 +532,19 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       ),
       'pending' => (
         'Awaiting payment',
-        StudioColors.amber,
+        HomeColors.amber,
         'A payment is still being confirmed by your bank or PayPal.',
       ),
       _ => (
         'Expired',
-        StudioColors.red,
+        HomeColors.red,
         'Your package has run out. Choose one below to switch everything back on.',
       ),
     };
   }
 
   String _planName(String? key) {
-    if (key == null) return 'Nothing yet';
+    if (key == null || key.isEmpty) return 'Not selected yet';
     final match = _plans.where((plan) => plan.key == key);
     if (match.isNotEmpty) return match.first.name;
     return key[0].toUpperCase() + key.substring(1);
@@ -371,9 +556,9 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: StudioColors.blush,
-        borderRadius: BorderRadius.circular(StudioTheme.radius),
-        border: Border.all(color: StudioColors.roseSoft.withValues(alpha: 0.5)),
+        color: HomeColors.blush,
+        borderRadius: BorderRadius.circular(HomeTheme.radius),
+        border: Border.all(color: HomeColors.roseSoft.withValues(alpha: 0.5)),
       ),
       child: Row(
         children: [
@@ -387,22 +572,25 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.4,
-                    color: StudioColors.muted,
+                    color: HomeColors.muted,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   code,
                   style: TextStyle(
-                    fontFamily: StudioTheme.display,
+                    fontFamily: HomeTheme.display,
                     fontSize: 34,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 6,
-                    color: StudioColors.rose,
+                    color: HomeColors.rose,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text('Print it on your invitations.', style: StudioTheme.small),
+                const Text(
+                  'Print it on your invitations.',
+                  style: HomeTheme.small,
+                ),
               ],
             ),
           ),
@@ -413,12 +601,12 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  backgroundColor: StudioColors.ink,
+                  backgroundColor: HomeColors.ink,
                   content: Text('Guest code copied'),
                 ),
               );
             },
-            icon: const Icon(Icons.copy_rounded, color: StudioColors.rose),
+            icon: const Icon(Icons.copy_rounded, color: HomeColors.rose),
           ),
         ],
       ),
@@ -432,10 +620,10 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: StudioColors.paper,
-          borderRadius: BorderRadius.circular(StudioTheme.radius),
-          border: Border.all(color: StudioColors.line),
-          boxShadow: StudioTheme.shadowSmall,
+          color: HomeColors.paper,
+          borderRadius: BorderRadius.circular(HomeTheme.radius),
+          border: Border.all(color: HomeColors.line),
+          boxShadow: HomeTheme.shadowSmall,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -443,10 +631,10 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
             Text(
               _account?.user.organizationName ?? 'Your weddings',
               style: TextStyle(
-                fontFamily: StudioTheme.display,
+                fontFamily: HomeTheme.display,
                 fontSize: 21,
                 fontWeight: FontWeight.w700,
-                color: StudioColors.ink,
+                color: HomeColors.ink,
               ),
             ),
             const SizedBox(height: 4),
@@ -455,11 +643,11 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                   ? 'No weddings yet. Create one, then buy its package.'
                   : '${_weddings.length} ${_weddings.length == 1 ? 'wedding' : 'weddings'}, '
                         'each with its own site, code and package.',
-              style: StudioTheme.body,
+              style: HomeTheme.body,
             ),
             const SizedBox(height: 16),
             ..._weddings.map(_organizerWeddingRow),
-            StudioButton(
+            HomeButton(
               label: 'Add a wedding',
               icon: Icons.add_rounded,
               ghost: true,
@@ -470,7 +658,11 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
         ),
       ),
       const SizedBox(height: 30),
-      _plansSection(title: 'Packages', currentPlan: null, ctaLabel: 'Buy this package'),
+      _plansSection(
+        title: 'Packages',
+        currentPlan: null,
+        ctaLabel: 'Buy this package',
+      ),
     ];
   }
 
@@ -479,9 +671,9 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: StudioColors.surface2,
-        borderRadius: BorderRadius.circular(StudioTheme.radiusSmall),
-        border: Border.all(color: StudioColors.lineSoft),
+        color: HomeColors.surface2,
+        borderRadius: BorderRadius.circular(HomeTheme.radiusSmall),
+        border: Border.all(color: HomeColors.lineSoft),
       ),
       child: Row(
         children: [
@@ -494,7 +686,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                   style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: StudioColors.ink,
+                    color: HomeColors.ink,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -504,7 +696,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                     if (wedding.planKey != null)
                       wedding.isTrial ? 'Trial' : _planName(wedding.planKey),
                   ].join('  ·  '),
-                  style: StudioTheme.small.copyWith(fontSize: 12),
+                  style: HomeTheme.small.copyWith(fontSize: 12),
                 ),
               ],
             ),
@@ -512,8 +704,13 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
           if (wedding.slug.isNotEmpty)
             IconButton(
               tooltip: 'Open',
-              onPressed: () => _openWeddingApp(wedding.slug, wedding.name, const []),
-              icon: const Icon(Icons.arrow_forward_rounded, size: 19, color: StudioColors.rose),
+              onPressed: () =>
+                  _openWeddingApp(wedding.slug, wedding.name, const []),
+              icon: const Icon(
+                Icons.arrow_forward_rounded,
+                size: 19,
+                color: HomeColors.rose,
+              ),
             ),
         ],
       ),
@@ -527,7 +724,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     final created = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: StudioColors.paper,
+        backgroundColor: HomeColors.paper,
         title: const Text('New wedding'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -552,7 +749,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(foregroundColor: StudioColors.rose),
+            style: TextButton.styleFrom(foregroundColor: HomeColors.rose),
             child: const Text('Create'),
           ),
         ],
@@ -575,7 +772,9 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = error is StudioException ? error.message : 'The wedding could not be created.';
+        _error = error is StudioException
+            ? error.message
+            : 'The wedding could not be created.';
       });
     } finally {
       bride.dispose();
@@ -593,10 +792,15 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        StudioHeading(title, size: 26),
+        HomeHeading(title, size: 26),
+        const SizedBox(height: 8),
+        const Text(
+          'Choose the way you want to remember it.',
+          style: HomeTheme.small,
+        ),
         const SizedBox(height: 18),
         Center(
-          child: StudioCycleToggle(
+          child: HomeCycleToggle(
             cycle: _cycle,
             onChanged: (cycle) => setState(() => _cycle = cycle),
           ),
@@ -605,7 +809,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
         ..._plans.map(
           (plan) => Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: StudioPlanCard(
+            child: HomePlanCard(
               plan: plan,
               cycle: _cycle,
               ctaLabel: ctaLabel,
@@ -622,51 +826,56 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const StudioHeading('Receipts', size: 24),
+        const HomeHeading('Receipts', size: 24),
         const SizedBox(height: 14),
-        ..._payments.take(10).map(
-          (payment) => Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            decoration: BoxDecoration(
-              color: StudioColors.paper,
-              borderRadius: BorderRadius.circular(StudioTheme.radiusSmall),
-              border: Border.all(color: StudioColors.lineSoft),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${_planName(payment.planKey)} · ${payment.billingCycle}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: StudioColors.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${payment.status} · ${payment.provider}',
-                        style: StudioTheme.small.copyWith(fontSize: 12),
-                      ),
-                    ],
-                  ),
+        ..._payments
+            .take(10)
+            .map(
+              (payment) => Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 13,
                 ),
-                Text(
-                  formatMoney(payment.amount, payment.currency),
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: StudioColors.ink,
-                  ),
+                decoration: BoxDecoration(
+                  color: HomeColors.paper,
+                  borderRadius: BorderRadius.circular(HomeTheme.radiusSmall),
+                  border: Border.all(color: HomeColors.lineSoft),
                 ),
-              ],
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${_planName(payment.planKey)} · ${payment.billingCycle}',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: HomeColors.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${payment.status} · ${payment.provider}',
+                            style: HomeTheme.small.copyWith(fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      formatMoney(payment.amount, payment.currency),
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: HomeColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
       ],
     );
   }

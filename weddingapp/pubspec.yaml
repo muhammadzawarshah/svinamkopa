@@ -86,6 +86,9 @@ flutter:
     # fresh install has a complete shop window before it has spoken to the
     # server once; the platform owner's replacements still load over the top.
     - assets/marketing/
+    - assets/fonts/Italiana-OFL.txt
+    - assets/fonts/DMSans-OFL.txt
+    - assets/fonts/PlayfairDisplay-OFL.txt
 
   # The website's own typefaces, bundled rather than fetched.
   #
@@ -97,6 +100,27 @@ flutter:
   # with no signal, and a first paint in the wrong font is exactly the "this is
   # not the site I was sent" moment the redesign was meant to end.
   fonts:
+    - family: Playfair Display
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay-Variable.ttf
+          weight: 700
+        - asset: assets/fonts/PlayfairDisplay-Italic-Variable.ttf
+          weight: 700
+          style: italic
+    - family: Italiana
+      fonts:
+        - asset: assets/fonts/Italiana-Regular.ttf
+          weight: 400
+    - family: DM Sans
+      fonts:
+        - asset: assets/fonts/DMSans-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/DMSans-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/DMSans-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/DMSans-Variable.ttf
+          weight: 700
     - family: Cormorant Garamond
       fonts:
         - asset: assets/fonts/CormorantGaramond-400.ttf

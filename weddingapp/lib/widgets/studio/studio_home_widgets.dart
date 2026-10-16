@@ -1,0 +1,510 @@
+import 'package:flutter/material.dart';
+import '../../services/platform_api.dart';
+
+/// The account home uses the same visual language as onboarding and auth.
+class HomeColors {
+  const HomeColors._();
+  static const rose = Color(0xFFC41340);
+  static const roseDeep = Color(0xFF980D35);
+  static const roseSoft = Color(0xFFFFB8CE);
+  static const blush = Color(0xFFFFF0F5);
+  static const paper = Colors.white;
+  static const surface2 = Color(0xFFFFFAFB);
+  static const ink = Color(0xFF361324);
+  static const ink2 = Color(0xFF5A3949);
+  static const muted = Color(0xFF69505E);
+  static const line = Color(0xFFEDCBD7);
+  static const lineSoft = Color(0xFFF5DCE5);
+  static const green = Color(0xFF367859);
+  static const red = Color(0xFFB52B43);
+  static const amber = Color(0xFF956721);
+  static const wine = Color(0xFF440E26);
+}
+
+class HomeTheme {
+  const HomeTheme._();
+  static const display = 'Playfair Display';
+  static const radius = 20.0;
+  static const radiusSmall = 14.0;
+  static const body = TextStyle(
+    fontFamily: 'DM Sans',
+    fontSize: 13,
+    height: 1.65,
+    color: HomeColors.ink2,
+  );
+  static const small = TextStyle(
+    fontFamily: 'DM Sans',
+    fontSize: 11.5,
+    height: 1.55,
+    color: HomeColors.muted,
+  );
+  static List<BoxShadow> get shadowSmall => const [
+    BoxShadow(color: Color(0x06440E26), blurRadius: 20, offset: Offset(0, 6)),
+  ];
+  static ThemeData get themeData => ThemeData(
+    useMaterial3: true,
+    fontFamily: 'DM Sans',
+    scaffoldBackgroundColor: HomeColors.surface2,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: HomeColors.rose,
+      primary: HomeColors.rose,
+      surface: HomeColors.surface2,
+      onSurface: HomeColors.ink,
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: HomeColors.rose,
+        minimumSize: const Size(48, 48),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: HomeColors.line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: HomeColors.rose, width: 1.5),
+      ),
+    ),
+  );
+}
+
+class HomeHeading extends StatelessWidget {
+  const HomeHeading(
+    this.lead, {
+    super.key,
+    this.accent,
+    this.size = 26,
+    this.color,
+  });
+  final String lead;
+  final String? accent;
+  final double size;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      children: [
+        TextSpan(text: lead),
+        if (accent != null)
+          TextSpan(
+            text: accent,
+            style: TextStyle(
+              color: color ?? HomeColors.rose,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+      ],
+    ),
+    style: TextStyle(
+      fontFamily: HomeTheme.display,
+      fontSize: size,
+      fontWeight: FontWeight.w700,
+      fontVariations: const [FontVariation('wght', 700)],
+      height: 1.15,
+      letterSpacing: -.6,
+      color: color ?? HomeColors.ink,
+    ),
+  );
+}
+
+class HomeButton extends StatelessWidget {
+  const HomeButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.ghost = false,
+    this.expand = false,
+  });
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool ghost, expand;
+  @override
+  Widget build(BuildContext context) {
+    final button = FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: ghost ? Colors.white : HomeColors.rose,
+        foregroundColor: ghost ? HomeColors.rose : Colors.white,
+        disabledBackgroundColor: HomeColors.blush,
+        disabledForegroundColor: HomeColors.muted,
+        minimumSize: const Size(48, 50),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        textStyle: const TextStyle(
+          fontFamily: 'DM Sans',
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        shape: StadiumBorder(
+          side: ghost
+              ? const BorderSide(color: HomeColors.line)
+              : BorderSide.none,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 17), const SizedBox(width: 8)],
+          Flexible(child: Text(label, textAlign: TextAlign.center)),
+        ],
+      ),
+    );
+    return expand ? SizedBox(width: double.infinity, child: button) : button;
+  }
+}
+
+class HomeCycleToggle extends StatelessWidget {
+  const HomeCycleToggle({
+    super.key,
+    required this.cycle,
+    required this.onChanged,
+  });
+  final String cycle;
+  final ValueChanged<String> onChanged;
+  static const cycles = [
+    ('monthly', 'Monthly', '/month'),
+    ('yearly', 'Yearly', '/year'),
+    ('lifetime', 'One-off', 'once'),
+  ];
+  static String suffixFor(String key) =>
+      cycles.firstWhere((c) => c.$1 == key, orElse: () => cycles[1]).$3;
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: cycles
+        .map(
+          (option) => ChoiceChip(
+            label: Text(option.$2),
+            selected: option.$1 == cycle,
+            showCheckmark: false,
+            onSelected: (_) => onChanged(option.$1),
+            selectedColor: HomeColors.rose,
+            backgroundColor: Colors.white,
+            side: BorderSide(
+              color: option.$1 == cycle ? HomeColors.rose : HomeColors.line,
+            ),
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            labelStyle: TextStyle(
+              fontFamily: 'DM Sans',
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: option.$1 == cycle ? Colors.white : HomeColors.muted,
+            ),
+          ),
+        )
+        .toList(),
+  );
+}
+
+class HomePlanCard extends StatelessWidget {
+  const HomePlanCard({
+    super.key,
+    required this.plan,
+    required this.cycle,
+    required this.onChoose,
+    this.ctaLabel = 'Choose this package',
+    this.owned = false,
+  });
+  final Plan plan;
+  final String cycle, ctaLabel;
+  final VoidCallback onChoose;
+  final bool owned;
+
+  @override
+  Widget build(BuildContext context) {
+    final price = plan.priceFor(cycle);
+    final available = price > 0;
+    final featured = plan.featured;
+    final ink = featured ? Colors.white : HomeColors.ink;
+    final muted = featured ? const Color(0xFFEACBD7) : HomeColors.muted;
+    final accent = featured ? HomeColors.roseSoft : HomeColors.rose;
+    final icon = plan.features.length > 1
+        ? Icons.auto_awesome_outlined
+        : plan.features.contains('memories')
+        ? Icons.photo_library_outlined
+        : Icons.language_rounded;
+
+    Widget benefit(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 11),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.check_rounded, color: accent, size: 16),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: HomeTheme.small.copyWith(
+                fontSize: 12,
+                color: muted,
+                height: 1.55,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: featured ? HomeColors.wine : Colors.white,
+        gradient: featured
+            ? const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF690E30), Color(0xFF440E26)],
+              )
+            : null,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: featured ? HomeColors.wine : HomeColors.lineSoft,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: HomeColors.wine.withValues(alpha: featured ? .10 : .035),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (featured || owned) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: featured
+                      ? Colors.white.withValues(alpha: .1)
+                      : HomeColors.blush,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      owned
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.auto_awesome_outlined,
+                      size: 12,
+                      color: accent,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        owned ? 'YOUR CURRENT PACKAGE' : 'MOST CHOSEN',
+                        style: TextStyle(
+                          fontFamily: 'DM Sans',
+                          fontSize: 9,
+                          letterSpacing: 1.1,
+                          fontWeight: FontWeight.w600,
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+            ],
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: featured
+                        ? Colors.white.withValues(alpha: .09)
+                        : HomeColors.blush,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(icon, color: accent, size: 21),
+                ),
+                const SizedBox(width: 13),
+                Expanded(child: HomeHeading(plan.name, size: 24, color: ink)),
+              ],
+            ),
+            if (plan.tagline.isNotEmpty) ...[
+              const SizedBox(height: 13),
+              Text(
+                plan.tagline,
+                style: HomeTheme.small.copyWith(color: muted, fontSize: 12),
+              ),
+            ],
+            const SizedBox(height: 22),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 7,
+              runSpacing: 4,
+              children: [
+                Text(
+                  available ? formatMoney(price, plan.currency) : 'Unavailable',
+                  style: TextStyle(
+                    fontFamily: 'DM Sans',
+                    fontSize: available ? 36 : 21,
+                    letterSpacing: available ? -1.5 : 0,
+                    height: 1.05,
+                    fontWeight: FontWeight.w700,
+                    color: ink,
+                  ),
+                ),
+                if (available)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Text(
+                      HomeCycleToggle.suffixFor(cycle),
+                      style: HomeTheme.small.copyWith(color: muted),
+                    ),
+                  ),
+              ],
+            ),
+            if (cycle == 'yearly' && plan.yearlySaving != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                plan.yearlySaving!,
+                style: HomeTheme.small.copyWith(
+                  color: accent,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Divider(
+                height: 1,
+                color: featured
+                    ? Colors.white.withValues(alpha: .15)
+                    : HomeColors.lineSoft,
+              ),
+            ),
+            ...plan.highlights.take(3).map(benefit),
+            if (plan.highlights.length > 3)
+              Theme(
+                data: Theme.of(
+                  context,
+                ).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  key: PageStorageKey('home-plan-details-${plan.key}'),
+                  title: const Text(
+                    'See all features',
+                    style: TextStyle(
+                      fontFamily: 'DM Sans',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(bottom: 4),
+                  textColor: accent,
+                  iconColor: accent,
+                  collapsedTextColor: accent,
+                  collapsedIconColor: accent,
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  children: plan.highlights.skip(3).map(benefit).toList(),
+                ),
+              ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: available && !owned ? onChoose : null,
+                style: FilledButton.styleFrom(
+                  backgroundColor: featured ? Colors.white : HomeColors.rose,
+                  foregroundColor: featured ? HomeColors.rose : Colors.white,
+                  disabledBackgroundColor: featured
+                      ? Colors.white.withValues(alpha: .12)
+                      : HomeColors.blush,
+                  disabledForegroundColor: muted,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 16,
+                  ),
+                  minimumSize: const Size(48, 52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  textStyle: const TextStyle(
+                    fontFamily: 'DM Sans',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        owned
+                            ? 'Your current package'
+                            : available
+                            ? ctaLabel
+                            : 'Not available',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Icon(
+                      owned ? Icons.check_rounded : Icons.arrow_forward_rounded,
+                      size: 17,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class HomeError extends StatelessWidget {
+  const HomeError(this.message, {super.key, this.onRetry});
+  final String message;
+  final VoidCallback? onRetry;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: HomeColors.blush,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: HomeColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(message, style: HomeTheme.body),
+          if (onRetry != null)
+            TextButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 16),
+              label: const Text('Try again'),
+            ),
+        ],
+      ),
+    ),
+  );
+}

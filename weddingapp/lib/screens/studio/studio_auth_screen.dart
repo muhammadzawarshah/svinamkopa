@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/platform_api.dart';
 import '../../widgets/server_settings_dialog.dart';
 import 'studio_dashboard_screen.dart';
-import 'swinamkopa_ui.dart';
 
 enum StudioAuthMode { signup, login }
 
@@ -24,6 +24,7 @@ class StudioAuthScreen extends StatefulWidget {
 }
 
 class _StudioAuthScreenState extends State<StudioAuthScreen> {
+  final _scroll = ScrollController();
   final _email = TextEditingController();
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -46,13 +47,21 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       c.dispose();
     }
     _timer?.cancel();
+    _scroll.dispose();
     super.dispose();
   }
 
-  void _go(_Step step) => setState(() {
-    _step = step;
-    _error = null;
-  });
+  void _go(_Step step) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _step = step;
+      _error = null;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
+    });
+  }
+
   void _back() {
     if (_busy) return;
     switch (_step) {
@@ -139,11 +148,15 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(width: 68, height: 68, child: swAsset('shield')),
+                  const Icon(
+                    Icons.check_circle_outline_rounded,
+                    color: _authCherry,
+                    size: 64,
+                  ),
                   const SizedBox(height: 20),
                   Text(
                     'Password Updated',
-                    style: swText(
+                    style: _authText(
                       size: 20,
                     ).copyWith(fontWeight: FontWeight.w700),
                   ),
@@ -151,12 +164,15 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                   Text(
                     'Your password has been successfully\nupdated.',
                     textAlign: TextAlign.center,
-                    style: swText(color: swMuted),
+                    style: _authText(color: _authMuted),
                   ),
                   const SizedBox(height: 16),
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: Text('Cancel', style: swText(size: 18)),
+                    child: Text(
+                      'Back to sign in',
+                      style: _authText(size: 14, color: _authCherry),
+                    ),
                   ),
                 ],
               ),
@@ -190,12 +206,13 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
         );
       }
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         _fail(
           error is StudioException
               ? error.message
               : 'Something went wrong. Please try again.',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -204,33 +221,8 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
   Future<void> _sendReset() async {
     if (_busy || _seconds > 0) return;
     if (!_validEmail()) {
-      final entered = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          backgroundColor: swPaper,
-          title: const Text('Email address'),
-          content: TextField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(hintText: 'you@example.com'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Reset Password'),
-            ),
-          ],
-        ),
-      );
-      if (entered != true || !mounted) return;
-      if (!_validEmail()) {
-        _fail('Enter a valid email address');
-        return;
-      }
+      _fail('Enter a valid email address');
+      return;
     }
     setState(() {
       _busy = true;
@@ -249,12 +241,13 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
         if (mounted) setState(() => _seconds = (_seconds - 1).clamp(0, 104));
       });
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         _fail(
           error is StudioException
               ? error.message
               : 'The reset email could not be sent.',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -266,400 +259,824 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
     bool password = false,
     bool confirm = false,
     TextInputType? keyboard,
-  }) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: swText()),
-      const SizedBox(height: 8),
-      SizedBox(
-        height: 56,
-        child: TextField(
-          controller: controller,
-          keyboardType: keyboard,
-          obscureText: password && (confirm ? _confirmHidden : _hidden),
-          autocorrect: !password && keyboard != TextInputType.emailAddress,
-          enableSuggestions: !password,
-          style: swText(size: 17, color: swMuted),
-          decoration: InputDecoration(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 15,
+  }) {
+    final id = controller == _email
+        ? 'email'
+        : controller == _name
+        ? 'name'
+        : controller == _phone
+        ? 'phone'
+        : confirm
+        ? 'confirm'
+        : 'password';
+    final last = confirm || (_step == _Step.login && password);
+    final hint = switch (id) {
+      'email' => 'you@example.com',
+      'name' => 'Your full name',
+      'phone' => '+44 7700 900000',
+      'confirm' => 'Enter your password again',
+      _ => _step == _Step.login ? 'Your password' : 'Create a strong password',
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: _authText(size: 12, weight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          TextField(
+            key: ValueKey('auth-$id'),
+            controller: controller,
+            enabled: !_busy,
+            keyboardType: keyboard,
+            obscureText: password && (confirm ? _confirmHidden : _hidden),
+            autocorrect: !password && keyboard != TextInputType.emailAddress,
+            enableSuggestions: !password,
+            textCapitalization: controller == _name
+                ? TextCapitalization.words
+                : TextCapitalization.none,
+            textInputAction:
+                last || _step == _Step.email || _step == _Step.forgot
+                ? TextInputAction.done
+                : TextInputAction.next,
+            autofillHints: [
+              switch (id) {
+                'email' => AutofillHints.email,
+                'name' => AutofillHints.name,
+                'phone' => AutofillHints.telephoneNumber,
+                _ =>
+                  _step == _Step.login
+                      ? AutofillHints.password
+                      : AutofillHints.newPassword,
+              },
+            ],
+            onSubmitted: (_) {
+              if (_step == _Step.forgot) {
+                _sendReset();
+              } else if (last || _step == _Step.email) {
+                _submit();
+              } else {
+                FocusScope.of(context).nextFocus();
+              }
+            },
+            onChanged: (_) {
+              if (password && !confirm) setState(() {});
+            },
+            style: _authText(size: 14),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: _authText(size: 13, color: const Color(0xFF9D818E)),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 17,
+              ),
+              border: _authBorder(_authLine),
+              enabledBorder: _authBorder(_authLine),
+              disabledBorder: _authBorder(_authLine),
+              focusedBorder: _authBorder(_authCherry, width: 1.5),
+              suffixIcon: password
+                  ? IconButton(
+                      tooltip: (confirm ? _confirmHidden : _hidden)
+                          ? 'Show password'
+                          : 'Hide password',
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                              if (confirm) {
+                                _confirmHidden = !_confirmHidden;
+                              } else {
+                                _hidden = !_hidden;
+                              }
+                            }),
+                      icon: Icon(
+                        (confirm ? _confirmHidden : _hidden)
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        size: 20,
+                        color: _authMuted,
+                      ),
+                    )
+                  : null,
             ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(13),
-              borderSide: const BorderSide(color: Color(0xFFD7D5CE)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(13),
-              borderSide: const BorderSide(color: Color(0xFFD7D5CE)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(13),
-              borderSide: const BorderSide(color: swGreen),
-            ),
-            suffixIcon: password
-                ? IconButton(
-                    tooltip: 'Show or hide password',
-                    onPressed: () => setState(() {
-                      if (confirm) {
-                        _confirmHidden = !_confirmHidden;
-                      } else {
-                        _hidden = !_hidden;
-                      }
-                    }),
-                    icon: Icon(
-                      (confirm ? _confirmHidden : _hidden)
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      size: 21,
-                      color: swInk,
-                    ),
-                  )
-                : null,
           ),
-        ),
+        ],
       ),
-    ],
-  );
+    );
+  }
 
-  void _social() => showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      backgroundColor: swPaper,
-      title: const Text('Sign in with email'),
-      content: const Text(
-        'Google and Apple sign-in are not configured yet. Please use your email address.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Continue'),
-        ),
+  Widget _passwordGuide() => Padding(
+    padding: const EdgeInsets.only(bottom: 20),
+    child: Wrap(
+      spacing: 14,
+      runSpacing: 8,
+      children: [
+        _rule('8+ characters', _password.text.length >= 8),
+        _rule('A letter', RegExp(r'[A-Za-z]').hasMatch(_password.text)),
+        _rule('A number', RegExp(r'\d').hasMatch(_password.text)),
       ],
     ),
   );
 
-  Widget _socialButtons() => Column(
+  Widget _rule(String text, bool met) => Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
-      Text('Or log in with', style: swText(color: swMuted)),
-      const SizedBox(height: 18),
-      Row(
-        children: [
-          for (final provider in ['google', 'apple']) ...[
-            if (provider == 'apple') const SizedBox(width: 16),
-            Expanded(
-              child: Semantics(
-                label: 'Continue with $provider',
-                button: true,
-                child: Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(40),
-                  elevation: 2,
-                  shadowColor: Colors.black12,
-                  child: InkWell(
-                    onTap: _social,
-                    borderRadius: BorderRadius.circular(40),
-                    child: SizedBox(
-                      height: 56,
-                      child: Center(
-                        child: SizedBox(
-                          width: 28,
-                          height: 30,
-                          child: swAsset(provider),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
+      Icon(
+        met ? Icons.check_circle_rounded : Icons.circle_outlined,
+        size: 13,
+        color: met ? _authCherry : _authMuted,
+      ),
+      const SizedBox(width: 5),
+      Text(
+        text,
+        style: _authText(size: 10, color: met ? _authCherry : _authMuted),
       ),
     ],
   );
 
-  Widget _role(String value, String title, String description, String asset) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 16),
+  Widget _role(String value, String title, String description, IconData icon) {
+    final selected = _accountType == value;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Semantics(
+        selected: selected,
+        button: true,
         child: Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
+          color: selected ? const Color(0xFFFFF0F5) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            key: ValueKey('auth-role-$value'),
             onTap: _busy ? null : () => setState(() => _accountType = value),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+            borderRadius: BorderRadius.circular(16),
+            child: AnimatedContainer(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 200),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: _accountType == value ? swGreen : Colors.transparent,
+                  color: selected ? _authCherry : _authLine,
+                  width: selected ? 1.5 : 1,
                 ),
               ),
               child: Row(
                 children: [
-                  SizedBox(width: 68, height: 68, child: swAsset(asset)),
-                  const SizedBox(width: 12),
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: selected ? _authCherry : const Color(0xFFFFF2F6),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      icon,
+                      color: selected ? Colors.white : _authCherry,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(
-                            fontFamily: 'Cormorant Garamond',
-                            fontSize: 23,
-                            fontWeight: FontWeight.w600,
-                            height: 1.1,
-                          ),
+                          style: _authText(size: 14, weight: FontWeight.w600),
                         ),
                         const SizedBox(height: 5),
-                        Text(description, style: swText(color: swMuted)),
+                        Text(
+                          description,
+                          style: _authText(size: 12, color: _authMuted),
+                        ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: 10),
+                  Icon(
+                    selected
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                    color: selected ? _authCherry : _authLine,
+                    size: 20,
+                  ),
                 ],
               ),
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 
-  @override
-  Widget build(BuildContext context) => SwCanvas(
-    builder: (h) {
-      final children = <Widget>[
-        Positioned(
-          left: 24,
-          top: 40,
-          width: 38,
-          height: 38,
-          child: swBack(_back, close: _step == _Step.checkEmail),
+  Widget _button(
+    String label,
+    VoidCallback? onPressed, {
+    bool secondary = false,
+  }) => SizedBox(
+    width: double.infinity,
+    child: FilledButton(
+      onPressed: _busy ? null : onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: secondary ? Colors.white : _authCherry,
+        foregroundColor: secondary ? _authCherry : Colors.white,
+        disabledBackgroundColor: const Color(0xFFE6B5C5),
+        disabledForegroundColor: _authWine,
+        minimumSize: const Size.fromHeight(54),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+        shape: StadiumBorder(
+          side: secondary
+              ? const BorderSide(color: _authLine)
+              : BorderSide.none,
         ),
-      ];
-      if (_step == _Step.checkEmail) {
-        children.addAll([
-          Positioned(
-            left: 108,
-            right: 108,
-            top: h * .30,
-            height: 178,
-            child: swAsset('email'),
-          ),
-          Positioned(
-            left: 24,
-            right: 24,
-            top: h * .55,
-            child: const SwHeading('Check Your Email', center: true),
-          ),
-          Positioned(
-            left: 36,
-            right: 36,
-            top: h * .615,
-            child: Text(
-              'Follow the link in the email we sent to\n${_email.text.trim()}. The email can take\nup to 1 minute to arrive.',
-              textAlign: TextAlign.center,
-              style: swText(size: 17, color: swMuted),
-            ),
-          ),
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: 96,
-            child: SwButton(
-              'Open email to approve',
-              onTap: () async {
-                final opened = await launchUrl(Uri.parse('mailto:'));
-                if (!opened && mounted)
-                  _fail('Open your email app to follow the reset link.');
-              },
-            ),
-          ),
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: 24,
-            child: SwButton(
-              _seconds > 0
-                  ? 'Resend email ${(_seconds ~/ 60).toString().padLeft(2, '0')}:${(_seconds % 60).toString().padLeft(2, '0')}'
-                  : 'Resend email',
-              secondary: true,
-              busy: _busy,
-              onTap: _seconds > 0 ? null : _sendReset,
-            ),
-          ),
-        ]);
-      } else {
-        final title = switch (_step) {
-          _Step.login => 'Welcome Back',
-          _Step.forgot => 'I’ve Forgotten My\nPassword',
-          _Step.reset => 'Reset Your Password',
-          _Step.role => 'Who Are You\nCreating It For?',
-          _ => 'Create Your Account',
-        };
-        final subtitle = switch (_step) {
-          _Step.login ||
-          _Step.reset => 'Sign in to continue managing your event.',
-          _Step.forgot =>
-            'If you’re logged out and can’t remember\nyour password, we can send you an email on\nyou registered email with a link to reset it.',
-          _Step.role => 'This helps us shape the right experience for\nyou.',
-          _ => 'First, tell us a little about you.',
-        };
-        children.add(
-          Positioned(
-            left: 24,
-            right: 24,
-            top: 106,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        textStyle: const TextStyle(
+          fontFamily: 'DM Sans',
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      child: _busy && !secondary
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            )
+          : Row(
               children: [
-                SwHeading(title),
-                SizedBox(height: _step == _Step.forgot ? 20 : 8),
-                Text(subtitle, style: swText(size: 16, color: swMuted)),
-                const SizedBox(height: 28),
-                if (_step == _Step.login || _step == _Step.email)
-                  _field(
-                    _step == _Step.login ? 'Email' : 'Email address',
-                    _email,
-                    keyboard: TextInputType.emailAddress,
-                  ),
-                if (_step == _Step.login) ...[
-                  const SizedBox(height: 24),
-                  _field('Password', _password, password: true),
-                ],
-                if (_step == _Step.details) ...[
-                  _field('Full name', _name),
-                  const SizedBox(height: 16),
-                  _field(
-                    'Contact number',
-                    _phone,
-                    keyboard: TextInputType.phone,
-                  ),
-                  const SizedBox(height: 16),
-                  _field('Password', _password, password: true),
-                  const SizedBox(height: 16),
-                  _field(
-                    'Conform Password',
-                    _confirm,
-                    password: true,
-                    confirm: true,
-                  ),
-                ],
-                if (_step == _Step.reset) ...[
-                  _field('New Password', _password, password: true),
-                  const SizedBox(height: 24),
-                  _field(
-                    'Conform Password',
-                    _confirm,
-                    password: true,
-                    confirm: true,
-                  ),
-                ],
-                if (_step == _Step.role) ...[
-                  const SizedBox(height: 6),
-                  _role(
-                    'couple',
-                    'I’m Hosting My Own Event',
-                    'I’m creating an event for\nmyself or my family',
-                    'host',
-                  ),
-                  _role(
-                    'organizer',
-                    'I’m organizing for someone else',
-                    'I’m helping plan or manage\nsomeone else’s event.',
-                    'organizer',
-                  ),
-                ],
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    _error!,
-                    style: swText(size: 13, color: const Color(0xFFBC3D32)),
-                  ),
-                ],
-                if (_step == _Step.login ||
-                    _step == _Step.email ||
-                    _step == _Step.forgot) ...[
-                  const SizedBox(height: 22),
-                  SizedBox(
-                    width: double.infinity,
-                    child: SwButton(
-                      _step == _Step.login
-                          ? 'Log in'
-                          : _step == _Step.forgot
-                          ? 'Reset Password'
-                          : 'Proceed',
-                      busy: _busy,
-                      onTap: _step == _Step.forgot ? _sendReset : _submit,
-                    ),
-                  ),
-                ],
-                if (_step == _Step.login) ...[
-                  const SizedBox(height: 16),
-                  Center(
-                    child: swLink(
-                      'I’ve forgotten my password',
-                      _busy ? null : () => _go(_Step.forgot),
-                    ),
-                  ),
-                ],
-                if (_step == _Step.forgot) ...[
-                  const SizedBox(height: 12),
-                  Center(
-                    child: swLink(
-                      'I still need help',
-                      () => showServerSettingsDialog(context),
-                    ),
-                  ),
-                ],
+                const SizedBox(width: 28),
+                Expanded(child: Text(label, textAlign: TextAlign.center)),
+                const SizedBox(width: 10),
+                const Icon(Icons.arrow_forward_rounded, size: 18),
               ],
             ),
-          ),
-        );
-        if (_step == _Step.login || _step == _Step.email)
-          children.add(
-            Positioned(
-              left: 24,
-              right: 24,
-              bottom: 24,
-              child: _socialButtons(),
+    ),
+  );
+
+  Widget _progress() {
+    if (MediaQuery.textScalerOf(context).scale(10) > 14) {
+      final step = _step == _Step.email
+          ? 1
+          : _step == _Step.details
+          ? 2
+          : 3;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Step $step of 3',
+              style: _authText(size: 12, color: _authCherry),
             ),
-          );
-        if (_step == _Step.details ||
-            _step == _Step.role ||
-            _step == _Step.reset) {
-          children.add(
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 102,
-              child: Container(height: 1, color: const Color(0xFFEDEAE4)),
+            const SizedBox(height: 10),
+            LinearProgressIndicator(
+              value: step / 3,
+              color: _authCherry,
+              backgroundColor: _authLine,
+              minHeight: 3,
             ),
-          );
-          children.add(
-            Positioned(
-              left: 24,
-              right: 24,
-              bottom: 24,
-              child: SwButton(
-                _step == _Step.reset ? 'Proceed' : 'Continue',
-                busy: _busy,
-                onTap: _submit,
+          ],
+        ),
+      );
+    }
+    final current = _step == _Step.email
+        ? 0
+        : _step == _Step.details
+        ? 1
+        : 2;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Row(
+        children: [
+          for (var i = 0; i < 3; i++) ...[
+            if (i > 0)
+              Expanded(
+                child: Container(
+                  height: 1,
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                  color: i <= current ? _authCherry : _authLine,
+                ),
+              ),
+            Semantics(
+              label: 'Step ${i + 1}: ${['Email', 'Details', 'About you'][i]}',
+              selected: i == current,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: i <= current ? _authCherry : Colors.white,
+                      border: Border.all(
+                        color: i <= current ? _authCherry : _authLine,
+                      ),
+                    ),
+                    child: i < current
+                        ? const Icon(
+                            Icons.check_rounded,
+                            color: Colors.white,
+                            size: 13,
+                          )
+                        : Text(
+                            '${i + 1}',
+                            style: _authText(
+                              size: 10,
+                              color: i == current ? Colors.white : _authMuted,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    ['Email', 'Details', 'About you'][i],
+                    style: _authText(
+                      size: 10,
+                      color: i == current ? _authCherry : _authMuted,
+                    ),
+                  ),
+                ],
               ),
             ),
-          );
-        }
-      }
-      if (_step == _Step.checkEmail && _error != null)
-        children.add(
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: 165,
-            child: Text(_error!, style: swText(size: 13, color: Colors.red)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _hero(bool compact) => SizedBox(
+    height: (compact ? 138.0 : 196.0) + MediaQuery.paddingOf(context).top,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.asset(
+          'assets/marketing/onboarding-day.webp',
+          fit: BoxFit.cover,
+          alignment: const Alignment(.65, -.2),
+          excludeFromSemantics: true,
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xE6440E26), Color(0x66440E26)],
+            ),
           ),
-        );
-      return Stack(children: children);
-    },
+        ),
+        Positioned(
+          top: MediaQuery.paddingOf(context).top + 12,
+          left: 14,
+          right: 24,
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: 'Back',
+                onPressed: _busy ? null : _back,
+                style: IconButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withValues(alpha: .1),
+                ),
+                icon: const Icon(Icons.arrow_back_rounded, size: 20),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Wedding Studio',
+                    style: TextStyle(
+                      fontFamily: 'Italiana',
+                      fontSize: 24,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.favorite_border_rounded,
+                color: Color(0xFFFFB8CE),
+                size: 20,
+              ),
+            ],
+          ),
+        ),
+        Positioned(
+          left: 28,
+          bottom: 34,
+          right: 28,
+          child: Text(
+            'YOUR MOMENTS, FOREVER',
+            style: _authText(
+              size: 9,
+              color: const Color(0xFFFFB8CE),
+              weight: FontWeight.w600,
+            ).copyWith(letterSpacing: 2.1),
+          ),
+        ),
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: -1,
+          height: 20,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: _authIvory,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+          ),
+        ),
+      ],
+    ),
   );
+
+  Widget _errorNotice() => Semantics(
+    liveRegion: true,
+    child: Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFEDF2),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _authLine),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline_rounded, color: _authCherry, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              _error!,
+              style: _authText(size: 12, color: _authCherry),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final signup = [_Step.email, _Step.details, _Step.role].contains(_step);
+    final compact = [
+      _Step.details,
+      _Step.role,
+      _Step.reset,
+      _Step.checkEmail,
+    ].contains(_step);
+    final (title, accent, description) = switch (_step) {
+      _Step.login => (
+        'Welcome ',
+        'back.',
+        'Your favourite moments are waiting. Sign in to your private space.',
+      ),
+      _Step.email => (
+        'Create your\n',
+        'account.',
+        'Start a beautiful new chapter with the people you love.',
+      ),
+      _Step.details => (
+        'A little about ',
+        'you.',
+        'The details that make this space yours.',
+      ),
+      _Step.role => (
+        'Made for your\n',
+        'celebration.',
+        'Tell us how you will be using Wedding Studio.',
+      ),
+      _Step.forgot => (
+        'A fresh ',
+        'start.',
+        'Enter your email and we will send you a link to reset your password.',
+      ),
+      _Step.checkEmail => (
+        'Check your\n',
+        'inbox.',
+        'If an account exists for ${_email.text.trim()}, a reset link will arrive shortly.',
+      ),
+      _Step.reset => (
+        'Your new\n',
+        'password.',
+        'Choose a strong password to keep your memories private.',
+      ),
+    };
+    return Theme(
+      data: ThemeData(
+        useMaterial3: true,
+        fontFamily: 'DM Sans',
+        scaffoldBackgroundColor: _authIvory,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _authCherry,
+          primary: _authCherry,
+          surface: _authIvory,
+          onSurface: _authInk,
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: _authCherry,
+            minimumSize: const Size(48, 48),
+            textStyle: const TextStyle(
+              fontFamily: 'DM Sans',
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: _authIvory,
+          systemNavigationBarIconBrightness: Brightness.dark,
+        ),
+        child: Scaffold(
+          backgroundColor: _authIvory,
+          body: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: ColoredBox(
+                color: _authIvory,
+                child: SafeArea(
+                  top: false,
+                  child: AutofillGroup(
+                    child: SingleChildScrollView(
+                      controller: _scroll,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _hero(compact),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(26, 20, 26, 24),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (signup) _progress(),
+                                if (_step == _Step.checkEmail) ...[
+                                  Container(
+                                    width: 56,
+                                    height: 56,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFFFE5EE),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.mark_email_read_outlined,
+                                      color: _authCherry,
+                                      size: 26,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 18),
+                                ],
+                                Text.rich(
+                                  TextSpan(
+                                    children: [
+                                      TextSpan(text: title),
+                                      TextSpan(
+                                        text: accent,
+                                        style: const TextStyle(
+                                          color: _authCherry,
+                                          fontStyle: FontStyle.italic,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  key: ValueKey('auth-heading-${_step.name}'),
+                                  style: const TextStyle(
+                                    fontFamily: 'Playfair Display',
+                                    fontWeight: FontWeight.w700,
+                                    fontVariations: [
+                                      FontVariation('wght', 700),
+                                    ],
+                                    fontSize: 34,
+                                    height: 1.12,
+                                    letterSpacing: -.7,
+                                    color: _authInk,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  description,
+                                  style: _authText(size: 13, color: _authMuted),
+                                ),
+                                if (widget.reason != null &&
+                                    _step == _Step.login) ...[
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    widget.reason!,
+                                    style: _authText(
+                                      size: 12,
+                                      color: _authCherry,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 26),
+                                if ([
+                                  _Step.login,
+                                  _Step.email,
+                                  _Step.forgot,
+                                ].contains(_step))
+                                  _field(
+                                    'Email address',
+                                    _email,
+                                    keyboard: TextInputType.emailAddress,
+                                  ),
+                                if (_step == _Step.login)
+                                  _field('Password', _password, password: true),
+                                if (_step == _Step.details) ...[
+                                  _field('Full name', _name),
+                                  _field(
+                                    'Contact number',
+                                    _phone,
+                                    keyboard: TextInputType.phone,
+                                  ),
+                                ],
+                                if (_step == _Step.details ||
+                                    _step == _Step.reset) ...[
+                                  _field(
+                                    _step == _Step.reset
+                                        ? 'New password'
+                                        : 'Password',
+                                    _password,
+                                    password: true,
+                                  ),
+                                  _passwordGuide(),
+                                  _field(
+                                    'Confirm password',
+                                    _confirm,
+                                    password: true,
+                                    confirm: true,
+                                  ),
+                                ],
+                                if (_step == _Step.role) ...[
+                                  _role(
+                                    'couple',
+                                    'Our own celebration',
+                                    'A private space for me and my family.',
+                                    Icons.favorite_border_rounded,
+                                  ),
+                                  _role(
+                                    'organizer',
+                                    'Planning for someone',
+                                    'Create and manage a celebration for a client.',
+                                    Icons.event_note_outlined,
+                                  ),
+                                ],
+                                if (_step == _Step.login)
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(
+                                      onPressed: _busy
+                                          ? null
+                                          : () => _go(_Step.forgot),
+                                      child: const Text('Forgot password?'),
+                                    ),
+                                  ),
+                                if (_error != null) _errorNotice(),
+                                const SizedBox(height: 6),
+                                if (_step == _Step.checkEmail) ...[
+                                  _button('Open email app', () async {
+                                    final opened = await launchUrl(
+                                      Uri.parse('mailto:'),
+                                    );
+                                    if (!opened && mounted) {
+                                      _fail(
+                                        'Open your email app to follow the reset link.',
+                                      );
+                                    }
+                                  }),
+                                  const SizedBox(height: 12),
+                                  _button(
+                                    _seconds > 0
+                                        ? 'Resend in ${(_seconds ~/ 60).toString().padLeft(2, '0')}:${(_seconds % 60).toString().padLeft(2, '0')}'
+                                        : 'Resend email',
+                                    _seconds > 0 ? null : _sendReset,
+                                    secondary: true,
+                                  ),
+                                  Center(
+                                    child: TextButton(
+                                      onPressed: _busy
+                                          ? null
+                                          : () => _go(_Step.login),
+                                      child: const Text('Back to sign in'),
+                                    ),
+                                  ),
+                                ] else
+                                  _button(
+                                    switch (_step) {
+                                      _Step.login => 'Sign in',
+                                      _Step.role => 'Create account',
+                                      _Step.forgot => 'Send reset link',
+                                      _Step.reset => 'Save new password',
+                                      _ => 'Continue',
+                                    },
+                                    _step == _Step.forgot
+                                        ? _sendReset
+                                        : _submit,
+                                  ),
+                                if (_step == _Step.login || signup) ...[
+                                  const SizedBox(height: 14),
+                                  Center(
+                                    child: TextButton(
+                                      onPressed: _busy
+                                          ? null
+                                          : () => _go(
+                                              _step == _Step.login
+                                                  ? _Step.email
+                                                  : _Step.login,
+                                            ),
+                                      child: Text(
+                                        _step == _Step.login
+                                            ? 'New here? Create an account'
+                                            : 'Already have an account? Sign in',
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                if (_step == _Step.forgot)
+                                  Center(
+                                    child: TextButton(
+                                      onPressed: () =>
+                                          showServerSettingsDialog(context),
+                                      child: const Text(
+                                        'Need help connecting?',
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(height: 22),
+                                const Divider(color: _authLine, height: 1),
+                                const SizedBox(height: 18),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.lock_outline_rounded,
+                                      size: 13,
+                                      color: _authMuted,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Flexible(
+                                      child: Text(
+                                        'Your memories. Your private space.',
+                                        textAlign: TextAlign.center,
+                                        style: _authText(
+                                          size: 10,
+                                          color: _authMuted,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
+
+const _authCherry = Color(0xFFC41340);
+const _authWine = Color(0xFF440E26);
+const _authIvory = Color(0xFFFFFAFB);
+const _authInk = Color(0xFF361324);
+const _authMuted = Color(0xFF69505E);
+const _authLine = Color(0xFFEDCBD7);
+
+TextStyle _authText({
+  double size = 14,
+  Color color = _authInk,
+  FontWeight weight = FontWeight.w400,
+}) => TextStyle(
+  fontFamily: 'DM Sans',
+  fontSize: size,
+  height: 1.55,
+  color: color,
+  fontWeight: weight,
+);
+
+OutlineInputBorder _authBorder(Color color, {double width = 1}) =>
+    OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: color, width: width),
+    );

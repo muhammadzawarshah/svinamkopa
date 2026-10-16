@@ -5,6 +5,7 @@ import '../models/wedding_models.dart';
 import '../services/api_service.dart';
 import '../theme/wedding_theme.dart';
 import '../widgets/paper_background.dart';
+import '../widgets/app_components.dart';
 
 class ChatbotScreen extends StatefulWidget {
   const ChatbotScreen({super.key});
@@ -69,7 +70,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     return PaperBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('AI Assistant')),
+        appBar: AppBar(title: const Text('Wedding assistant')),
         body: SafeArea(
           top: false,
           child: Column(
@@ -77,9 +78,21 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.all(16),
-                  itemCount: _messages.length,
+                  itemCount: _messages.length + 1,
                   itemBuilder: (context, index) {
-                    final message = _messages[index];
+                    if (index == 0) {
+                      return const Padding(
+                        padding: EdgeInsets.only(bottom: 24),
+                        child: WeddingPageIntro(
+                          title: 'A little help, always.',
+                          description:
+                              'From ceremony times to finding the venue, ask your wedding assistant.',
+                          icon: Icons.auto_awesome_rounded,
+                          eyebrow: 'YOUR WEDDING CONCIERGE',
+                        ),
+                      );
+                    }
+                    final message = _messages[index - 1];
                     return Align(
                       alignment: message.isGuest
                           ? Alignment.centerRight
@@ -91,13 +104,16 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                           horizontal: 14,
                           vertical: 12,
                         ),
-                        // `.message` / `.message.guest` in globals.css: the
-                        // guest speaks in white on ink, the assistant in ink
-                        // on paper, and neither bubble is rounded.
                         decoration: BoxDecoration(
                           color: message.isGuest
-                              ? WeddingColors.ink
-                              : WeddingColors.paper,
+                              ? WeddingColors.gallery
+                              : WeddingColors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: message.isGuest
+                                ? Colors.transparent
+                                : WeddingColors.line,
+                          ),
                         ),
                         child: Text(
                           message.text,
@@ -123,20 +139,20 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                       child: TextField(
                         controller: _messageController,
                         decoration: const InputDecoration(
-                          hintText: 'Ask about wedding info...',
+                          hintText: 'Ask a question...',
                         ),
                         onSubmitted: (_) => _send(),
                       ),
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
+                      tooltip: 'Send message',
                       onPressed: _sending ? null : _send,
                       icon: _sending
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.send),
                     ),

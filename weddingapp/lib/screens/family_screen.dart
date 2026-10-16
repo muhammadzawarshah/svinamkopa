@@ -21,10 +21,10 @@ class FamilyScreen extends StatefulWidget {
 }
 
 class _FamilyScreenState extends State<FamilyScreen> {
-  late final Future<List<FamilyMember>> _familyFuture =
-      ApiService.instance.fetchFamily();
-  late final Future<WeddingOverview> _overviewFuture =
-      ApiService.instance.fetchOverview();
+  late final Future<List<FamilyMember>> _familyFuture = ApiService.instance
+      .fetchFamily();
+  late final Future<WeddingOverview> _overviewFuture = ApiService.instance
+      .fetchOverview();
 
   @override
   Widget build(BuildContext context) {
@@ -43,20 +43,18 @@ class _FamilyScreenState extends State<FamilyScreen> {
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(
-                        child: CircularProgressIndicator(color: WeddingColors.rose),
+                        child: CircularProgressIndicator(
+                          color: WeddingColors.rose,
+                        ),
                       );
                     }
                     final members = snapshot.data ?? const <FamilyMember>[];
                     if (members.isEmpty) {
-                      return const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(kGutter),
-                          child: Text(
-                            'The hosts have not added their family yet.',
-                            textAlign: TextAlign.center,
-                            style: WeddingType.body,
-                          ),
-                        ),
+                      return const WeddingEmptyState(
+                        title: 'The people we love',
+                        message:
+                            'The hosts have not added their family yet. Their introductions will appear here.',
+                        icon: Icons.favorite_border_rounded,
                       );
                     }
                     return FutureBuilder<WeddingOverview>(
@@ -67,7 +65,8 @@ class _FamilyScreenState extends State<FamilyScreen> {
                             WeddingFamilySection(
                               members: members,
                               overview:
-                                  overviewSnapshot.data ?? WeddingOverview.fallback,
+                                  overviewSnapshot.data ??
+                                  WeddingOverview.fallback,
                             ),
                           ],
                         );

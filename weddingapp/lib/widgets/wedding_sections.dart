@@ -24,7 +24,13 @@ const double kSectionGap = 70;
 /// `.hero-eyebrow` / `.eyebrow` — small tracked capitals, in a rose outline
 /// pill when it leads the hero.
 class Eyebrow extends StatelessWidget {
-  const Eyebrow(this.text, {this.icon, this.pill = false, this.color, super.key});
+  const Eyebrow(
+    this.text, {
+    this.icon,
+    this.pill = false,
+    this.color,
+    super.key,
+  });
 
   final String text;
   final IconData? icon;
@@ -249,8 +255,10 @@ class WeddingHero extends StatelessWidget {
       'A celebration of two families, one journey, and every guest joining us '
       'from near and far.';
 
-  String get _bride => overview.brideName.trim().isNotEmpty ? overview.brideName.trim() : 'Aija';
-  String get _groom => overview.groomName.trim().isNotEmpty ? overview.groomName.trim() : 'Abhi';
+  String get _bride =>
+      overview.brideName.trim().isNotEmpty ? overview.brideName.trim() : 'Aija';
+  String get _groom =>
+      overview.groomName.trim().isNotEmpty ? overview.groomName.trim() : 'Abhi';
 
   String _initial(String name) {
     final trimmed = name.trim();
@@ -334,9 +342,14 @@ class WeddingHero extends StatelessWidget {
               spacing: 14,
               runSpacing: 10,
               children: [
-                if (date.isNotEmpty) _metaItem(Icons.calendar_today_outlined, date),
+                if (date.isNotEmpty)
+                  _metaItem(Icons.calendar_today_outlined, date),
                 if (date.isNotEmpty && venue.isNotEmpty)
-                  Container(width: 1, height: 18, color: WeddingColors.roseSoft),
+                  Container(
+                    width: 1,
+                    height: 18,
+                    color: WeddingColors.roseSoft,
+                  ),
                 if (venue.isNotEmpty) _metaItem(Icons.place_outlined, venue),
                 ?audioPlayer,
               ],
@@ -464,7 +477,11 @@ class _Frames extends StatelessWidget {
 const double _captionHeight = 14 + 22 + 3 + 11 + 18;
 
 class _Frame extends StatelessWidget {
-  const _Frame({required this.width, required this.photo, required this.couple});
+  const _Frame({
+    required this.width,
+    required this.photo,
+    required this.couple,
+  });
 
   final double width;
   final String photo;
@@ -479,8 +496,16 @@ class _Frame extends StatelessWidget {
         color: WeddingColors.white,
         borderRadius: BorderRadius.circular(3),
         boxShadow: const [
-          BoxShadow(color: Color(0x2E5E3C37), blurRadius: 50, offset: Offset(0, 24)),
-          BoxShadow(color: Color(0x1A5E3C37), blurRadius: 6, offset: Offset(0, 2)),
+          BoxShadow(
+            color: Color(0x2E5E3C37),
+            blurRadius: 50,
+            offset: Offset(0, 24),
+          ),
+          BoxShadow(
+            color: Color(0x1A5E3C37),
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
@@ -547,7 +572,11 @@ class _Stamp extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: WeddingColors.roseSoft),
         boxShadow: const [
-          BoxShadow(color: Color(0x245E3C37), blurRadius: 20, offset: Offset(0, 8)),
+          BoxShadow(
+            color: Color(0x245E3C37),
+            blurRadius: 20,
+            offset: Offset(0, 8),
+          ),
         ],
       ),
       child: Column(
@@ -711,9 +740,11 @@ class WeddingIntroBand extends StatelessWidget {
     final target = DateTime.tryParse(raw);
     if (target == null) return null;
     final today = DateTime.now();
-    final left = DateTime.utc(target.year, target.month, target.day)
-        .difference(DateTime.utc(today.year, today.month, today.day))
-        .inDays;
+    final left = DateTime.utc(
+      target.year,
+      target.month,
+      target.day,
+    ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
     return left > 0 ? left : null;
   }
 
@@ -731,7 +762,11 @@ class WeddingIntroBand extends StatelessWidget {
                 TextSpan(text: 'lead to forever” '),
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
-                  child: Icon(Icons.favorite, size: 13, color: WeddingColors.rose),
+                  child: Icon(
+                    Icons.favorite,
+                    size: 13,
+                    color: WeddingColors.rose,
+                  ),
                 ),
               ],
             ),
@@ -798,7 +833,11 @@ class _Countdown extends StatelessWidget {
           colors: [WeddingColors.white, Color(0xFFFDF3EF)],
         ),
         boxShadow: const [
-          BoxShadow(color: Color(0x1FC1526A), blurRadius: 26, offset: Offset(0, 10)),
+          BoxShadow(
+            color: Color(0x1FC1526A),
+            blurRadius: 26,
+            offset: Offset(0, 10),
+          ),
         ],
       ),
       child: Column(
@@ -865,7 +904,10 @@ class WeddingItinerary extends StatelessWidget {
   Widget build(BuildContext context) {
     if (events.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: kGutter, vertical: kSectionGap),
+      padding: const EdgeInsets.symmetric(
+        horizontal: kGutter,
+        vertical: kSectionGap,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -896,9 +938,12 @@ class _EventRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 28),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(18),
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: WeddingColors.line)),
+        color: WeddingColors.white,
+        borderRadius: BorderRadius.all(Radius.circular(20)),
+        border: Border.fromBorderSide(BorderSide(color: WeddingColors.line)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -933,7 +978,11 @@ class _EventRow extends StatelessWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Icon(Icons.place_outlined, size: 17, color: WeddingColors.ink),
+                      const Icon(
+                        Icons.place_outlined,
+                        size: 17,
+                        color: WeddingColors.ink,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -950,11 +999,14 @@ class _EventRow extends StatelessWidget {
                   ),
                 ],
                 // `EventWatch`: only rendered when there is something to watch.
-                if (onWatch != null && (event.hasStream || event.hasRecording)) ...[
+                if (onWatch != null &&
+                    (event.hasStream || event.hasRecording)) ...[
                   const SizedBox(height: 12),
                   HeroPillButton(
                     label: event.hasStream ? 'Watch live' : 'Watch recording',
-                    icon: event.hasStream ? Icons.sensors : Icons.play_circle_outline,
+                    icon: event.hasStream
+                        ? Icons.sensors
+                        : Icons.play_circle_outline,
                     filled: event.hasStream,
                     onPressed: () => onWatch!(event),
                   ),
@@ -966,7 +1018,9 @@ class _EventRow extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.only(bottom: 6),
                       decoration: const BoxDecoration(
-                        border: Border(bottom: BorderSide(color: WeddingColors.rose)),
+                        border: Border(
+                          bottom: BorderSide(color: WeddingColors.rose),
+                        ),
                       ),
                       child: const Text(
                         'ADD TO CALENDAR',
@@ -1010,7 +1064,10 @@ class WeddingGallerySection extends StatelessWidget {
     return Container(
       width: double.infinity,
       color: WeddingColors.gallery,
-      padding: const EdgeInsets.symmetric(horizontal: kGutter, vertical: kSectionGap),
+      padding: const EdgeInsets.symmetric(
+        horizontal: kGutter,
+        vertical: kSectionGap,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1084,7 +1141,11 @@ class _GalleryTile extends StatelessWidget {
               child: CircleAvatar(
                 radius: 30,
                 backgroundColor: Color(0x73000000),
-                child: Icon(Icons.play_arrow, color: WeddingColors.white, size: 32),
+                child: Icon(
+                  Icons.play_arrow,
+                  color: WeddingColors.white,
+                  size: 32,
+                ),
               ),
             ),
           Positioned(
@@ -1131,7 +1192,11 @@ class _GalleryTile extends StatelessWidget {
 /// a side that reads one way on the website must not read another here.
 enum FamilySideGroup { couple, pet, groom, bride, other }
 
-FamilySideGroup classifyFamilySide(String side, String groomName, String brideName) {
+FamilySideGroup classifyFamilySide(
+  String side,
+  String groomName,
+  String brideName,
+) {
   final value = side.toLowerCase();
   final groom = groomName.trim().toLowerCase();
   final bride = brideName.trim().toLowerCase();
@@ -1173,8 +1238,16 @@ class WeddingFamilySection extends StatelessWidget {
     }
 
     final groups = <({FamilySideGroup key, String eyebrow, String title})>[
-      (key: FamilySideGroup.couple, eyebrow: 'Where it begins', title: 'The Couple'),
-      (key: FamilySideGroup.pet, eyebrow: 'The best company', title: 'Our Pets'),
+      (
+        key: FamilySideGroup.couple,
+        eyebrow: 'Where it begins',
+        title: 'The Couple',
+      ),
+      (
+        key: FamilySideGroup.pet,
+        eyebrow: 'The best company',
+        title: 'Our Pets',
+      ),
       (
         key: FamilySideGroup.groom,
         eyebrow: "Groom's side",
@@ -1185,11 +1258,18 @@ class WeddingFamilySection extends StatelessWidget {
         eyebrow: "Bride's side",
         title: bride.isNotEmpty ? '$bride Family' : "Bride's Family",
       ),
-      (key: FamilySideGroup.other, eyebrow: 'With love', title: 'Family & friends'),
+      (
+        key: FamilySideGroup.other,
+        eyebrow: 'With love',
+        title: 'Family & friends',
+      ),
     ];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: kGutter, vertical: kSectionGap),
+      padding: const EdgeInsets.symmetric(
+        horizontal: kGutter,
+        vertical: kSectionGap,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1198,7 +1278,10 @@ class WeddingFamilySection extends StatelessWidget {
             if (buckets[group.key]!.isNotEmpty) ...[
               Eyebrow(group.eyebrow),
               const SizedBox(height: 8),
-              Text(group.title, style: WeddingType.cardTitle.copyWith(fontSize: 28)),
+              Text(
+                group.title,
+                style: WeddingType.cardTitle.copyWith(fontSize: 28),
+              ),
               const SizedBox(height: 18),
               for (final member in buckets[group.key]!) ...[
                 _FamilyCard(member: member),
@@ -1222,7 +1305,12 @@ class _FamilyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xB8FFFDF8),
+      decoration: BoxDecoration(
+        color: WeddingColors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: WeddingColors.line),
+      ),
+      clipBehavior: Clip.antiAlias,
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1245,7 +1333,10 @@ class _FamilyCard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 7),
-          Text(member.name, style: WeddingType.cardTitle.copyWith(fontSize: 28)),
+          Text(
+            member.name,
+            style: WeddingType.cardTitle.copyWith(fontSize: 28),
+          ),
           if (member.side.trim().isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 2),
@@ -1270,17 +1361,25 @@ class WeddingLocationStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (overview.venueName.trim().isEmpty && overview.venueAddress.trim().isEmpty) {
+    if (overview.venueName.trim().isEmpty &&
+        overview.venueAddress.trim().isEmpty) {
       return const SizedBox.shrink();
     }
     return Container(
       width: double.infinity,
       color: WeddingColors.rose,
-      padding: const EdgeInsets.symmetric(horizontal: kGutter, vertical: kSectionGap),
+      padding: const EdgeInsets.symmetric(
+        horizontal: kGutter,
+        vertical: kSectionGap,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.place_outlined, size: 32, color: WeddingColors.ink),
+          const Icon(
+            Icons.place_outlined,
+            size: 32,
+            color: WeddingColors.white,
+          ),
           const SizedBox(height: 10),
           Eyebrow(
             'The destination',
@@ -1289,7 +1388,10 @@ class WeddingLocationStrip extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             overview.venueName,
-            style: WeddingType.cardTitle.copyWith(fontSize: 44),
+            style: WeddingType.cardTitle.copyWith(
+              fontSize: 34,
+              color: WeddingColors.white,
+            ),
           ),
           if (overview.venueAddress.trim().isNotEmpty)
             Text(
@@ -1298,7 +1400,7 @@ class WeddingLocationStrip extends StatelessWidget {
                 fontFamily: WeddingType.sans,
                 fontSize: 14,
                 height: 1.6,
-                color: WeddingColors.ink,
+                color: WeddingColors.white,
               ),
             ),
           const SizedBox(height: 26),
@@ -1308,7 +1410,9 @@ class WeddingLocationStrip extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.only(bottom: 7),
                 decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: WeddingColors.ink)),
+                  border: Border(
+                    bottom: BorderSide(color: WeddingColors.white),
+                  ),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1319,11 +1423,15 @@ class WeddingLocationStrip extends StatelessWidget {
                         fontFamily: WeddingType.sans,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: WeddingColors.ink,
+                        color: WeddingColors.white,
                       ),
                     ),
                     SizedBox(width: 9),
-                    Icon(Icons.open_in_new, size: 18, color: WeddingColors.ink),
+                    Icon(
+                      Icons.open_in_new,
+                      size: 18,
+                      color: WeddingColors.white,
+                    ),
                   ],
                 ),
               ),
@@ -1398,7 +1506,11 @@ class WeddingFooter extends StatelessWidget {
           if (overview.weddingDate.trim().isNotEmpty)
             Row(
               children: [
-                const Icon(Icons.calendar_today_outlined, size: 16, color: WeddingColors.rose),
+                const Icon(
+                  Icons.calendar_today_outlined,
+                  size: 16,
+                  color: WeddingColors.rose,
+                ),
                 const SizedBox(width: 10),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

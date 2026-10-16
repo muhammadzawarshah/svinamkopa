@@ -28,8 +28,13 @@ class AppScaffold extends StatelessWidget {
             const OfflineBanner(),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                child: child,
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    child: child,
+                  ),
+                ),
               ),
             ),
           ],
@@ -59,7 +64,11 @@ class OfflineBanner extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: Row(
                 children: [
-                  const Icon(Icons.cloud_off, color: WeddingColors.white, size: 18),
+                  const Icon(
+                    Icons.cloud_off,
+                    color: WeddingColors.white,
+                    size: 18,
+                  ),
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
@@ -71,7 +80,11 @@ class OfflineBanner extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Icon(Icons.settings, color: WeddingColors.white, size: 16),
+                  const Icon(
+                    Icons.settings,
+                    color: WeddingColors.white,
+                    size: 16,
+                  ),
                 ],
               ),
             ),
@@ -85,7 +98,7 @@ class OfflineBanner extends StatelessWidget {
 class SectionCard extends StatelessWidget {
   const SectionCard({
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(20),
     super.key,
   });
 
@@ -169,7 +182,8 @@ class LinkPanel extends StatelessWidget {
             height: 54,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              border: Border.all(color: WeddingColors.rose.withValues(alpha: 0.65)),
+              color: WeddingColors.paperDeep,
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(icon, color: WeddingColors.rose),
           ),
@@ -213,6 +227,7 @@ class StatusChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Text(
@@ -227,4 +242,95 @@ class StatusChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A compact introduction shared by secondary guest screens.
+class WeddingPageIntro extends StatelessWidget {
+  const WeddingPageIntro({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.icon,
+    this.eyebrow = 'THE CELEBRATION',
+  });
+  final String title, description, eyebrow;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [WeddingColors.paperDeep, WeddingColors.white],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: WeddingColors.line),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: WeddingColors.rose, size: 28),
+        const SizedBox(height: 18),
+        Text(
+          eyebrow,
+          style: WeddingType.eyebrow.copyWith(fontSize: 10, letterSpacing: 1.8),
+        ),
+        const SizedBox(height: 10),
+        Text(title, style: WeddingType.sectionHeading),
+        const SizedBox(height: 12),
+        Text(description, style: WeddingType.body),
+      ],
+    ),
+  );
+}
+
+/// Empty content remains informative without looking like a broken page.
+class WeddingEmptyState extends StatelessWidget {
+  const WeddingEmptyState({
+    super.key,
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+  final String title, message;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: SectionCard(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: const BoxDecoration(
+                  color: WeddingColors.paperDeep,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 32, color: WeddingColors.rose),
+              ),
+              const SizedBox(height: 22),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: WeddingType.cardTitle,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: WeddingType.body,
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

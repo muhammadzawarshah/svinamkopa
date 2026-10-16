@@ -85,7 +85,9 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: WeddingColors.white,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(20)),
+        ),
         title: const Text('Transport', style: WeddingType.cardTitle),
         content: Text(
           note.isNotEmpty
@@ -118,10 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
               return ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  _TopBar(
-                    overview: overview,
-                    onDestination: _openDestination,
-                  ),
+                  _TopBar(overview: overview, onDestination: _openDestination),
                   const OfflineBanner(),
                   if (overview.liveIsActive && overview.streamUrl.isNotEmpty)
                     _LiveBanner(
@@ -175,7 +174,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     onDirections: () => _open(const LocationScreen()),
                   ),
                   if (AppConfig.canShowTile('Upload Memories'))
-                    _UploadBand(onTap: () => _open(const UploadMemoriesScreen())),
+                    _UploadBand(
+                      onTap: () => _open(const UploadMemoriesScreen()),
+                    ),
                   WeddingFooter(overview: overview),
                 ],
               );
@@ -202,7 +203,8 @@ class _HomeScreenState extends State<HomeScreen> {
         WeddingActionCard(
           icon: Icons.sensors,
           title: 'Live ceremony',
-          text: 'Join the celebration from anywhere when the broadcast room opens.',
+          text:
+              'Join the celebration from anywhere when the broadcast room opens.',
           action: 'Open live room',
           onTap: () => _open(const StreamScreen()),
         ),
@@ -210,7 +212,8 @@ class _HomeScreenState extends State<HomeScreen> {
         WeddingActionCard(
           icon: Icons.card_giftcard,
           title: 'Send a gift',
-          text: 'Choose your currency and send your blessings — by link, QR code, or bank transfer.',
+          text:
+              'Choose your currency and send your blessings — by link, QR code, or bank transfer.',
           action: 'Open gift options',
           onTap: () => _open(const GiftScreen()),
         ),
@@ -226,9 +229,10 @@ class _HomeScreenState extends State<HomeScreen> {
         WeddingActionCard(
           icon: Icons.place_outlined,
           title: 'Find the venue',
-          text: [overview.venueName, overview.venueAddress]
-              .where((part) => part.trim().isNotEmpty)
-              .join(', '),
+          text: [
+            overview.venueName,
+            overview.venueAddress,
+          ].where((part) => part.trim().isNotEmpty).join(', '),
           action: 'Open map',
           onTap: () => _open(const LocationScreen()),
         ),
@@ -329,23 +333,41 @@ class _TopBar extends StatelessWidget {
       (key: 'itinerary', label: 'Itinerary', icon: Icons.event_outlined),
       (key: 'gallery', label: 'Gallery', icon: Icons.photo_library_outlined),
       (key: 'memories', label: 'Memories', icon: Icons.dynamic_feed_outlined),
-      (key: 'upload', label: 'Upload memories', icon: Icons.file_upload_outlined),
+      (
+        key: 'upload',
+        label: 'Upload memories',
+        icon: Icons.file_upload_outlined,
+      ),
       (key: 'family', label: 'Couple & family', icon: Icons.groups_outlined),
       (key: 'stream', label: 'Live stream', icon: Icons.sensors),
       (key: 'gift', label: 'Send a gift', icon: Icons.card_giftcard),
       (key: 'location', label: 'Venue & map', icon: Icons.place_outlined),
-      (key: 'assistant', label: 'Ask the assistant', icon: Icons.chat_bubble_outline),
-      (key: 'admin', label: 'Admin dashboard', icon: Icons.admin_panel_settings_outlined),
+      (
+        key: 'assistant',
+        label: 'Ask the assistant',
+        icon: Icons.chat_bubble_outline,
+      ),
+      (
+        key: 'admin',
+        label: 'Admin dashboard',
+        icon: Icons.admin_panel_settings_outlined,
+      ),
       // The way back out to the product. The website's brand mark is always a
       // link home; without this the wedding was a one-way door, and a guest
       // who liked it enough to want one of their own had nowhere to go.
-      (key: 'studio', label: 'About Wedding Studio', icon: Icons.storefront_outlined),
+      (
+        key: 'studio',
+        label: 'About Wedding Studio',
+        icon: Icons.storefront_outlined,
+      ),
     ];
 
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: WeddingColors.paper,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(20)),
+      ),
       builder: (sheetContext) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -404,7 +426,10 @@ class _LiveBanner extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: kGutter, vertical: 14),
+          padding: const EdgeInsets.symmetric(
+            horizontal: kGutter,
+            vertical: 14,
+          ),
           child: Row(
             children: [
               const Icon(Icons.circle, size: 10, color: WeddingColors.white),
@@ -442,7 +467,10 @@ class _UploadBand extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       color: WeddingColors.white,
-      padding: const EdgeInsets.symmetric(horizontal: kGutter, vertical: kSectionGap),
+      padding: const EdgeInsets.symmetric(
+        horizontal: kGutter,
+        vertical: kSectionGap,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

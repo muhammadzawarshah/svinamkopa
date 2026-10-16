@@ -24,25 +24,25 @@ class GiftScreen extends StatefulWidget {
 }
 
 class _GiftScreenState extends State<GiftScreen> {
-  late final Future<WeddingOverview> _overviewFuture =
-      ApiService.instance.fetchOverview();
-  late final Future<List<PaymentMethod>> _paymentsFuture =
-      ApiService.instance.fetchPaymentMethods();
+  late final Future<WeddingOverview> _overviewFuture = ApiService.instance
+      .fetchOverview();
+  late final Future<List<PaymentMethod>> _paymentsFuture = ApiService.instance
+      .fetchPaymentMethods();
 
   String _currency = '';
 
   void _copy(String label, String text) {
     Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label copied ✓')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$label copied ✓')));
   }
 
   void _showLink(String url) {
     if (url.trim().isEmpty) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Open this link: $url')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Open this link: $url')));
   }
 
   @override
@@ -60,16 +60,14 @@ class _GiftScreenState extends State<GiftScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(kGutter, 8, kGutter, 40),
                   children: [
-                    const SectionHeading(
-                      eyebrow: 'With our thanks',
-                      title: 'Send a gift',
+                    const WeddingPageIntro(
+                      eyebrow: 'WITH OUR THANKS',
+                      title: 'A little love, a lasting wish.',
+                      description:
+                          'Your presence means the most. If you would like to send a gift, explore the options chosen by your hosts below.',
+                      icon: Icons.card_giftcard_rounded,
                     ),
-                    const Text(
-                      'Your presence at our wedding is the greatest gift of all. '
-                      'For guests who wish to send something, the couple’s '
-                      'details are below.',
-                      style: WeddingType.body,
-                    ),
+                    const SizedBox(height: 20),
                     const SizedBox(height: 26),
 
                     // The registry link, when the couple set one.
@@ -94,7 +92,8 @@ class _GiftScreenState extends State<GiftScreen> {
                     FutureBuilder<List<PaymentMethod>>(
                       future: _paymentsFuture,
                       builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 24),
                             child: Center(
@@ -105,13 +104,16 @@ class _GiftScreenState extends State<GiftScreen> {
                           );
                         }
 
-                        final active = (snapshot.data ?? const <PaymentMethod>[])
-                            .where((method) => method.active)
-                            .toList();
+                        final active =
+                            (snapshot.data ?? const <PaymentMethod>[])
+                                .where((method) => method.active)
+                                .toList();
                         if (active.isEmpty) {
-                          return const Text(
-                            'The hosts have not added any gift options yet.',
-                            style: WeddingType.body,
+                          return const WeddingEmptyState(
+                            title: 'Your presence is a gift',
+                            message:
+                                'The hosts have not added any gift options yet.',
+                            icon: Icons.card_giftcard_outlined,
                           );
                         }
 
@@ -242,14 +244,11 @@ class _GiftMethodCard extends StatelessWidget {
                     color: WeddingColors.rose.withValues(alpha: 0.65),
                   ),
                 ),
-                child: Icon(
-                  switch (method.type) {
-                    'qr' => Icons.qr_code_2,
-                    'account' => Icons.account_balance_outlined,
-                    _ => Icons.open_in_new,
-                  },
-                  color: WeddingColors.rose,
-                ),
+                child: Icon(switch (method.type) {
+                  'qr' => Icons.qr_code_2,
+                  'account' => Icons.account_balance_outlined,
+                  _ => Icons.open_in_new,
+                }, color: WeddingColors.rose),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -292,7 +291,10 @@ class _GiftMethodCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             const Center(
-              child: Text('Scan with your banking app', style: WeddingType.small),
+              child: Text(
+                'Scan with your banking app',
+                style: WeddingType.small,
+              ),
             ),
           ],
 

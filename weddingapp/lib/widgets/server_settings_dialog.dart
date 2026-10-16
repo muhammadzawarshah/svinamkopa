@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/wedding_theme.dart';
+import 'studio/studio_home_widgets.dart';
 
 import '../config/app_config.dart';
 import '../services/api_service.dart';
@@ -27,8 +27,9 @@ class _ServerSettingsDialog extends StatefulWidget {
 }
 
 class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: AppConfig.apiBaseUrl);
+  late final TextEditingController _controller = TextEditingController(
+    text: AppConfig.apiBaseUrl,
+  );
   bool _testing = false;
   String? _status;
   bool _ok = false;
@@ -47,7 +48,7 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
       _testing = false;
       _ok = ok;
       _status = ok
-          ? 'Connected ✓  Backend reachable.'
+          ? 'Connected. Your wedding server is ready.'
           : 'Could not reach the server. Check the address, that the API is running, and that the phone is on the same network.';
     });
   }
@@ -75,75 +76,226 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Server settings'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Backend API address. On a real phone use your computer\'s LAN '
-              'IP (e.g. http://192.168.1.20:4000), not localhost.',
-              style: TextStyle(fontSize: 13),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _controller,
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              decoration: InputDecoration(
-                labelText: 'API base URL',
-                hintText: 'http://192.168.1.20:4000',
-                helperText: 'Default: ${AppConfig.defaultBaseUrl}',
-                helperMaxLines: 2,
-                prefixIcon: const Icon(Icons.dns_outlined),
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (_status != null)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: (_ok ? WeddingColors.green : WeddingColors.red).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: (_ok ? WeddingColors.green : WeddingColors.red).withValues(alpha: 0.4),
+  Widget build(BuildContext context) => Theme(
+    data: HomeTheme.themeData,
+    child: PopScope(
+      canPop: !_testing,
+      child: Dialog(
+        backgroundColor: HomeColors.surface2,
+        surfaceTintColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 12, 18),
+                  color: HomeColors.wine,
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .1),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Icon(
+                          Icons.wifi_rounded,
+                          color: HomeColors.roseSoft,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      const Expanded(
+                        child: Text(
+                          'STAY CONNECTED',
+                          style: TextStyle(
+                            color: HomeColors.roseSoft,
+                            fontSize: 10,
+                            letterSpacing: 1.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: _testing
+                            ? null
+                            : () => Navigator.pop(context),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _ok ? Icons.check_circle : Icons.error_outline,
-                      size: 18,
-                      color: _ok ? WeddingColors.green : WeddingColors.red,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(_status!, style: const TextStyle(fontSize: 12)),
-                    ),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const HomeHeading(
+                        'Connection ',
+                        accent: 'settings',
+                        size: 28,
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Connect to the server that keeps your wedding moments together.',
+                        style: HomeTheme.body,
+                      ),
+                      const SizedBox(height: 24),
+                      const Text(
+                        'Server address',
+                        style: TextStyle(
+                          color: HomeColors.ink,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _controller,
+                        enabled: !_testing,
+                        keyboardType: TextInputType.url,
+                        textInputAction: TextInputAction.done,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: HomeColors.ink,
+                        ),
+                        onChanged: (_) {
+                          if (_status != null) setState(() => _status = null);
+                        },
+                        decoration: const InputDecoration(
+                          hintText: 'https://your-server.com/api',
+                          prefixIcon: Icon(Icons.dns_outlined, size: 20),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 18,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: HomeColors.blush,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.info_outline_rounded,
+                              size: 18,
+                              color: HomeColors.rose,
+                            ),
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Use the address shared by your host. For a local server, keep your phone and computer on the same Wi-Fi.',
+                                style: HomeTheme.small,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_status != null) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: (_ok ? HomeColors.green : HomeColors.red)
+                                .withValues(alpha: .08),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: (_ok ? HomeColors.green : HomeColors.red)
+                                  .withValues(alpha: .25),
+                            ),
+                          ),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  _ok
+                                      ? Icons.check_circle_outline_rounded
+                                      : Icons.error_outline_rounded,
+                                  size: 18,
+                                  color: _ok
+                                      ? HomeColors.green
+                                      : HomeColors.red,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(_status!, style: HomeTheme.small),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      OutlinedButton.icon(
+                        onPressed: _testing ? null : _test,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(double.infinity, 50),
+                          side: const BorderSide(color: HomeColors.line),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        icon: _testing
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.network_check_rounded, size: 19),
+                        label: Text(
+                          _testing
+                              ? 'Checking connection...'
+                              : 'Test connection',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      FilledButton.icon(
+                        onPressed: _testing ? null : _save,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(double.infinity, 52),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        icon: const Icon(Icons.check_rounded, size: 19),
+                        label: const Text('Save connection'),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: _testing ? null : _reset,
+                        child: const Text('Restore default address'),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
-      actions: [
-        TextButton(onPressed: _testing ? null : _reset, child: const Text('Reset')),
-        TextButton(
-          onPressed: _testing ? null : _test,
-          child: _testing
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Test'),
-        ),
-        FilledButton(onPressed: _testing ? null : _save, child: const Text('Save')),
-      ],
-    );
-  }
+    ),
+  );
 }

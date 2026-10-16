@@ -31,7 +31,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
     _future = _load();
   }
 
-  Future<({List<WeddingEvent> events, List<GuestUpload> uploads})> _load() async {
+  Future<({List<WeddingEvent> events, List<GuestUpload> uploads})>
+  _load() async {
     final results = await Future.wait([
       ApiService.instance.fetchEvents(),
       ApiService.instance.fetchApprovedUploads(),
@@ -54,73 +55,90 @@ class _GalleryScreenState extends State<GalleryScreen> {
             children: [
               const OfflineBanner(),
               Expanded(
-                child: FutureBuilder<({List<WeddingEvent> events, List<GuestUpload> uploads})>(
-                  future: _future,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(
-                        child: CircularProgressIndicator(color: WeddingColors.rose),
-                      );
-                    }
-                    final events = snapshot.data?.events ?? const <WeddingEvent>[];
-                    final uploads = snapshot.data?.uploads ?? const <GuestUpload>[];
+                child:
+                    FutureBuilder<
+                      ({List<WeddingEvent> events, List<GuestUpload> uploads})
+                    >(
+                      future: _future,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Center(
+                            child: CircularProgressIndicator(
+                              color: WeddingColors.rose,
+                            ),
+                          );
+                        }
+                        final events =
+                            snapshot.data?.events ?? const <WeddingEvent>[];
+                        final uploads =
+                            snapshot.data?.uploads ?? const <GuestUpload>[];
 
-                    final counts = <String, int>{};
-                    for (final upload in uploads) {
-                      if (upload.eventId.isEmpty) continue;
-                      counts[upload.eventId] = (counts[upload.eventId] ?? 0) + 1;
-                    }
-                    final withPhotos = events
-                        .where((event) => (counts[event.id] ?? 0) > 0)
-                        .toList();
+                        final counts = <String, int>{};
+                        for (final upload in uploads) {
+                          if (upload.eventId.isEmpty) continue;
+                          counts[upload.eventId] =
+                              (counts[upload.eventId] ?? 0) + 1;
+                        }
+                        final withPhotos = events
+                            .where((event) => (counts[event.id] ?? 0) > 0)
+                            .toList();
 
-                    return ListView(
-                      padding: const EdgeInsets.only(bottom: 40),
-                      children: [
-                        _GalleryHero(
-                          events: withPhotos.length,
-                          memories: uploads.length,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(kGutter, 32, kGutter, 0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SectionHeading(
-                                eyebrow: 'Event galleries',
-                                title: 'Choose a moment to explore',
+                        return ListView(
+                          padding: const EdgeInsets.only(bottom: 40),
+                          children: [
+                            _GalleryHero(
+                              events: withPhotos.length,
+                              memories: uploads.length,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                kGutter,
+                                32,
+                                kGutter,
+                                0,
                               ),
-                              if (withPhotos.isEmpty)
-                                const Text(
-                                  'No event photos yet — check back after the '
-                                  'celebration.',
-                                  style: WeddingType.body,
-                                )
-                              else
-                                for (final event in withPhotos) ...[
-                                  _EventCard(
-                                    event: event,
-                                    count: counts[event.id] ?? 0,
-                                    cover: uploads.firstWhere(
-                                      (upload) => upload.eventId == event.id,
-                                      orElse: () => uploads.first,
-                                    ),
-                                    onTap: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => EventGalleryScreen(event: event),
-                                      ),
-                                    ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SectionHeading(
+                                    eyebrow: 'Event galleries',
+                                    title: 'Choose a moment to explore',
                                   ),
-                                  const SizedBox(height: 14),
+                                  if (withPhotos.isEmpty)
+                                    const Text(
+                                      'No event photos yet — check back after the '
+                                      'celebration.',
+                                      style: WeddingType.body,
+                                    )
+                                  else
+                                    for (final event in withPhotos) ...[
+                                      _EventCard(
+                                        event: event,
+                                        count: counts[event.id] ?? 0,
+                                        cover: uploads.firstWhere(
+                                          (upload) =>
+                                              upload.eventId == event.id,
+                                          orElse: () => uploads.first,
+                                        ),
+                                        onTap: () => Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) => EventGalleryScreen(
+                                              event: event,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 14),
+                                    ],
                                 ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
               ),
             ],
           ),
@@ -146,7 +164,7 @@ class _GalleryHero extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF1B1917), Color(0xFF3B4A40)],
+          colors: [WeddingColors.gallery, WeddingColors.roseDeep],
         ),
       ),
       child: Column(
@@ -180,7 +198,10 @@ class _GalleryHero extends StatelessWidget {
             children: [
               _Stat(value: events, label: events == 1 ? 'event' : 'events'),
               const SizedBox(width: 26),
-              _Stat(value: memories, label: memories == 1 ? 'memory' : 'memories'),
+              _Stat(
+                value: memories,
+                label: memories == 1 ? 'memory' : 'memories',
+              ),
             ],
           ),
         ],
@@ -242,6 +263,7 @@ class _EventCard extends StatelessWidget {
       child: Container(
         decoration: const BoxDecoration(
           color: WeddingColors.white,
+          borderRadius: BorderRadius.all(Radius.circular(22)),
           border: Border.fromBorderSide(BorderSide(color: WeddingColors.line)),
         ),
         clipBehavior: Clip.antiAlias,
@@ -259,7 +281,10 @@ class _EventCard extends StatelessWidget {
                     top: 12,
                     left: 12,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       color: WeddingColors.white,
                       child: Text(
                         cover.isVideo ? 'VIDEO COLLECTION' : 'PHOTO COLLECTION',
@@ -281,7 +306,10 @@ class _EventCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(event.title, style: WeddingType.cardTitle.copyWith(fontSize: 26)),
+                  Text(
+                    event.title,
+                    style: WeddingType.cardTitle.copyWith(fontSize: 26),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     '$count ${count == 1 ? 'memory' : 'memories'}'
@@ -309,8 +337,8 @@ class EventGalleryScreen extends StatefulWidget {
 }
 
 class _EventGalleryScreenState extends State<EventGalleryScreen> {
-  late final Future<List<GuestUpload>> _future =
-      ApiService.instance.fetchApprovedForEvent(widget.event.id);
+  late final Future<List<GuestUpload>> _future = ApiService.instance
+      .fetchApprovedForEvent(widget.event.id);
 
   @override
   Widget build(BuildContext context) {

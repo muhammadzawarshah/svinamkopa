@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'studio/swinamkopa_onboarding_screen.dart';
 
 import '../config/app_config.dart';
 import '../services/api_service.dart';
-import '../theme/wedding_theme.dart';
-import '../widgets/paper_background.dart';
+import '../widgets/studio/studio_home_widgets.dart';
+import '../widgets/wedding_access_widgets.dart';
 import '../widgets/server_settings_dialog.dart';
 import 'login_screen.dart';
 
@@ -29,10 +30,13 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
     if (_loading) return;
     final code = _codeController.text.trim();
     if (code.isEmpty) {
-      setState(() => _errorText = 'Enter the wedding code from your invitation.');
+      setState(
+        () => _errorText = 'Enter the wedding code from your invitation.',
+      );
       return;
     }
 
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _loading = true;
       _errorText = null;
@@ -67,6 +71,21 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
     );
   }
 
+  void _back() {
+    if (_loading) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const SwinamkopaOnboardingScreen(welcome: true),
+        ),
+      );
+    }
+  }
+
   @override
   void dispose() {
     _codeController.dispose();
@@ -74,107 +93,161 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return PaperBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: WeddingColors.paper,
-                    border: Border.all(color: WeddingColors.rose.withValues(alpha: 0.7)),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x575E3C37),
-                        blurRadius: 80,
-                        offset: Offset(0, 30),
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_loading && Navigator.canPop(context),
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && !_loading) _back();
+    },
+    child: WeddingAccessShell(
+      title: 'Which\n',
+      accent: 'wedding?',
+      description:
+          'Enter the wedding code on your invitation. We will take you to the right celebration.',
+      onBack: _back,
+      busy: _loading,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AccessFormCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: HomeColors.blush,
+                        borderRadius: BorderRadius.circular(13),
                       ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(34, 34, 34, 30),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Icon(
-                          Icons.card_giftcard,
-                          size: 42,
-                          color: WeddingColors.rose,
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          'Which wedding?',
-                          textAlign: TextAlign.center,
-                          style: WeddingType.sectionHeading.copyWith(fontSize: 40),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Enter the wedding code printed on your invitation. '
-                          'You only do this once on this phone.',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 18),
-                        TextField(
-                          controller: _codeController,
-                          textAlign: TextAlign.center,
-                          textCapitalization: TextCapitalization.none,
-                          autocorrect: false,
-                          style: const TextStyle(
-                            fontFamily: WeddingType.sans,
-                            fontSize: 18,
-                            letterSpacing: 2,
-                            fontWeight: FontWeight.w700,
-                            color: WeddingColors.ink,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'sara-bilal',
-                            errorText: _errorText,
-                            prefixIcon: const Icon(
-                              Icons.favorite_outline,
-                              color: WeddingColors.rose,
+                      child: const Icon(
+                        Icons.confirmation_number_outlined,
+                        color: HomeColors.rose,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Wedding code',
+                            style: TextStyle(
+                              fontFamily: 'DM Sans',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: HomeColors.ink,
                             ),
                           ),
-                          onSubmitted: (_) => _join(),
-                        ),
-                        const SizedBox(height: 18),
-                        ElevatedButton.icon(
-                          onPressed: _loading ? null : _join,
-                          icon: _loading
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: WeddingColors.white,
-                                  ),
-                                )
-                              : const Icon(Icons.arrow_forward, size: 20),
-                          label: Text(_loading ? 'Checking...' : 'Continue'),
-                        ),
-                        const SizedBox(height: 10),
-                        TextButton.icon(
-                          onPressed: _loading
-                              ? null
-                              : () => showServerSettingsDialog(context),
-                          icon: const Icon(Icons.dns_outlined, size: 18),
-                          label: const Text('Server settings'),
-                        ),
-                      ],
+                          SizedBox(height: 3),
+                          Text('From your invitation', style: HomeTheme.small),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ),
+                const SizedBox(height: 20),
+                TextField(
+                  key: const ValueKey('wedding-invitation-code'),
+                  controller: _codeController,
+                  enabled: !_loading,
+                  textCapitalization: TextCapitalization.none,
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.done,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  style: const TextStyle(
+                    fontFamily: 'DM Sans',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: HomeColors.ink,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'e.g. sara-bilal',
+                    hintStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: Color(0xFFA58B96),
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.tag_rounded,
+                      size: 20,
+                      color: HomeColors.rose,
+                    ),
+                    filled: true,
+                    fillColor: HomeColors.surface2,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 18,
+                    ),
+                    border: _border(HomeColors.line),
+                    enabledBorder: _border(
+                      _errorText != null ? HomeColors.rose : HomeColors.line,
+                    ),
+                    disabledBorder: _border(HomeColors.line),
+                    focusedBorder: _border(HomeColors.rose, width: 1.5),
+                  ),
+                  onChanged: (_) {
+                    if (_errorText != null) setState(() => _errorText = null);
+                  },
+                  onSubmitted: (_) => _join(),
+                ),
+                if (_errorText != null) AccessError(_errorText!),
+                const SizedBox(height: 20),
+                AccessButton(
+                  label: 'Find my wedding',
+                  busy: _loading,
+                  onPressed: _join,
+                ),
+              ],
             ),
           ),
-        ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: HomeColors.blush,
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.mail_outline_rounded,
+                    size: 18,
+                    color: HomeColors.rose,
+                  ),
+                ),
+                SizedBox(width: 11),
+                Expanded(
+                  child: Text(
+                    'Look for the code on your invitation, or ask your hosts to send it again.',
+                    style: HomeTheme.small,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextButton.icon(
+            onPressed: _loading
+                ? null
+                : () => showServerSettingsDialog(context),
+            icon: const Icon(Icons.tune_rounded, size: 15),
+            label: const Text('Connection settings'),
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
+
+  OutlineInputBorder _border(Color color, {double width = 1}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(13),
+        borderSide: BorderSide(color: color, width: width),
+      );
 }

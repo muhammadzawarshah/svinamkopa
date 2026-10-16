@@ -22,8 +22,8 @@ class ItineraryScreen extends StatefulWidget {
 }
 
 class _ItineraryScreenState extends State<ItineraryScreen> {
-  late final Future<List<WeddingEvent>> _eventsFuture =
-      ApiService.instance.fetchEvents();
+  late final Future<List<WeddingEvent>> _eventsFuture = ApiService.instance
+      .fetchEvents();
 
   /// A link rather than a calendar write: the app asks for no calendar
   /// permission, and the same URL works on every platform.
@@ -35,9 +35,9 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
       'location': event.venue,
     }).toString();
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Calendar link: $url')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Calendar link: $url')));
   }
 
   bool _isPlayable(String url) {
@@ -60,8 +60,9 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
       );
       return;
     }
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('Stream URL: $url')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Stream URL: $url')));
   }
 
   @override
@@ -81,20 +82,18 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(
-                        child: CircularProgressIndicator(color: WeddingColors.rose),
+                        child: CircularProgressIndicator(
+                          color: WeddingColors.rose,
+                        ),
                       );
                     }
                     final events = snapshot.data ?? const <WeddingEvent>[];
                     if (events.isEmpty) {
-                      return const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(kGutter),
-                          child: Text(
-                            'The hosts have not published the schedule yet.',
-                            textAlign: TextAlign.center,
-                            style: WeddingType.body,
-                          ),
-                        ),
+                      return const WeddingEmptyState(
+                        title: 'The day, beautifully planned',
+                        message:
+                            'The hosts have not published the schedule yet. Check back for every moment of the celebration.',
+                        icon: Icons.event_note_rounded,
                       );
                     }
                     return ListView(

@@ -40,13 +40,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          title: const Text('Admin Control Deck'),
+          title: const Text('Wedding dashboard'),
           bottom: TabBar(
             controller: _tabController,
             isScrollable: true,
-            indicatorColor: WeddingColors.rose,
-            labelColor: WeddingColors.rose,
-            unselectedLabelColor: WeddingColors.muted,
+            indicatorColor: WeddingColors.roseSoft,
+            labelColor: WeddingColors.roseSoft,
+            unselectedLabelColor: Colors.white70,
             tabs: const [
               Tab(icon: Icon(Icons.settings), text: 'Settings'),
               Tab(icon: Icon(Icons.event), text: 'Events'),
@@ -153,7 +153,9 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
     if (!mounted) return;
     setState(() {
       _saving = false;
-      _message = ok ? 'Wedding settings saved ✓' : 'Save failed. Server connection check karein.';
+      _message = ok
+          ? 'Wedding settings saved ✓'
+          : 'Save failed. Server connection check karein.';
     });
   }
 
@@ -184,7 +186,8 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
           children: [
             const SectionTitle(
               title: 'General Wedding Settings',
-              subtitle: 'Update couple names, dates, venue, stream links & audio song.',
+              subtitle:
+                  'Update couple names, dates, venue, stream links & audio song.',
             ),
             const SizedBox(height: 16),
 
@@ -209,7 +212,9 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
 
             TextField(
               controller: _dateController,
-              decoration: const InputDecoration(labelText: 'Wedding Date / Subtitle'),
+              decoration: const InputDecoration(
+                labelText: 'Wedding Date / Subtitle',
+              ),
             ),
             const SizedBox(height: 12),
 
@@ -227,12 +232,17 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
 
             const Divider(),
             const SizedBox(height: 8),
-            const Text('Live Broadcast & Media Settings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const Text(
+              'Live Broadcast & Media Settings',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
             const SizedBox(height: 12),
 
             SwitchListTile(
               title: const Text('Live Stream Active'),
-              subtitle: const Text('Toggles the red LIVE NOW banner for all app guests'),
+              subtitle: const Text(
+                'Toggles the red LIVE NOW banner for all app guests',
+              ),
               value: _liveIsActive,
               activeThumbColor: WeddingColors.red,
               onChanged: (val) => setState(() => _liveIsActive = val),
@@ -263,7 +273,9 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
 
             TextField(
               controller: _giftUrlController,
-              decoration: const InputDecoration(labelText: 'Gift Registry Link'),
+              decoration: const InputDecoration(
+                labelText: 'Gift Registry Link',
+              ),
             ),
             const SizedBox(height: 12),
 
@@ -276,7 +288,11 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
             ElevatedButton.icon(
               onPressed: _saving ? null : _saveSettings,
               icon: _saving
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Icon(Icons.save),
               label: Text(_saving ? 'Saving...' : 'Save Settings'),
             ),
@@ -287,7 +303,9 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
                 _message!,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: _message!.endsWith('✓') ? WeddingColors.green : WeddingColors.red,
+                  color: _message!.endsWith('✓')
+                      ? WeddingColors.green
+                      : WeddingColors.red,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -344,22 +362,49 @@ class _EventsManagerPanelState extends State<_EventsManagerPanel> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Title')),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(labelText: 'Title'),
+                ),
                 const SizedBox(height: 8),
-                TextField(controller: dateCtrl, decoration: const InputDecoration(labelText: 'Date (e.g. 17/07/2026)')),
+                TextField(
+                  controller: dateCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Date (e.g. 17/07/2026)',
+                  ),
+                ),
                 const SizedBox(height: 8),
-                TextField(controller: timeCtrl, decoration: const InputDecoration(labelText: 'Time (e.g. 18:00)')),
+                TextField(
+                  controller: timeCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Time (e.g. 18:00)',
+                  ),
+                ),
                 const SizedBox(height: 8),
-                TextField(controller: venueCtrl, decoration: const InputDecoration(labelText: 'Venue')),
+                TextField(
+                  controller: venueCtrl,
+                  decoration: const InputDecoration(labelText: 'Venue'),
+                ),
                 const SizedBox(height: 8),
-                TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Description')),
+                TextField(
+                  controller: descCtrl,
+                  decoration: const InputDecoration(labelText: 'Description'),
+                ),
                 const SizedBox(height: 8),
-                TextField(controller: streamCtrl, decoration: const InputDecoration(labelText: 'Stream URL (optional)')),
+                TextField(
+                  controller: streamCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Stream URL (optional)',
+                  ),
+                ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               onPressed: () async {
                 final dto = {
@@ -393,7 +438,14 @@ class _EventsManagerPanelState extends State<_EventsManagerPanel> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Wedding Events', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              const Text(
+                'Wedding Events',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               ElevatedButton.icon(
                 onPressed: () => _showEventDialog(),
                 icon: const Icon(Icons.add),
@@ -411,7 +463,11 @@ class _EventsManagerPanelState extends State<_EventsManagerPanel> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (events.isEmpty) {
-                return const SectionCard(child: Text('No events created yet. Tap "Add Event" to create one.'));
+                return const SectionCard(
+                  child: Text(
+                    'No events created yet. Tap "Add Event" to create one.',
+                  ),
+                );
               }
               return Column(
                 children: [
@@ -419,13 +475,21 @@ class _EventsManagerPanelState extends State<_EventsManagerPanel> {
                     SectionCard(
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: Text(ev.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text('${ev.date} at ${ev.time} • ${ev.venue}'),
+                        title: Text(
+                          ev.title,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(
+                          '${ev.date} at ${ev.time} • ${ev.venue}',
+                        ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.edit, color: WeddingColors.rose),
+                              icon: const Icon(
+                                Icons.edit,
+                                color: WeddingColors.rose,
+                              ),
                               onPressed: () => _showEventDialog(event: ev),
                             ),
                           ],
@@ -487,18 +551,37 @@ class _FamilyManagerPanelState extends State<_FamilyManagerPanel> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Name')),
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Name'),
+                ),
                 const SizedBox(height: 8),
-                TextField(controller: relationCtrl, decoration: const InputDecoration(labelText: 'Relation (e.g. Mother)')),
+                TextField(
+                  controller: relationCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Relation (e.g. Mother)',
+                  ),
+                ),
                 const SizedBox(height: 8),
-                TextField(controller: sideCtrl, decoration: const InputDecoration(labelText: 'Side (Bride Side / Groom Side)')),
+                TextField(
+                  controller: sideCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Side (Bride Side / Groom Side)',
+                  ),
+                ),
                 const SizedBox(height: 8),
-                TextField(controller: imageCtrl, decoration: const InputDecoration(labelText: 'Image URL')),
+                TextField(
+                  controller: imageCtrl,
+                  decoration: const InputDecoration(labelText: 'Image URL'),
+                ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               onPressed: () async {
                 if (nameCtrl.text.trim().isNotEmpty) {
@@ -529,7 +612,14 @@ class _FamilyManagerPanelState extends State<_FamilyManagerPanel> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Family Members', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              const Text(
+                'Family Members',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               ElevatedButton.icon(
                 onPressed: _showFamilyDialog,
                 icon: const Icon(Icons.add),
@@ -547,7 +637,11 @@ class _FamilyManagerPanelState extends State<_FamilyManagerPanel> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (family.isEmpty) {
-                return const SectionCard(child: Text('No family members listed. Tap "Add Member" to add one.'));
+                return const SectionCard(
+                  child: Text(
+                    'No family members listed. Tap "Add Member" to add one.',
+                  ),
+                );
               }
               return Column(
                 children: [
@@ -558,7 +652,10 @@ class _FamilyManagerPanelState extends State<_FamilyManagerPanel> {
                         leading: CircleAvatar(
                           child: Text(fm.name.isNotEmpty ? fm.name[0] : 'F'),
                         ),
-                        title: Text(fm.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        title: Text(
+                          fm.name,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                         subtitle: Text('${fm.relation} (${fm.side})'),
                       ),
                     ),
@@ -622,7 +719,8 @@ class _ModerationPanelState extends State<_ModerationPanel> {
         children: [
           const SectionTitle(
             title: 'Guest Media Moderation',
-            subtitle: 'Approve or reject guest photos/videos before they appear on the public feed.',
+            subtitle:
+                'Approve or reject guest photos/videos before they appear on the public feed.',
           ),
           const SizedBox(height: 12),
 
@@ -631,7 +729,9 @@ class _ModerationPanelState extends State<_ModerationPanel> {
             builder: (context, snapshot) {
               final uploads = snapshot.data ?? const <GuestUpload>[];
               if (uploads.isEmpty) {
-                return const SectionCard(child: Text('No guest uploads awaiting moderation.'));
+                return const SectionCard(
+                  child: Text('No guest uploads awaiting moderation.'),
+                );
               }
               return Column(
                 children: [
@@ -640,7 +740,13 @@ class _ModerationPanelState extends State<_ModerationPanel> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(u.caption, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                          Text(
+                            u.caption,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Text('Uploaded by ${u.guestName} (${u.type})'),
                           if (u.hasMedia) ...[
@@ -663,7 +769,14 @@ class _ModerationPanelState extends State<_ModerationPanel> {
                                 child: AspectRatio(
                                   aspectRatio: 1.6,
                                   child: u.isVideo
-                                      ? const ColoredBox(color: Colors.black54, child: Icon(Icons.play_circle_fill, color: Colors.white, size: 48))
+                                      ? const ColoredBox(
+                                          color: Colors.black54,
+                                          child: Icon(
+                                            Icons.play_circle_fill,
+                                            color: Colors.white,
+                                            size: 48,
+                                          ),
+                                        )
                                       : MediaImage(source: u.fileUrl!),
                                 ),
                               ),
@@ -675,14 +788,16 @@ class _ModerationPanelState extends State<_ModerationPanel> {
                               children: [
                                 Expanded(
                                   child: OutlinedButton(
-                                    onPressed: () => _moderate(u, UploadStatus.rejected),
+                                    onPressed: () =>
+                                        _moderate(u, UploadStatus.rejected),
                                     child: const Text('Reject'),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: ElevatedButton(
-                                    onPressed: () => _moderate(u, UploadStatus.approved),
+                                    onPressed: () =>
+                                        _moderate(u, UploadStatus.approved),
                                     child: const Text('Approve'),
                                   ),
                                 ),
@@ -748,17 +863,24 @@ class _AccessCodesPanelState extends State<_AccessCodesPanel> {
               TextField(
                 controller: codeCtrl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: '4-Digit Code (e.g. 5555)'),
+                decoration: const InputDecoration(
+                  labelText: '4-Digit Code (e.g. 5555)',
+                ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: labelCtrl,
-                decoration: const InputDecoration(labelText: 'Label / Note (e.g. Groom Family)'),
+                decoration: const InputDecoration(
+                  labelText: 'Label / Note (e.g. Groom Family)',
+                ),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               onPressed: () async {
                 if (codeCtrl.text.trim().isNotEmpty) {
@@ -788,7 +910,14 @@ class _AccessCodesPanelState extends State<_AccessCodesPanel> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Access Codes', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              const Text(
+                'Access Codes',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               ElevatedButton.icon(
                 onPressed: _showAddCodeDialog,
                 icon: const Icon(Icons.add),
@@ -806,18 +935,34 @@ class _AccessCodesPanelState extends State<_AccessCodesPanel> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (codes.isEmpty) {
-                return const SectionCard(child: Text('No custom access codes created yet. Default codes: Guest (1234), Organizer (9001).'));
+                return const SectionCard(
+                  child: Text(
+                    'No custom access codes created yet. Default codes: Guest (1234), Organizer (9001).',
+                  ),
+                );
               }
               return Column(
                 children: [
                   for (final item in codes) ...[
                     SectionCard(
                       child: ListTile(
-                        leading: const Icon(Icons.vpn_key, color: WeddingColors.rose),
-                        title: Text('Code: ${item.code}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                        leading: const Icon(
+                          Icons.vpn_key,
+                          color: WeddingColors.rose,
+                        ),
+                        title: Text(
+                          'Code: ${item.code}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                        ),
                         subtitle: Text('${item.label} (${item.role})'),
                         trailing: IconButton(
-                          icon: const Icon(Icons.delete, color: WeddingColors.red),
+                          icon: const Icon(
+                            Icons.delete,
+                            color: WeddingColors.red,
+                          ),
                           onPressed: () async {
                             await ApiService.instance.deleteAccessCode(item.id);
                             _reload();
@@ -866,7 +1011,11 @@ class _CarouselManagerPanelState extends State<_CarouselManagerPanel> {
   }
 
   Future<void> _addSlide() async {
-    final picked = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 1920, imageQuality: 85);
+    final picked = await _picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1920,
+      imageQuality: 85,
+    );
     if (picked == null) return;
 
     setState(() => _busy = true);
@@ -898,14 +1047,20 @@ class _CarouselManagerPanelState extends State<_CarouselManagerPanel> {
 
             TextField(
               controller: _captionController,
-              decoration: const InputDecoration(labelText: 'Caption (optional)'),
+              decoration: const InputDecoration(
+                labelText: 'Caption (optional)',
+              ),
             ),
             const SizedBox(height: 12),
 
             ElevatedButton.icon(
               onPressed: _busy ? null : _addSlide,
               icon: _busy
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Icon(Icons.add_photo_alternate),
               label: Text(_busy ? 'Uploading...' : 'Pick & Upload Image'),
             ),
@@ -924,13 +1079,24 @@ class _CarouselManagerPanelState extends State<_CarouselManagerPanel> {
                       ListTile(
                         leading: ClipRRect(
                           borderRadius: BorderRadius.circular(6),
-                          child: MediaImage(source: slide.imageUrl, width: 50, height: 40),
+                          child: MediaImage(
+                            source: slide.imageUrl,
+                            width: 50,
+                            height: 40,
+                          ),
                         ),
-                        title: Text(slide.caption.isEmpty ? 'Slide' : slide.caption),
+                        title: Text(
+                          slide.caption.isEmpty ? 'Slide' : slide.caption,
+                        ),
                         trailing: IconButton(
-                          icon: const Icon(Icons.delete, color: WeddingColors.red),
+                          icon: const Icon(
+                            Icons.delete,
+                            color: WeddingColors.red,
+                          ),
                           onPressed: () async {
-                            await ApiService.instance.deleteCarouselSlide(slide.id);
+                            await ApiService.instance.deleteCarouselSlide(
+                              slide.id,
+                            );
                             _reload();
                           },
                         ),

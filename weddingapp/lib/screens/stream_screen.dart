@@ -19,12 +19,15 @@ class StreamScreen extends StatefulWidget {
 }
 
 class _StreamScreenState extends State<StreamScreen> {
-  late final Future<WeddingOverview> _overview =
-      ApiService.instance.fetchOverview();
+  late final Future<WeddingOverview> _overview = ApiService.instance
+      .fetchOverview();
 
   bool _isPlayable(String url) {
     final u = url.toLowerCase();
-    return u.contains('.m3u8') || u.endsWith('.mp4') || u.endsWith('.mov') || u.endsWith('.webm');
+    return u.contains('.m3u8') ||
+        u.endsWith('.mp4') ||
+        u.endsWith('.mov') ||
+        u.endsWith('.webm');
   }
 
   @override
@@ -68,8 +71,11 @@ class _StreamScreenState extends State<StreamScreen> {
                 icon: Icons.live_tv,
               );
             }
-            return const SectionCard(
-              child: Text('The live stream will appear here once the couple sets it up.'),
+            return const WeddingEmptyState(
+              title: 'A front-row seat',
+              message:
+                  'The live stream will appear here once the couple sets it up. Join the celebration from wherever you are.',
+              icon: Icons.live_tv_rounded,
             );
           },
         ),
@@ -108,7 +114,10 @@ class _LivePlayerState extends State<_LivePlayer> {
         })
         .catchError((Object _) {
           if (!mounted) return;
-          setState(() => _error = 'Live stream load nahi ho saka. Thodi der baad try karein.');
+          setState(
+            () => _error =
+                'Live stream load nahi ho saka. Thodi der baad try karein.',
+          );
         });
   }
 
@@ -133,7 +142,10 @@ class _LivePlayerState extends State<_LivePlayer> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.red,
                   borderRadius: BorderRadius.circular(999),
@@ -143,24 +155,44 @@ class _LivePlayerState extends State<_LivePlayer> {
                   children: [
                     Icon(Icons.circle, size: 8, color: Colors.white),
                     SizedBox(width: 6),
-                    Text('LIVE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+                    Text(
+                      'LIVE',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ),
               ),
               const SizedBox(width: 12),
-              Expanded(child: Text(widget.title, style: Theme.of(context).textTheme.titleLarge)),
+              Expanded(
+                child: Text(
+                  widget.title,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 16),
           if (_error != null)
-            Padding(padding: const EdgeInsets.symmetric(vertical: 20), child: Text(_error!))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Text(_error!),
+            )
           else if (!_ready)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: CircularProgressIndicator()))
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: CircularProgressIndicator()),
+            )
           else
             GestureDetector(
               onTap: _toggle,
               child: AspectRatio(
-                aspectRatio: _controller.value.aspectRatio == 0 ? 16 / 9 : _controller.value.aspectRatio,
+                aspectRatio: _controller.value.aspectRatio == 0
+                    ? 16 / 9
+                    : _controller.value.aspectRatio,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
@@ -170,9 +202,16 @@ class _LivePlayerState extends State<_LivePlayer> {
                       builder: (context, value, _) {
                         if (value.isPlaying) return const SizedBox.shrink();
                         return Container(
-                          decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
+                          decoration: const BoxDecoration(
+                            color: Colors.black45,
+                            shape: BoxShape.circle,
+                          ),
                           padding: const EdgeInsets.all(12),
-                          child: const Icon(Icons.play_arrow, color: Colors.white, size: 48),
+                          child: const Icon(
+                            Icons.play_arrow,
+                            color: Colors.white,
+                            size: 48,
+                          ),
                         );
                       },
                     ),

@@ -27,7 +27,15 @@ class MediaViewerScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: title == null ? null : Text(title!),
+        surfaceTintColor: Colors.transparent,
+        title: title == null
+            ? null
+            : Text(
+                title!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white, fontSize: 16),
+              ),
       ),
       body: Center(
         child: isVideo
@@ -95,10 +103,7 @@ class _VideoViewState extends State<_VideoView> {
   @override
   Widget build(BuildContext context) {
     if (_error != null) {
-      return Text(
-        _error!,
-        style: const TextStyle(color: Colors.white70),
-      );
+      return Text(_error!, style: const TextStyle(color: Colors.white70));
     }
     if (!_ready) {
       return const CircularProgressIndicator(color: Colors.white);

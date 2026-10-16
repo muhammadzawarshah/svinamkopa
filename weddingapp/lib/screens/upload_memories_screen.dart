@@ -88,13 +88,15 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
     // Remember this upload on the device so the guest sees their own pending
     // memory in the wall until an admin approves it.
     if (uploadId != null) {
-      await MyUploads.add(MyUpload(
-        id: uploadId,
-        guestName: name,
-        caption: caption,
-        fileUrl: uploaded.url,
-        mediaType: _type,
-      ));
+      await MyUploads.add(
+        MyUpload(
+          id: uploadId,
+          guestName: name,
+          caption: caption,
+          fileUrl: uploaded.url,
+          mediaType: _type,
+        ),
+      );
     }
 
     // Local copy for offline admin viewing.
@@ -135,83 +137,91 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const WeddingPageIntro(
+              title: 'Every guest. Every angle.',
+              description:
+                  'Keep the candid smiles, the dancing and the little moments in one beautiful place.',
+              icon: Icons.add_photo_alternate_outlined,
+              eyebrow: 'SHARE THE LOVE',
+            ),
+            const SizedBox(height: 20),
             SectionCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-              // The website's own words for the same form, so a guest who
-              // read them on the site is not told the same thing twice in two
-              // different languages.
-              const SectionTitle(
-                title: 'Share your memories',
-                subtitle:
-                    'Choose your photos or videos. The couple review each one, '
-                    'and once approved it joins the gallery and the memories '
-                    'feed.',
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Your name'),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _type,
-                decoration: const InputDecoration(labelText: 'Memory type'),
-                items: const [
-                  DropdownMenuItem(value: 'Photo', child: Text('Photo')),
-                  DropdownMenuItem(value: 'Video', child: Text('Video')),
-                ],
-                onChanged: (value) => setState(() {
-                  _type = value ?? 'Photo';
-                  _picked = null; // reset selection when switching type
-                }),
-              ),
-              const SizedBox(height: 12),
-              _MediaPicker(
-                type: _type,
-                picked: _picked,
-                onPick: _pickMedia,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _captionController,
-                maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Caption'),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: _submitting ? null : _submit,
-                icon: _submitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.cloud_upload),
-                label: Text(
-                  _submitting ? 'Uploading...' : 'Submit for Approval',
-                ),
-              ),
-              if (_message != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  _message!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: _message!.startsWith('Memory submitted')
-                        ? WeddingColors.green
-                        : WeddingColors.red,
-                    fontWeight: FontWeight.w700,
+                  // The website's own words for the same form, so a guest who
+                  // read them on the site is not told the same thing twice in two
+                  // different languages.
+                  const SectionTitle(
+                    title: 'Share your memories',
+                    subtitle:
+                        'Choose your photos or videos. The couple review each one, '
+                        'and once approved it joins the gallery and the memories '
+                        'feed.',
                   ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        GuestMemoriesWall(refreshToken: _refresh),
-      ],
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _nameController,
+                    decoration: const InputDecoration(labelText: 'Your name'),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: _type,
+                    decoration: const InputDecoration(labelText: 'Memory type'),
+                    items: const [
+                      DropdownMenuItem(value: 'Photo', child: Text('Photo')),
+                      DropdownMenuItem(value: 'Video', child: Text('Video')),
+                    ],
+                    onChanged: (value) => setState(() {
+                      _type = value ?? 'Photo';
+                      _picked = null; // reset selection when switching type
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                  _MediaPicker(
+                    type: _type,
+                    picked: _picked,
+                    onPick: _pickMedia,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _captionController,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'Caption'),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    onPressed: _submitting ? null : _submit,
+                    icon: _submitting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.cloud_upload),
+                    label: Text(
+                      _submitting ? 'Uploading...' : 'Submit for Approval',
+                    ),
+                  ),
+                  if (_message != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _message!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: _message!.startsWith('Memory submitted')
+                            ? WeddingColors.green
+                            : WeddingColors.red,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            GuestMemoriesWall(refreshToken: _refresh),
+          ],
         ),
       ),
     );
@@ -234,26 +244,24 @@ class _MediaPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onPick,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: WeddingColors.paper.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: WeddingColors.ink.withValues(alpha: 0.18)),
+          border: Border.all(color: WeddingColors.line),
         ),
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(12),
               child: SizedBox(
                 width: 56,
                 height: 56,
                 child: picked == null
                     ? Icon(
-                        type == 'Video'
-                            ? Icons.video_call
-                            : Icons.add_a_photo,
+                        type == 'Video' ? Icons.video_call : Icons.add_a_photo,
                         color: WeddingColors.ink,
                       )
                     : (type == 'Video'

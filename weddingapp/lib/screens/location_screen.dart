@@ -20,8 +20,8 @@ class LocationScreen extends StatefulWidget {
 }
 
 class _LocationScreenState extends State<LocationScreen> {
-  late final Future<WeddingOverview> _overview =
-      ApiService.instance.fetchOverview();
+  late final Future<WeddingOverview> _overview = ApiService.instance
+      .fetchOverview();
 
   @override
   Widget build(BuildContext context) {
@@ -40,21 +40,19 @@ class _LocationScreenState extends State<LocationScreen> {
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(
-                        child: CircularProgressIndicator(color: WeddingColors.rose),
+                        child: CircularProgressIndicator(
+                          color: WeddingColors.rose,
+                        ),
                       );
                     }
                     final info = snapshot.data ?? WeddingOverview.fallback;
                     if (info.venueName.trim().isEmpty &&
                         info.venueAddress.trim().isEmpty) {
-                      return const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(kGutter),
-                          child: Text(
-                            'The hosts have not added the venue yet.',
-                            textAlign: TextAlign.center,
-                            style: WeddingType.body,
-                          ),
-                        ),
+                      return const WeddingEmptyState(
+                        title: 'A special destination',
+                        message:
+                            'The hosts have not added the venue yet. Come back for the address and directions.',
+                        icon: Icons.place_outlined,
                       );
                     }
                     return ListView(
@@ -85,8 +83,8 @@ class _LocationScreenState extends State<LocationScreen> {
 
   void _showLink(String url) {
     if (url.trim().isEmpty) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Open this link: $url')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Open this link: $url')));
   }
 }

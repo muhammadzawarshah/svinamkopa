@@ -63,9 +63,9 @@ class _MemoriesScreenState extends State<MemoriesScreen>
           bottom: TabBar(
             controller: _tabController,
             isScrollable: true,
-            indicatorColor: WeddingColors.rose,
-            labelColor: WeddingColors.rose,
-            unselectedLabelColor: FeedTokens.txt2,
+            indicatorColor: WeddingColors.roseSoft,
+            labelColor: WeddingColors.roseSoft,
+            unselectedLabelColor: Colors.white70,
             tabs: const [
               Tab(icon: Icon(Icons.dynamic_feed), text: 'Feed'),
               Tab(icon: Icon(Icons.video_library), text: 'Reels'),
@@ -85,14 +85,20 @@ class _MemoriesScreenState extends State<MemoriesScreen>
           backgroundColor: WeddingColors.rose,
           foregroundColor: WeddingColors.white,
           icon: const Icon(Icons.add_a_photo),
-          label: const Text('Add Memory', style: TextStyle(fontWeight: FontWeight.bold)),
+          label: const Text(
+            'Add Memory',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
         ),
         body: TabBarView(
           controller: _tabController,
           children: [
             const _FeedTab(),
             _ReelsTab(approvedFuture: _approvedFuture),
-            _ChaptersTab(galleryFuture: _galleryFuture, approvedFuture: _approvedFuture),
+            _ChaptersTab(
+              galleryFuture: _galleryFuture,
+              approvedFuture: _approvedFuture,
+            ),
             const _MyUploadsTab(),
           ],
         ),
@@ -176,7 +182,10 @@ class _FeedTabState extends State<_FeedTab> {
       ),
     );
 
-    final ok = await ApiService.instance.reactToPost(post.memories.first.id, emoji);
+    final ok = await ApiService.instance.reactToPost(
+      post.memories.first.id,
+      emoji,
+    );
     if (!ok && mounted) _replace(post);
   }
 
@@ -207,7 +216,9 @@ class _FeedTabState extends State<_FeedTab> {
     if (!mounted) return;
     if (comment == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Your comment could not be posted. Please try again.')),
+        const SnackBar(
+          content: Text('Your comment could not be posted. Please try again.'),
+        ),
       );
       return;
     }
@@ -254,7 +265,9 @@ class _FeedTabState extends State<_FeedTab> {
           if (_loading)
             const Padding(
               padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator(color: FeedTokens.accent)),
+              child: Center(
+                child: CircularProgressIndicator(color: FeedTokens.accent),
+              ),
             )
           else if (_failed)
             _FeedNotice(
@@ -273,7 +286,8 @@ class _FeedTabState extends State<_FeedTab> {
               FeedPostCard(
                 post: post,
                 onOpen: (index) {
-                  final memory = post.memories[index.clamp(0, post.memories.length - 1)];
+                  final memory =
+                      post.memories[index.clamp(0, post.memories.length - 1)];
                   Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -455,7 +469,9 @@ class _CommentSheetState extends State<_CommentSheet> {
                     filled: true,
                     fillColor: FeedTokens.hover,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(FeedTokens.radiusLarge),
+                      borderRadius: BorderRadius.circular(
+                        FeedTokens.radiusLarge,
+                      ),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -537,7 +553,11 @@ class _StoryCard extends StatelessWidget {
             MediaImage(source: story.fileUrl!, fit: BoxFit.cover),
             if (story.isVideo)
               const Center(
-                child: Icon(Icons.play_circle_fill, size: 34, color: FeedTokens.card),
+                child: Icon(
+                  Icons.play_circle_fill,
+                  size: 34,
+                  color: FeedTokens.card,
+                ),
               ),
             // `.story .rim`
             Positioned(
@@ -553,10 +573,9 @@ class _StoryCard extends StatelessWidget {
                 ),
                 child: Center(
                   child: Text(
-                    displayNameOrFallback(story.guestName)
-                        .trim()
-                        .substring(0, 1)
-                        .toUpperCase(),
+                    displayNameOrFallback(
+                      story.guestName,
+                    ).trim().substring(0, 1).toUpperCase(),
                     style: const TextStyle(
                       fontFamily: FeedTokens.body,
                       fontSize: 13,
@@ -626,7 +645,11 @@ class _AddStoryCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
-            Container(height: 145, width: double.infinity, color: FeedTokens.hover),
+            Container(
+              height: 145,
+              width: double.infinity,
+              color: FeedTokens.hover,
+            ),
             Expanded(
               child: Center(
                 child: Padding(
@@ -666,7 +689,9 @@ class _ReelsTab extends StatelessWidget {
       future: approvedFuture,
       builder: (context, snapshot) {
         final all = snapshot.data ?? const <GuestUpload>[];
-        final videos = all.where((item) => item.isVideo && item.hasMedia).toList();
+        final videos = all
+            .where((item) => item.isVideo && item.hasMedia)
+            .toList();
 
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -679,7 +704,11 @@ class _ReelsTab extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.video_library, size: 64, color: WeddingColors.rose),
+                  const Icon(
+                    Icons.video_library,
+                    size: 64,
+                    color: WeddingColors.rose,
+                  ),
                   const SizedBox(height: 16),
                   const Text(
                     'No Wedding Video Reels Yet',
@@ -737,13 +766,14 @@ class _ReelPlayerCardState extends State<_ReelPlayerCard> {
   void initState() {
     super.initState();
     if (widget.upload.hasMedia) {
-      _controller = VideoPlayerController.networkUrl(Uri.parse(widget.upload.fileUrl!))
-        ..initialize().then((_) {
-          if (!mounted) return;
-          setState(() => _initialized = true);
-          _controller?.setLooping(true);
-          _controller?.play();
-        });
+      _controller =
+          VideoPlayerController.networkUrl(Uri.parse(widget.upload.fileUrl!))
+            ..initialize().then((_) {
+              if (!mounted) return;
+              setState(() => _initialized = true);
+              _controller?.setLooping(true);
+              _controller?.play();
+            });
     }
   }
 
@@ -763,13 +793,17 @@ class _ReelPlayerCardState extends State<_ReelPlayerCard> {
           GestureDetector(
             onTap: () {
               setState(() {
-                _controller!.value.isPlaying ? _controller!.pause() : _controller!.play();
+                _controller!.value.isPlaying
+                    ? _controller!.pause()
+                    : _controller!.play();
               });
             },
             child: VideoPlayer(_controller!),
           )
         else
-          const Center(child: CircularProgressIndicator(color: WeddingColors.rose)),
+          const Center(
+            child: CircularProgressIndicator(color: WeddingColors.rose),
+          ),
 
         // Bottom Details Gradient
         Positioned(
@@ -794,12 +828,20 @@ class _ReelPlayerCardState extends State<_ReelPlayerCard> {
                     const CircleAvatar(
                       radius: 16,
                       backgroundColor: WeddingColors.rose,
-                      child: Icon(Icons.person, size: 18, color: WeddingColors.ink),
+                      child: Icon(
+                        Icons.person,
+                        size: 18,
+                        color: WeddingColors.ink,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Text(
                       widget.upload.guestName,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
                     ),
                   ],
                 ),
@@ -820,10 +862,17 @@ class _ReelPlayerCardState extends State<_ReelPlayerCard> {
           child: Column(
             children: [
               IconButton(
-                icon: Icon(_liked ? Icons.favorite : Icons.favorite_border, color: _liked ? Colors.red : Colors.white, size: 32),
+                icon: Icon(
+                  _liked ? Icons.favorite : Icons.favorite_border,
+                  color: _liked ? Colors.red : Colors.white,
+                  size: 32,
+                ),
                 onPressed: () => setState(() => _liked = !_liked),
               ),
-              const Text('Like', style: TextStyle(color: Colors.white, fontSize: 12)),
+              const Text(
+                'Like',
+                style: TextStyle(color: Colors.white, fontSize: 12),
+              ),
               const SizedBox(height: 16),
               IconButton(
                 icon: const Icon(Icons.share, color: Colors.white, size: 30),
@@ -833,7 +882,10 @@ class _ReelPlayerCardState extends State<_ReelPlayerCard> {
                   );
                 },
               ),
-              const Text('Share', style: TextStyle(color: Colors.white, fontSize: 12)),
+              const Text(
+                'Share',
+                style: TextStyle(color: Colors.white, fontSize: 12),
+              ),
             ],
           ),
         ),
@@ -847,7 +899,10 @@ class _ReelPlayerCardState extends State<_ReelPlayerCard> {
 // -----------------------------------------------------------------------------
 
 class _ChaptersTab extends StatefulWidget {
-  const _ChaptersTab({required this.galleryFuture, required this.approvedFuture});
+  const _ChaptersTab({
+    required this.galleryFuture,
+    required this.approvedFuture,
+  });
 
   final Future<List<GalleryItem>> galleryFuture;
   final Future<List<GuestUpload>> approvedFuture;
@@ -858,7 +913,13 @@ class _ChaptersTab extends StatefulWidget {
 
 class _ChaptersTabState extends State<_ChaptersTab> {
   String _selectedCategory = 'All';
-  final List<String> _categories = const ['All', 'Haldi', 'Sangeet', 'Wedding', 'Reception'];
+  final List<String> _categories = const [
+    'All',
+    'Haldi',
+    'Sangeet',
+    'Wedding',
+    'Reception',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -878,7 +939,9 @@ class _ChaptersTabState extends State<_ChaptersTab> {
                     selected: _selectedCategory == cat,
                     selectedColor: WeddingColors.rose,
                     labelStyle: TextStyle(
-                      color: _selectedCategory == cat ? WeddingColors.ink : Colors.white,
+                      color: _selectedCategory == cat
+                          ? WeddingColors.ink
+                          : Colors.white,
                       fontWeight: FontWeight.bold,
                     ),
                     onSelected: (val) {
@@ -898,7 +961,17 @@ class _ChaptersTabState extends State<_ChaptersTab> {
               final items = snapshot.data ?? const <GalleryItem>[];
               final filtered = _selectedCategory == 'All'
                   ? items
-                  : items.where((i) => i.title.toLowerCase().contains(_selectedCategory.toLowerCase()) || i.caption.toLowerCase().contains(_selectedCategory.toLowerCase())).toList();
+                  : items
+                        .where(
+                          (i) =>
+                              i.title.toLowerCase().contains(
+                                _selectedCategory.toLowerCase(),
+                              ) ||
+                              i.caption.toLowerCase().contains(
+                                _selectedCategory.toLowerCase(),
+                              ),
+                        )
+                        .toList();
 
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
@@ -980,7 +1053,11 @@ class _MyUploadsTab extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.cloud_upload_outlined, size: 56, color: WeddingColors.rose),
+                  const Icon(
+                    Icons.cloud_upload_outlined,
+                    size: 56,
+                    color: WeddingColors.rose,
+                  ),
                   const SizedBox(height: 16),
                   const Text(
                     'No Uploads Tracked',
@@ -1019,17 +1096,28 @@ class _MyUploadsTab extends StatelessWidget {
                 child: ListTile(
                   leading: CircleAvatar(
                     backgroundColor: WeddingColors.rose.withValues(alpha: 0.2),
-                    child: Icon(item.mediaType == 'Video' ? Icons.videocam : Icons.photo),
+                    child: Icon(
+                      item.mediaType == 'Video' ? Icons.videocam : Icons.photo,
+                    ),
                   ),
                   title: Text(item.caption),
                   subtitle: Text('By ${item.guestName} • ${item.mediaType}'),
                   trailing: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: WeddingColors.rose.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Text('Pending Approval', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    child: const Text(
+                      'Pending Approval',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ),
               ),
