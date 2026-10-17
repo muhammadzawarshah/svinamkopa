@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/platform_api.dart';
+import '../animated_emoji.dart';
 
 /// The account home uses the same visual language as onboarding and auth.
 class HomeColors {
@@ -88,7 +89,7 @@ class HomeHeading extends StatelessWidget {
   Widget build(BuildContext context) => Text.rich(
     TextSpan(
       children: [
-        TextSpan(text: lead),
+        ...EmojiText.spans(lead, size),
         if (accent != null)
           TextSpan(
             text: accent,

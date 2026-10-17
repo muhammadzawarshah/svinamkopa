@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUp, CalendarDays, FileText, HeartHandshake } from 'luci
 import { SiteHomeLink } from '@/components/SiteHomeLink';
 import { PolicyContents } from './PolicyContents';
 import '@/styles/policy.css';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 const display = Italiana({ subsets: ['latin'], weight: '400', variable: '--font-policy-display', display: 'swap' });
 const body = DM_Sans({ subsets: ['latin'], variable: '--font-policy-body', display: 'swap' });
@@ -39,7 +40,7 @@ export function LegalDocument({
       <a className="policy-skip" href="#policy-document">Skip to document</a>
       <header className="policy-header">
         <div className="policy-wrap policy-header-inner">
-          <SiteHomeLink className="policy-brand"><span aria-hidden="true">W</span><span>Wedding Studio<small>Your moments. Forever.</small></span></SiteHomeLink>
+          <SiteHomeLink className="policy-brand"><span aria-hidden="true"><BrandLogo /></span><span>Wedding Studio<small>Your moments. Forever.</small></span></SiteHomeLink>
           <nav aria-label="Policies" className="policy-tabs">
             <Link href="/terms-and-conditions" aria-current={!community ? 'page' : undefined}>Terms &amp; Conditions</Link>
             <Link href="/community-guidelines" aria-current={community ? 'page' : undefined}>Community Guidelines</Link>

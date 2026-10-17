@@ -5,6 +5,7 @@ import '../widgets/wedding_access_widgets.dart';
 import '../widgets/server_settings_dialog.dart';
 import 'home_screen.dart';
 import 'studio/swinamkopa_onboarding_screen.dart';
+import '../widgets/animated_emoji.dart';
 
 class GuestEntryScreen extends StatefulWidget {
   const GuestEntryScreen({super.key});
@@ -95,7 +96,7 @@ class _GuestEntryScreenState extends State<GuestEntryScreen> {
       title: 'Be part of\n',
       accent: 'their day.',
       description:
-          'Enter the wedding name and your guest code to join the celebration.',
+          'Enter the wedding name and your guest code to join the celebration. 🎉',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -156,8 +157,8 @@ class _GuestEntryScreenState extends State<GuestEntryScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          const Text(
-            'Your invitation is all you need. No account required.',
+          const EmojiText(
+            'Your invitation is all you need. No account required. 💌',
             textAlign: TextAlign.center,
             style: HomeTheme.small,
           ),

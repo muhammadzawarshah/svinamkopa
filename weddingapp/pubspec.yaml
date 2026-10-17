@@ -81,6 +81,8 @@ flutter:
   assets:
     - assets/swinamkopa/
     - assets/images/
+    # Noto Animated Emoji (Google, CC BY 4.0), small looping WebP.
+    - assets/emoji/
     # The Wedding Studio storefront's photographs, the same files the website
     # serves from `web/public/marketing`. Bundled rather than fetched so a
     # fresh install has a complete shop window before it has spoken to the

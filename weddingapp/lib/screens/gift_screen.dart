@@ -62,7 +62,7 @@ class _GiftScreenState extends State<GiftScreen> {
                   children: [
                     const WeddingPageIntro(
                       eyebrow: 'WITH OUR THANKS',
-                      title: 'A little love, a lasting wish.',
+                      title: 'A little love, a lasting wish. 🎁',
                       description:
                           'Your presence means the most. If you would like to send a gift, explore the options chosen by your hosts below.',
                       icon: Icons.card_giftcard_rounded,
@@ -111,6 +111,7 @@ class _GiftScreenState extends State<GiftScreen> {
                         if (active.isEmpty) {
                           return const WeddingEmptyState(
                             title: 'Your presence is a gift',
+                            emoji: '💝',
                             message:
                                 'The hosts have not added any gift options yet.',
                             icon: Icons.card_giftcard_outlined,

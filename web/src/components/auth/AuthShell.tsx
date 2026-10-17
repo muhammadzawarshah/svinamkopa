@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, LockKeyhole } from 'lucide-react';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 const PRODUCT_NAME = 'Wedding Studio';
 
@@ -22,7 +23,7 @@ export function AuthShell({
         <Image src={photo} alt="" fill priority sizes="(max-width: 900px) 1px, 48vw" />
         <div className="au-panel-inner">
           <span className="au-brand">
-            <span className="au-seal">W</span>
+            <span className="au-seal"><BrandLogo priority /></span>
             <span>{PRODUCT_NAME}<small>Your moments. Forever.</small></span>
           </span>
           <div className="au-panel-foot">
@@ -36,7 +37,7 @@ export function AuthShell({
       <main className="au-side">
         <div className="au-topbar">
           <Link href="/pricing" className="au-mobile-brand">
-            <span className="au-seal" aria-hidden="true">W</span><span>{PRODUCT_NAME}</span>
+            <span className="au-seal" aria-hidden="true"><BrandLogo /></span><span>{PRODUCT_NAME}</span>
           </Link>
           <Link href="/pricing" className="au-back"><ArrowLeft aria-hidden="true" />Back to website</Link>
           <span className="au-safe"><LockKeyhole aria-hidden="true" />Your own private space</span>

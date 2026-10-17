@@ -91,6 +91,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                     if (events.isEmpty) {
                       return const WeddingEmptyState(
                         title: 'The day, beautifully planned',
+                        emoji: '⏰',
                         message:
                             'The hosts have not published the schedule yet. Check back for every moment of the celebration.',
                         icon: Icons.event_note_rounded,

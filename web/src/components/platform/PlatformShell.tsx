@@ -11,6 +11,7 @@ import {
   type PlatformUser,
 } from '@/lib/platform-session';
 import '@/styles/platform.css';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 /** Product name — one place, so renaming the business is a one-line change. */
 export const PRODUCT_NAME = 'Wedding Studio';
@@ -63,7 +64,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
       <div className="pf-shell">
         <nav className="pf-nav">
           <Link href="/pricing" className="pf-brand">
-            <span className="pf-brand-mark">W</span>
+            <span className="pf-brand-mark"><BrandLogo /></span>
             {PRODUCT_NAME}
           </Link>
 

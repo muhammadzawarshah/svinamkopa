@@ -1,0 +1,5 @@
+Animated emoji in this folder are from Google's Noto Animated Emoji
+(https://googlefonts.github.io/noto-emoji-animation/), licensed under
+Creative Commons Attribution 4.0 International (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+They were resized to 112x112 for the app; no other changes were made.

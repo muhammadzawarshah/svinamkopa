@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'screens/studio/swinamkopa_onboarding_screen.dart';
+import 'screens/splash_screen.dart';
 import 'screens/studio/studio_auth_screen.dart';
 import 'theme/wedding_theme.dart';
 
@@ -13,7 +13,8 @@ class WeddingApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Swinamkopa',
       theme: WeddingTheme.light,
-      home: const SwinamkopaOnboardingScreen(),
+      // The branded splash, which then opens the welcome screen.
+      home: const SplashScreen(),
       onGenerateRoute: (settings) {
         final uri = Uri.tryParse(settings.name ?? '');
         if (uri != null &&

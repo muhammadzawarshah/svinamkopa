@@ -50,6 +50,7 @@ class _LocationScreenState extends State<LocationScreen> {
                         info.venueAddress.trim().isEmpty) {
                       return const WeddingEmptyState(
                         title: 'A special destination',
+                        emoji: '🌍',
                         message:
                             'The hosts have not added the venue yet. Come back for the address and directions.',
                         icon: Icons.place_outlined,

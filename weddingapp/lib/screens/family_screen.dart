@@ -52,6 +52,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
                     if (members.isEmpty) {
                       return const WeddingEmptyState(
                         title: 'The people we love',
+                        emoji: '💞',
                         message:
                             'The hosts have not added their family yet. Their introductions will appear here.',
                         icon: Icons.favorite_border_rounded,

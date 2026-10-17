@@ -6,6 +6,7 @@ import '../services/api_service.dart';
 import '../theme/wedding_theme.dart';
 import '../widgets/paper_background.dart';
 import '../widgets/app_components.dart';
+import '../widgets/animated_emoji.dart';
 
 class ChatbotScreen extends StatefulWidget {
   const ChatbotScreen({super.key});
@@ -19,7 +20,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   final List<ChatMessage> _messages = const [
     ChatMessage(
       text:
-          'Hi! I am the wedding assistant. Ask me anything about the wedding — venue, timings, events, family, gifts, live stream and more. If I am unsure, I will forward your question to the admin.',
+          'Hi! 👋 I am the wedding assistant. Ask me anything about the wedding — venue, timings, events, family, gifts, live stream and more. If I am unsure, I will forward your question to the admin.',
       isGuest: false,
     ),
   ].toList();
@@ -84,7 +85,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                       return const Padding(
                         padding: EdgeInsets.only(bottom: 24),
                         child: WeddingPageIntro(
-                          title: 'A little help, always.',
+                          title: 'A little help, always. 💬',
                           description:
                               'From ceremony times to finding the venue, ask your wedding assistant.',
                           icon: Icons.auto_awesome_rounded,
@@ -115,7 +116,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                                 : WeddingColors.line,
                           ),
                         ),
-                        child: Text(
+                        child: EmojiText(
                           message.text,
                           style: TextStyle(
                             fontFamily: WeddingType.sans,

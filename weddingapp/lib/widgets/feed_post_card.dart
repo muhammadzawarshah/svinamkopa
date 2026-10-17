@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/feed_models.dart';
 import '../theme/wedding_theme.dart';
 import 'media_image.dart';
+import 'animated_emoji.dart';
 
 /// One post in the memories feed — the website's `.card`.
 ///
@@ -75,8 +76,13 @@ class FeedPostCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 5),
-                          const Icon(Icons.public, size: 12, color: FeedTokens.txt2),
-                          if (eventTitle != null && eventTitle!.trim().isNotEmpty) ...[
+                          const Icon(
+                            Icons.public,
+                            size: 12,
+                            color: FeedTokens.txt2,
+                          ),
+                          if (eventTitle != null &&
+                              eventTitle!.trim().isNotEmpty) ...[
                             const SizedBox(width: 5),
                             Flexible(
                               child: Text(
@@ -229,7 +235,9 @@ class FeedPostCard extends StatelessWidget {
       context: context,
       backgroundColor: FeedTokens.card,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(FeedTokens.radiusLarge)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(FeedTokens.radiusLarge),
+        ),
       ),
       builder: (sheetContext) => SafeArea(
         child: Padding(
@@ -256,7 +264,7 @@ class FeedPostCard extends StatelessWidget {
                           ? FeedTokens.line
                           : Colors.transparent,
                     ),
-                    child: Text(emoji, style: const TextStyle(fontSize: 24)),
+                    child: AnimatedEmoji(emoji, size: 30),
                   ),
                 ),
             ],
@@ -296,7 +304,10 @@ class FeedAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final initials = name.trim().isEmpty
         ? 'A'
-        : name.trim().substring(0, name.trim().length >= 2 ? 2 : 1).toUpperCase();
+        : name
+              .trim()
+              .substring(0, name.trim().length >= 2 ? 2 : 1)
+              .toUpperCase();
     return Container(
       width: size,
       height: size,
@@ -353,7 +364,10 @@ class _ReactionBubbles extends StatelessWidget {
                   color: FeedTokens.card,
                   border: Border.all(color: FeedTokens.line),
                 ),
-                child: Text(shown[index].key, style: const TextStyle(fontSize: 12)),
+                child: Text(
+                  shown[index].key,
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
             ),
         ],
@@ -392,7 +406,7 @@ class _Action extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (emoji != null)
-              Text(emoji!, style: const TextStyle(fontSize: 19))
+              AnimatedEmoji(emoji!, size: 22)
             else
               Icon(
                 icon,
@@ -549,11 +563,7 @@ class PhotoCollage extends StatelessWidget {
   Widget _square(FeedMemory memory, int index, {int extra = 0}) {
     return AspectRatio(
       aspectRatio: 1,
-      child: _Tile(
-        memory: memory,
-        extra: extra,
-        onTap: () => onOpen(index),
-      ),
+      child: _Tile(memory: memory, extra: extra, onTap: () => onOpen(index)),
     );
   }
 }
@@ -588,7 +598,11 @@ class _Tile extends StatelessWidget {
                     width: 2,
                   ),
                 ),
-                child: const Icon(Icons.play_arrow, size: 21, color: FeedTokens.card),
+                child: const Icon(
+                  Icons.play_arrow,
+                  size: 21,
+                  color: FeedTokens.card,
+                ),
               ),
             ),
           // `.plus`

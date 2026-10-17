@@ -12,6 +12,7 @@ import '../widgets/media_image.dart';
 import '../widgets/paper_background.dart';
 import 'media_viewer_screen.dart';
 import 'upload_memories_screen.dart';
+import '../widgets/animated_emoji.dart';
 
 class MemoriesScreen extends StatefulWidget {
   const MemoriesScreen({this.initialTab = 0, super.key});
@@ -279,7 +280,7 @@ class _FeedTabState extends State<_FeedTab> {
             _FeedNotice(
               icon: Icons.photo_library_outlined,
               title: 'No guest memories yet',
-              body: 'Be the first to share a moment from the wedding.',
+              body: 'Be the first to share a moment from the wedding. 📸',
             )
           else
             for (final post in _posts)
@@ -345,7 +346,7 @@ class _FeedNotice extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          EmojiText(
             body,
             textAlign: TextAlign.center,
             style: const TextStyle(
@@ -710,8 +711,8 @@ class _ReelsTab extends StatelessWidget {
                     color: WeddingColors.rose,
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'No Wedding Video Reels Yet',
+                  const EmojiText(
+                    'No Wedding Video Reels Yet 🎬',
                     style: TextStyle(
                       fontFamily: FeedTokens.display,
                       fontSize: 22,
@@ -878,7 +879,7 @@ class _ReelPlayerCardState extends State<_ReelPlayerCard> {
                 icon: const Icon(Icons.share, color: Colors.white, size: 30),
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Reel link copied!')),
+                    const SnackBar(content: EmojiText('Reel link copied! ✅')),
                   );
                 },
               ),

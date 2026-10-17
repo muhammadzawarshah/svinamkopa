@@ -1,12 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../config/app_config.dart';
 import '../services/api_service.dart';
 import '../theme/wedding_theme.dart';
-import '../widgets/paper_background.dart';
-import 'studio/studio_landing_screen.dart';
+import '../widgets/studio/studio_widgets.dart';
+import 'studio/swinamkopa_onboarding_screen.dart';
+import '../widgets/animated_emoji.dart';
+
+/// The landing page's wine and blush — the same ground the native launch
+/// screen paints, so the hand-over from it is seamless.
+const _wine = Color(0xFF440E26);
+const _wineDeep = Color(0xFF2D0A19);
+const _blush = Color(0xFFFFB8CE);
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -29,37 +37,26 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 1100),
     );
     _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _scale = Tween<double>(begin: 0.85, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
-    );
+    _scale = Tween<double>(
+      begin: 0.85,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
     _controller.forward();
 
-    Timer(const Duration(milliseconds: 2400), _openNextScreen);
+    Timer(const Duration(milliseconds: 2000), _openNextScreen);
   }
 
-  /// Where a launch lands.
+  /// Where a launch lands: the welcome screen, as it always has.
   ///
-  /// The same place every launch of the website lands: the Wedding Studio home
-  /// page. On the web `/` shows it to everyone — a couple who has never heard
-  /// of this, an owner between visits to their dashboard, a guest who has
-  /// already been to a wedding — and the wedding itself lives at its own
-  /// address, reached from an invitation. The app used to do the opposite:
-  /// once a phone had joined a wedding the home page was gone for good, and
-  /// with it any way to read what this product is or buy it.
-  ///
-  /// A guest is not made to hunt for their wedding because of that. The
-  /// storefront's band under the hero names the wedding this phone has joined
-  /// and opens it in one tap, which is the invitation link's job on the web.
-  ///
-  /// The package is still refreshed first, so the band knows whether the
-  /// wedding is live, and a wedding that has been archived or deleted is
-  /// forgotten rather than offered.
+  /// The splash only adds the brand moment in front of it. While it shows, the
+  /// joined wedding's package is refreshed, and a wedding that has been
+  /// archived or deleted is forgotten. Offline, the cached wedding is kept.
   Future<void> _openNextScreen() async {
     if (AppConfig.hasTenant) {
       final stillLive = await ApiService.instance.refreshEntitlement();
       if (!stillLive) await AppConfig.clearTenant();
     }
-    _go(const StudioLandingScreen());
+    _go(const SwinamkopaOnboardingScreen());
   }
 
   void _go(Widget screen) {
@@ -78,96 +75,101 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    return PaperBackground(
+    final name = AppConfig.tenantName.isNotEmpty
+        ? AppConfig.tenantName
+        : 'Wedding Studio';
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
       child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: FadeTransition(
-                opacity: _fade,
-                child: ScaleTransition(
-                  scale: _scale,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 160,
-                        height: 160,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: WeddingColors.white.withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(34),
-                          border: Border.all(
-                            color: WeddingColors.rose,
-                            width: 2,
+        backgroundColor: _wineDeep,
+        body: DecoratedBox(
+          // The launch screen's wine, warming toward the logo.
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, -0.18),
+              radius: 1.05,
+              colors: [Color(0xFF5A1630), _wine, _wineDeep],
+              stops: [0, 0.45, 1],
+            ),
+          ),
+          child: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: FadeTransition(
+                  opacity: _fade,
+                  child: ScaleTransition(
+                    scale: _scale,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // The platform logo on its own, no ring or tile.
+                        Image.asset(
+                          StudioSeal.asset,
+                          width: 230,
+                          height: 230 / StudioSeal.aspect,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
+                        ),
+                        const SizedBox(height: 36),
+                        Text(
+                          // One app serves every wedding. Before a code has
+                          // been entered there is no couple to name, so the
+                          // product is what a fresh install is greeted by.
+                          name,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontFamily: WeddingType.serif,
+                            fontSize: 38,
+                            fontWeight: FontWeight.w500,
+                            height: 1.1,
+                            letterSpacing: -0.5,
+                            color: Colors.white,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.35),
-                              blurRadius: 30,
-                              offset: const Offset(0, 14),
-                            ),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(width: 34, height: 1, color: _blush),
+                            const SizedBox(width: 10),
+                            const Icon(Icons.favorite, size: 12, color: _blush),
+                            const SizedBox(width: 10),
+                            Container(width: 34, height: 1, color: _blush),
                           ],
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(26),
-                          child: Image.asset(
-                            'assets/images/app_logo.png',
-                            fit: BoxFit.cover,
+                        const SizedBox(height: 16),
+                        EmojiText(
+                          AppConfig.hasTenant
+                              ? 'WEDDING PASSPORT ✈️'
+                              : 'YOUR MOMENTS, FOREVER 💕',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontFamily: WeddingType.sans,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 4.2,
+                            color: _blush,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 30),
-                      Text(
-                        // One app serves every wedding. Before a code has been
-                        // entered there is no couple to name, so the product
-                        // is what a fresh install is greeted by.
-                        AppConfig.tenantName.isNotEmpty
-                            ? AppConfig.tenantName
-                            : 'Wedding Studio',
-                        textAlign: TextAlign.center,
-                        // The site sets its display type in Cormorant on
-                        // paper: no italic, and no drop shadow — both were
-                        // there to lift white lettering off a photograph.
-                        style: Theme.of(context).textTheme.displayLarge
-                            ?.copyWith(fontSize: 44),
-                      ),
-                      const SizedBox(height: 14),
-                      // The accent rule under the name.
-                      Container(
-                        width: 60,
-                        height: 2,
-                        decoration: BoxDecoration(
-                          color: WeddingColors.rose,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        AppConfig.hasTenant
-                            ? 'WEDDING PASSPORT'
-                            : 'YOUR MOMENTS, FOREVER',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: WeddingColors.rose,
-                          letterSpacing: 8,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 40),
-                      const SizedBox(
-                        width: 26,
-                        height: 26,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            WeddingColors.rose,
+                        const SizedBox(height: 48),
+                        SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              _blush,
+                            ),
+                            backgroundColor: Colors.white.withValues(
+                              alpha: 0.12,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

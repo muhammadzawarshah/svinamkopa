@@ -5,9 +5,11 @@ import '../../config/app_config.dart';
 import '../../config/studio_session.dart';
 import '../../services/platform_api.dart';
 import '../../widgets/studio/studio_home_widgets.dart';
+import '../../widgets/studio/studio_widgets.dart';
 import '../login_screen.dart';
 import 'studio_checkout_screen.dart';
 import 'studio_landing_screen.dart';
+import '../../widgets/animated_emoji.dart';
 
 /// What a customer owns: their wedding, its guest code, and its package.
 ///
@@ -182,23 +184,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: HomeColors.blush,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Text(
-                      'W',
-                      style: TextStyle(
-                        fontFamily: 'Italiana',
-                        color: HomeColors.rose,
-                        fontSize: 25,
-                      ),
-                    ),
-                  ),
+                  const StudioSeal(size: 34),
                   const SizedBox(width: 10),
                   const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -281,8 +267,8 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                                 ),
                                 SizedBox(width: 7),
                                 Flexible(
-                                  child: Text(
-                                    'Your memories. Your private space.',
+                                  child: EmojiText(
+                                    'Your memories. Your private space. 💕',
                                     style: HomeTheme.small,
                                   ),
                                 ),
@@ -351,16 +337,16 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                 ),
                 const SizedBox(height: 22),
                 HomeHeading(
-                  name.isEmpty ? 'Your day.\n' : 'Hello,\n',
+                  name.isEmpty ? 'Your day.\n' : 'Hello 👋\n',
                   accent: name.isEmpty ? 'Your space.' : '$name.',
                   color: Colors.white,
                   size: 34,
                 ),
                 const SizedBox(height: 14),
-                Text(
+                EmojiText(
                   _isOrganizer
-                      ? 'Beautiful celebrations begin here.'
-                      : 'A little space for your biggest day.',
+                      ? 'Beautiful celebrations begin here. ✨'
+                      : 'A little space for your biggest day. 💕',
                   style: HomeTheme.body.copyWith(
                     color: const Color(0xFFF7DCE6),
                     fontSize: 12,
@@ -489,7 +475,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
           const SizedBox(height: 16),
           HomeHeading(_planName(entitlement?.planKey), size: 26),
           const SizedBox(height: 8),
-          Text(detail, style: HomeTheme.body),
+          EmojiText(detail, style: HomeTheme.body),
         ],
       ),
     );
@@ -501,7 +487,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       return (
         'No package',
         HomeColors.muted,
-        'Pick a package below to switch your wedding on.',
+        'Pick a package below to switch your wedding on. 👇',
       );
     }
     final days = entitlement.daysRemaining;
@@ -510,8 +496,8 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
         'Free trial',
         HomeColors.amber,
         days == null
-            ? 'Everything is switched on while you try it out.'
-            : 'Everything is switched on for another $days ${days == 1 ? 'day' : 'days'}.',
+            ? 'Everything is switched on while you try it out. 🎉'
+            : 'Everything is switched on for another $days ${days == 1 ? 'day' : 'days'}. 🎉',
       );
     }
     return switch (entitlement.status) {
@@ -519,7 +505,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
         'Active',
         HomeColors.green,
         days == null
-            ? 'Yours for good — there is nothing more to pay.'
+            ? 'Yours for good — there is nothing more to pay. 💖'
             : 'Renews in $days ${days == 1 ? 'day' : 'days'}.',
       ),
       'cancelled' => (
@@ -587,8 +573,8 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Print it on your invitations.',
+                const EmojiText(
+                  'Print it on your invitations. 💌',
                   style: HomeTheme.small,
                 ),
               ],

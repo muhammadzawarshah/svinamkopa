@@ -57,7 +57,8 @@ class _StreamScreenState extends State<StreamScreen> {
             if (isLive) {
               return LinkPanel(
                 title: title,
-                description: 'We are live now — tap to open the live stream.',
+                description:
+                    'We are live now — tap to open the live stream. 🚨',
                 url: url,
                 icon: Icons.live_tv,
               );
@@ -73,6 +74,7 @@ class _StreamScreenState extends State<StreamScreen> {
             }
             return const WeddingEmptyState(
               title: 'A front-row seat',
+              emoji: '🎬',
               message:
                   'The live stream will appear here once the couple sets it up. Join the celebration from wherever you are.',
               icon: Icons.live_tv_rounded,

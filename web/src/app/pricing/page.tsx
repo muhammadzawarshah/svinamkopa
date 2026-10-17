@@ -29,6 +29,7 @@ import '@/styles/landing-cinematic.css';
 import '@/styles/landing-navigation.css';
 import '@/styles/landing-motion.css';
 import '@/styles/landing-colors.css';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export const metadata = {
   title: 'Wedding Studio',
@@ -146,7 +147,7 @@ export default async function PricingPage() {
       <LandingHeader>
         <div className="lph-canvas lph-header-canvas">
           <Link href="/pricing" className="lph-brand" aria-label={`${PRODUCT_NAME} home`}>
-            <Image className="lph-seal" src="/marketing/landing/seal.png" alt="" width={52} height={51} priority />
+            <Image className="lph-seal" src="/brand/logo-mark.webp" alt="" width={66} height={52} priority />
             <b>{PRODUCT_NAME}</b>
             <span>{TAGLINE}</span>
           </Link>
@@ -157,10 +158,7 @@ export default async function PricingPage() {
         </div>
       </LandingHeader>
 
-      <section className="lp-cinematic" aria-labelledby="cinematic-title">
-        <div className="lp-cinematic-photo">
-          <Image src="/marketing/landing/hero-cinematic.webp" alt="A bride in an ivory gown and groom in a black tuxedo walking together in a country estate garden at golden hour" fill priority sizes="100vw" />
-        </div>
+      <section className="lp-cinematic lp-cinematic--showcase" aria-labelledby="cinematic-title">
         <div className="lp-wrap lp-cinematic-content">
           <div className="lp-cinematic-copy">
             <p className="lp-cinematic-kicker"><span />YOUR WEDDING. EVERY POINT OF VIEW.</p>
@@ -181,8 +179,16 @@ export default async function PricingPage() {
             </div>
           </div>
         </div>
-        <div className="lp-cinematic-caption"><span>THE MOMENTS IN BETWEEN</span><p>The ones you&rsquo;ll want to keep.</p></div>
-        <a className="lp-cinematic-explore" href="#how">The Wedding Studio experience <ArrowRight aria-hidden="true" /></a>
+        <figure className="lp-cinematic-showcase">
+          <Image
+            src="/marketing/landing/hero-app-showcase-2.webp"
+            alt="The Wedding Studio app on two phones: the home screen with photo, video and message counts, a shared guest gallery, and a Scan & Share QR code for guests to add their photos and wishes to the wedding gallery."
+            width={1672}
+            height={941}
+            priority
+            sizes="(min-width: 1200px) 82vw, 100vw"
+          />
+        </figure>
       </section>
 
       <section className="lph-strip-band" id="features" aria-label="Features">
@@ -360,7 +366,7 @@ export default async function PricingPage() {
         <div className="lp-wrap lp-footer-signature" aria-hidden="true">Wedding Studio<span>Your moments. Forever.</span></div>
         <div className="lp-wrap lp-footer-row">
           <span className="lp-brand">
-            <span className="lp-seal" aria-hidden="true">W</span>
+            <span className="lp-seal" aria-hidden="true"><BrandLogo /></span>
             <span className="lp-brand-name">
               <b>{PRODUCT_NAME}</b>
               <span>{TAGLINE}</span>

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/app_config.dart';
 import '../theme/wedding_theme.dart';
 import 'server_settings_dialog.dart';
+import 'animated_emoji.dart';
 
 class AppScaffold extends StatelessWidget {
   const AppScaffold({
@@ -190,7 +191,7 @@ class LinkPanel extends StatelessWidget {
           const SizedBox(height: 16),
           Text(title, style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 8),
-          Text(description),
+          EmojiText(description),
           const SizedBox(height: 16),
           SelectableText(
             url,
@@ -278,9 +279,9 @@ class WeddingPageIntro extends StatelessWidget {
           style: WeddingType.eyebrow.copyWith(fontSize: 10, letterSpacing: 1.8),
         ),
         const SizedBox(height: 10),
-        Text(title, style: WeddingType.sectionHeading),
+        EmojiText(title, style: WeddingType.sectionHeading),
         const SizedBox(height: 12),
-        Text(description, style: WeddingType.body),
+        EmojiText(description, style: WeddingType.body),
       ],
     ),
   );
@@ -293,9 +294,13 @@ class WeddingEmptyState extends StatelessWidget {
     required this.title,
     required this.message,
     required this.icon,
+    this.emoji,
   });
   final String title, message;
   final IconData icon;
+
+  /// A large animated emoji shown instead of [icon], when given.
+  final String? emoji;
   @override
   Widget build(BuildContext context) => Center(
     child: SingleChildScrollView(
@@ -306,14 +311,17 @@ class WeddingEmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: const BoxDecoration(
-                  color: WeddingColors.paperDeep,
-                  shape: BoxShape.circle,
+              if (emoji != null)
+                AnimatedEmoji(emoji!, size: 84)
+              else
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: const BoxDecoration(
+                    color: WeddingColors.paperDeep,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 32, color: WeddingColors.rose),
                 ),
-                child: Icon(icon, size: 32, color: WeddingColors.rose),
-              ),
               const SizedBox(height: 22),
               Text(
                 title,
@@ -321,7 +329,7 @@ class WeddingEmptyState extends StatelessWidget {
                 style: WeddingType.cardTitle,
               ),
               const SizedBox(height: 12),
-              Text(
+              EmojiText(
                 message,
                 textAlign: TextAlign.center,
                 style: WeddingType.body,

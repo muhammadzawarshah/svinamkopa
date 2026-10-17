@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../config/app_config.dart';
 import '../../services/platform_api.dart';
 import '../../theme/studio_theme.dart';
+import '../animated_emoji.dart';
 
 /// Where the storefront's photographs come from.
 ///
@@ -66,31 +67,28 @@ class StudioPhoto extends StatelessWidget {
   }
 }
 
-/// The round rose seal the brand lockup is built around.
+/// The platform's logo, which every brand lockup is built around: the
+/// rose-gold "S" with its heart, standing on its own with no circle or tile.
 class StudioSeal extends StatelessWidget {
   const StudioSeal({super.key, this.size = 44});
 
+  /// The mark's height; its width follows from [aspect].
   final double size;
+
+  /// The Wedding Studio mark, cut out on a transparent ground.
+  static const asset = 'assets/images/platform_logo.png';
+
+  /// Width over height of [asset].
+  static const aspect = 1.2745;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
+    return Image.asset(
+      asset,
       height: size,
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: StudioColors.blush3,
-        shape: BoxShape.circle,
-      ),
-      child: Text(
-        'W',
-        style: TextStyle(
-          fontFamily: StudioTheme.display,
-          fontSize: size * 0.48,
-          fontWeight: FontWeight.w700,
-          color: StudioColors.rose,
-        ),
-      ),
+      width: size * aspect,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
     );
   }
 }
@@ -124,7 +122,11 @@ class StudioBrand extends StatelessWidget {
             ),
             const Text(
               'Your Moments, Forever',
-              style: TextStyle(fontSize: 10.5, color: StudioColors.muted, letterSpacing: 0.4),
+              style: TextStyle(
+                fontSize: 10.5,
+                color: StudioColors.muted,
+                letterSpacing: 0.4,
+              ),
             ),
           ],
         ),
@@ -213,7 +215,9 @@ class StudioButton extends StatelessWidget {
         ? (onPhoto ? Colors.white : StudioColors.rose)
         : Colors.white;
     final border = ghost
-        ? (onPhoto ? Colors.white.withValues(alpha: 0.7) : StudioColors.roseSoft)
+        ? (onPhoto
+              ? Colors.white.withValues(alpha: 0.7)
+              : StudioColors.roseSoft)
         : StudioColors.rose;
 
     final child = Row(
@@ -271,7 +275,11 @@ class StudioEyebrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(text.toUpperCase(), style: StudioTheme.eyebrow, textAlign: align);
+    return Text(
+      text.toUpperCase(),
+      style: StudioTheme.eyebrow,
+      textAlign: align,
+    );
   }
 }
 
@@ -298,7 +306,11 @@ class StudioRuleTitle extends StatelessWidget {
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 14),
-          Text(subtitle!, textAlign: TextAlign.center, style: StudioTheme.lede),
+          EmojiText(
+            subtitle!,
+            textAlign: TextAlign.center,
+            style: StudioTheme.lede,
+          ),
         ],
       ],
     );
@@ -307,7 +319,11 @@ class StudioRuleTitle extends StatelessWidget {
 
 /// The monthly / yearly / one-off switch.
 class StudioCycleToggle extends StatelessWidget {
-  const StudioCycleToggle({super.key, required this.cycle, required this.onChanged});
+  const StudioCycleToggle({
+    super.key,
+    required this.cycle,
+    required this.onChanged,
+  });
 
   final String cycle;
   final ValueChanged<String> onChanged;
@@ -346,7 +362,10 @@ class StudioCycleToggle extends StatelessWidget {
               customBorder: const StadiumBorder(),
               onTap: () => onChanged(option.$1),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 9,
+                ),
                 child: Text(
                   option.$2,
                   style: TextStyle(
@@ -405,7 +424,9 @@ class StudioPlanCard extends StatelessWidget {
           color: plan.featured ? StudioColors.roseSoft : StudioColors.line,
           width: plan.featured ? 1.6 : 1,
         ),
-        boxShadow: plan.featured ? StudioTheme.shadowMedium : StudioTheme.shadowSmall,
+        boxShadow: plan.featured
+            ? StudioTheme.shadowMedium
+            : StudioTheme.shadowSmall,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -462,7 +483,10 @@ class StudioPlanCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   StudioCycleToggle.suffixFor(cycle),
-                  style: const TextStyle(fontSize: 14, color: StudioColors.muted),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: StudioColors.muted,
+                  ),
                 ),
               ],
             ],
@@ -487,7 +511,11 @@ class StudioPlanCard extends StatelessWidget {
                 children: [
                   const Padding(
                     padding: EdgeInsets.only(top: 2),
-                    child: Icon(Icons.check_rounded, size: 17, color: StudioColors.rose),
+                    child: Icon(
+                      Icons.check_rounded,
+                      size: 17,
+                      color: StudioColors.rose,
+                    ),
                   ),
                   const SizedBox(width: 9),
                   Expanded(child: Text(highlight, style: StudioTheme.body)),
@@ -534,7 +562,11 @@ class StudioError extends StatelessWidget {
       child: Text(
         message,
         textAlign: center ? TextAlign.center : TextAlign.start,
-        style: const TextStyle(fontSize: 13.5, height: 1.5, color: StudioColors.red),
+        style: const TextStyle(
+          fontSize: 13.5,
+          height: 1.5,
+          color: StudioColors.red,
+        ),
       ),
     );
   }

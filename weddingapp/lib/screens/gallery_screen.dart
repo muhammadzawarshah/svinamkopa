@@ -8,6 +8,7 @@ import '../widgets/media_image.dart';
 import '../widgets/paper_background.dart';
 import '../widgets/wedding_sections.dart';
 import 'media_viewer_screen.dart';
+import '../widgets/animated_emoji.dart';
 
 /// Browse memories by event — the website's `/gallery` picker.
 ///
@@ -103,7 +104,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                                 children: [
                                   const SectionHeading(
                                     eyebrow: 'Event galleries',
-                                    title: 'Choose a moment to explore',
+                                    title: 'Choose a moment to explore 📸',
                                   ),
                                   if (withPhotos.isEmpty)
                                     const Text(
@@ -361,8 +362,8 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
                 return const Center(
                   child: Padding(
                     padding: EdgeInsets.all(kGutter),
-                    child: Text(
-                      'Approved event memories will appear here.',
+                    child: EmojiText(
+                      'Approved event memories will appear here. ✨',
                       textAlign: TextAlign.center,
                       style: WeddingType.body,
                     ),

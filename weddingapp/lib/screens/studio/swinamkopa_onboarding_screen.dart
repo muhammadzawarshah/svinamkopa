@@ -7,6 +7,8 @@ import 'studio_auth_screen.dart';
 import '../guest_entry_screen.dart';
 import 'studio_dashboard_screen.dart';
 import '../../config/studio_session.dart';
+import '../../widgets/studio/studio_widgets.dart';
+import '../../widgets/animated_emoji.dart';
 
 const _wine = Color(0xFF440E26);
 const _cherry = Color(0xFFC41340);
@@ -23,7 +25,7 @@ const _slides = [
     title: 'Your day.',
     accent: 'Your own space.',
     description:
-        'Bring your wedding details and favourite memories together in one beautiful, private place.',
+        'Bring your wedding details and favourite memories together in one beautiful, private place. 💍',
     note: 'One celebration. One beautiful place.',
     icon: Icons.favorite_border_rounded,
   ),
@@ -34,7 +36,7 @@ const _slides = [
     title: 'Every guest.',
     accent: 'Every perspective.',
     description:
-        'Share a link or wedding code. Let the people you love add their photos, videos and wishes.',
+        'Share a link or wedding code. Let the people you love add their photos, videos and wishes. 📸',
     note: 'An invitation to be part of your story.',
     icon: Icons.people_outline_rounded,
   ),
@@ -45,7 +47,7 @@ const _slides = [
     title: 'Little moments.',
     accent: 'Lasting memories.',
     description:
-        'The happy tears. The dance-floor chaos. Keep the moments you saw, and all the ones you missed.',
+        'The happy tears. The dance-floor chaos. Keep the moments you saw, and all the ones you missed. 🥂',
     note: 'Your favourite day, always close.',
     icon: Icons.photo_library_outlined,
   ),
@@ -56,7 +58,7 @@ const _slides = [
     title: 'Your story',
     accent: 'starts here.',
     description:
-        'A beautiful home for your wedding memories. Made for you and the people who matter most.',
+        'A beautiful home for your wedding memories. Made for you and the people who matter most. 💕',
     note: 'Wedding Studio',
     icon: Icons.auto_awesome_outlined,
   ),
@@ -521,7 +523,7 @@ class _IntroPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Text(
+                    EmojiText(
                       slide.description,
                       style: const TextStyle(
                         fontSize: 13,
@@ -549,23 +551,7 @@ class _Brand extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: _ivory,
-            shape: BoxShape.circle,
-          ),
-          child: const Text(
-            'W',
-            style: TextStyle(
-              fontFamily: 'Italiana',
-              color: _cherry,
-              fontSize: 25,
-            ),
-          ),
-        ),
+        const StudioSeal(size: 36),
         const SizedBox(width: 10),
         const Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -8,6 +8,7 @@ import '../../theme/wedding_theme.dart';
 import '../../widgets/studio/studio_widgets.dart';
 import '../../widgets/app_components.dart';
 import 'studio_dashboard_screen.dart';
+import '../../widgets/animated_emoji.dart';
 
 /// Paying for a package, without leaving for the website.
 ///
@@ -630,7 +631,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
         children: [
           Icon(icon, size: 26, color: tone),
           const SizedBox(height: 12),
-          Text(
+          EmojiText(
             title,
             style: TextStyle(
               fontFamily: StudioTheme.display,

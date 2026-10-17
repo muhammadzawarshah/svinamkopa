@@ -117,7 +117,7 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
       _submitting = false;
       _refresh++;
       _message = uploadId != null
-          ? 'Memory submitted to the wedding team. Admin approval ke baad sab guests ko dikhega.'
+          ? 'Memory submitted to the wedding team. Admin approval ke baad sab guests ko dikhega. 🎉'
           : 'File upload ho gayi par record save nahi hua. Dobara try karein.';
     });
   }
@@ -138,7 +138,7 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const WeddingPageIntro(
-              title: 'Every guest. Every angle.',
+              title: 'Every guest. Every angle. 📸',
               description:
                   'Keep the candid smiles, the dancing and the little moments in one beautiful place.',
               icon: Icons.add_photo_alternate_outlined,

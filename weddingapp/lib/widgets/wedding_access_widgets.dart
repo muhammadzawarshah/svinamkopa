@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'studio/studio_home_widgets.dart';
+import 'animated_emoji.dart';
 
 /// Shared visual language for finding a wedding and opening its private space.
 class WeddingAccessShell extends StatelessWidget {
@@ -197,7 +198,7 @@ class WeddingAccessShell extends StatelessWidget {
                             child: HomeHeading(title, accent: accent, size: 32),
                           ),
                           const SizedBox(height: 13),
-                          Text(description, style: HomeTheme.body),
+                          EmojiText(description, style: HomeTheme.body),
                           const SizedBox(height: 25),
                           child,
                           const SizedBox(height: 22),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/wedding_models.dart';
 import '../theme/wedding_theme.dart';
 import 'media_image.dart';
+import 'animated_emoji.dart';
 
 /// The wedding page, in the pieces the website builds it from.
 ///
@@ -102,7 +103,7 @@ class SectionHeading extends StatelessWidget {
           color: light ? WeddingColors.white.withValues(alpha: 0.72) : null,
         ),
         const SizedBox(height: 10),
-        Text(
+        EmojiText(
           title,
           style: WeddingType.sectionHeading.copyWith(
             color: light ? WeddingColors.white : WeddingColors.ink,
