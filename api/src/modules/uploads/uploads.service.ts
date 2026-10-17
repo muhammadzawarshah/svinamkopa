@@ -4,6 +4,8 @@ import { DataSource, Not, Repository } from 'typeorm';
 import { ModerationStatus } from '../../common/enums';
 import { TranslationService } from '../translation/translation.service';
 import { GuestUploadEntity, MemoryReactionEntity, WeddingEventEntity } from '../../database/entities';
+import { StorageService } from '../../platform/customer-data/storage.service';
+import { localMedia } from '../../platform/customer-data/data-files';
 import { CreateUploadDto } from './dto/upload.dto';
 import { colorSeedFor, normalizeName, tidy } from './post-grouping';
 import { MediaOptimizationService } from './media-optimization.service';
@@ -24,6 +26,7 @@ export type PublicComment = {
 @Injectable()
 export class UploadsService {
   constructor(
+    private readonly storage: StorageService,
     @InjectRepository(GuestUploadEntity) private readonly repo: Repository<GuestUploadEntity>,
     @InjectRepository(MemoryReactionEntity) private readonly reactions: Repository<MemoryReactionEntity>,
     @InjectRepository(WeddingEventEntity) private readonly events: Repository<WeddingEventEntity>,
@@ -244,6 +247,8 @@ export class UploadsService {
   /** Event tagging is optional. A supplied id is checked against a real row
    *  rather than trusted from the client. */
   async create(tenantId: string, dto: CreateUploadDto) {
+    await this.storage.assertReferences(tenantId,dto);
+    const actualSize=dto.fileUrl?.startsWith('/uploads/') ? (await localMedia(dto.fileUrl)).size : 0;
     if (dto.eventId) {
       const event = await this.events.findOne({ where: { id: dto.eventId, tenantId } });
       if (!event) throw new BadRequestException('Unknown eventId');
@@ -251,6 +256,8 @@ export class UploadsService {
     const upload = await this.repo.save(this.repo.create({
       ...dto,
       tenantId,
+      fileSizeBytes: actualSize,
+      originalFileUrl: dto.fileUrl,
       contentType: dto.contentType ?? 'post',
       eventId: dto.eventId ?? null,
       status: ModerationStatus.Approved,

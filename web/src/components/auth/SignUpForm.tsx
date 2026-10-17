@@ -75,7 +75,7 @@ function Form() {
     <form onSubmit={submit} noValidate data-auth="signup">
       <p className="au-eyebrow">A LITTLE SPACE FOR YOUR BIG DAY</p>
       <h1 className="au-title">Your story<br /><em>starts here.</em></h1>
-      <p className="au-intro">Create your wedding space. Enjoy 14 days on us, with no card needed.</p>
+      <p className="au-intro">Create your wedding space. Enjoy 2 days on us, with no card needed.</p>
 
       <div aria-live="polite">
         {error && <p className="au-banner">{error}</p>}

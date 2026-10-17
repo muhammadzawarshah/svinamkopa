@@ -104,7 +104,7 @@ export enum TenantStatus {
 }
 
 /** Free evaluation window a brand-new account gets before it must pay. */
-export const TRIAL_DAYS = 14;
+export const TRIAL_DAYS = 2;
 
 /**
  * The images on the public marketing page, in the order they appear.

@@ -231,7 +231,7 @@ export default function OrganizerPage() {
             <div className="ow-empty">
               <h2 className="ow-h">Add your first wedding</h2>
               <p>
-                You get a working site straight away on a 14-day trial: its own guest code, its own
+                You get a working site straight away on a 2-day trial: its own guest code, its own
                 web address, and a dashboard you open with the password you already use. Choose the
                 package that client needs whenever you are ready.
               </p>
@@ -393,7 +393,7 @@ function NewWeddingForm({ onCreated }: { onCreated: (wedding: Wedding) => void }
     <form className="ow-card" onSubmit={submit} style={{ marginBottom: 22 }}>
       <h2 className="ow-h">New wedding</h2>
       <p className="ow-sub">
-        This creates a private site for the couple with a 14-day trial. You choose its package on
+        This creates a private site for the couple with a 2-day trial. You choose its package on
         the next screen.
       </p>
       <div className="ow-fields" style={{ marginTop: 18 }}>

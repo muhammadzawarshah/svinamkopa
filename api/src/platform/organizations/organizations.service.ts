@@ -407,11 +407,6 @@ export class OrganizationsService {
     if (dto.weddingDate) patch.weddingDate = dto.weddingDate;
     if (dto.clientEmail) patch.clientEmail = dto.clientEmail.trim().toLowerCase();
     const tenant = await this.tenantService.update(access.tenant.id, patch);
-    // The couple's names live in the site's own config; keep the date the two
-    // places share in step rather than letting the list and the site disagree.
-    if (dto.weddingDate) {
-      await this.weddingConfig.update({ tenantId: tenant.id }, { weddingDate: dto.weddingDate });
-    }
     return this.publicWedding(tenant);
   }
 

@@ -6,13 +6,14 @@ import { TenantId } from '../../platform/tenancy/tenant.decorator';
 import { AdminGuard } from './admin.guard';
 import { Section } from './section.decorator';
 import { AssignUploadsDto, CarouselDto, EventDto, FamilyDto, FaqDto, GalleryDto, NoteDto, PaymentDto, ReorderDto, UpdateNoteDto, UpdateWeddingDto } from './admin.dto';
+import { StorageService } from '../../platform/customer-data/storage.service';
 import { AdminService } from './admin.service';
 import { computeImageMeta } from '../../common/image-meta';
 
 @Controller('admin')
 @UseGuards(AdminGuard)
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(private readonly admin: AdminService, private readonly storage: StorageService) {}
 
   @Get('dashboard') dashboard(@TenantId() tenantId: string) { return this.admin.dashboard(tenantId); }
   @Get('content') content(@TenantId() tenantId: string) { return this.admin.content(tenantId); }
@@ -63,7 +64,8 @@ export class AdminController {
     }),
     limits: { fileSize: 200 * 1024 * 1024 },
   }))
-  async uploadMedia(@UploadedFile() file: Express.Multer.File) {
+  async uploadMedia(@TenantId() tenantId: string, @UploadedFile() file: Express.Multer.File) {
+    await this.storage.registerFile(tenantId,file);
     const meta = file.mimetype.startsWith('image/') ? await computeImageMeta(file.path) : {};
     return { url: `/uploads/${file.filename}`, fileName: file.originalname, size: file.size, mimeType: file.mimetype, ...meta };
   }

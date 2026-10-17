@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { OrganizationEntity, TenantEntity } from '../entities';
 import { TenantStatus } from '../platform.enums';
+import { WeddingDateService } from '../customer-data/wedding-date.service';
 import { DEFAULT_TENANT_SLUG } from './tenant.constants';
 
 @Injectable()
@@ -15,6 +16,7 @@ export class TenantService {
   private readonly cache = new Map<string, string>();
 
   constructor(
+    private readonly dates: WeddingDateService,
     @InjectRepository(TenantEntity) private readonly tenants: Repository<TenantEntity>,
     @InjectRepository(OrganizationEntity) private readonly organizations: Repository<OrganizationEntity>,
   ) {}
@@ -114,9 +116,7 @@ export class TenantService {
   }
 
   async update(id: string, patch: Partial<Pick<TenantEntity, 'name' | 'clientEmail' | 'weddingDate'>>) {
-    const tenant = await this.byId(id);
-    Object.assign(tenant, patch);
-    return this.tenants.save(tenant);
+    return (await this.dates.update(id,patch)).tenant;
   }
 
   async setStatus(id: string, status: TenantStatus) {

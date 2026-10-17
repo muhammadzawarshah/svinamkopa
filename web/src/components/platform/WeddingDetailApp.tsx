@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, Pencil } from 'lucide-react';
 import { SectionChecklist } from '@/components/platform/AccessPicker';
 import { BillingCycleSwitch, PlanCards } from '@/components/platform/PlanCards';
+import { CustomerDataPanel } from '@/components/platform/CustomerDataPanel';
 import { PlatformShell } from '@/components/platform/PlatformShell';
 import {
   platformApi,
@@ -188,6 +189,7 @@ export function WeddingDetailApp({ weddingId }: { weddingId: string }) {
   return (
     <PlatformShell>
       <div className="ow">
+        <CustomerDataPanel tenantId={id} />
         <Link href="/organizer" className="ow-back">← All weddings</Link>
 
         <header className="ow-masthead">

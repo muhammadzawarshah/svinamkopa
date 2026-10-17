@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { StorageService } from '../../platform/customer-data/storage.service';
 import { randomUUID } from 'crypto';
 import { basename, extname, join, resolve } from 'path';
 import { mkdir, open, readFile, readdir, rename, rm, stat, unlink, writeFile } from 'fs/promises';
@@ -30,6 +31,7 @@ export type CompletedChunkUpload = {
 };
 
 type UploadManifest = {
+  tenantId: string;
   id: string;
   fileName: string;
   fileSize: number;
@@ -45,6 +47,7 @@ type UploadManifest = {
 
 @Injectable()
 export class ChunkedUploadService {
+  constructor(private readonly storage: StorageService) {}
   private readonly uploadsRoot = resolve(process.cwd(), 'uploads');
   private readonly sessionsRoot = join(this.uploadsRoot, '.chunks');
   private readonly completing = new Map<string, Promise<CompletedChunkUpload>>();
@@ -56,7 +59,7 @@ export class ChunkedUploadService {
       : DEFAULT_MAX_FILE_SIZE;
   }
 
-  async initialise(input: ChunkUploadInit) {
+  async initialise(tenantId: string,input: ChunkUploadInit) {
     await mkdir(this.sessionsRoot, { recursive: true });
     void this.cleanupExpiredSessions();
 
@@ -68,7 +71,8 @@ export class ChunkedUploadService {
 
     if (typeof input.uploadId === 'string' && SESSION_ID.test(input.uploadId)) {
       const existing = await this.readManifest(input.uploadId);
-      if (existing && this.matches(existing, { fileName, fileSize, mimeType, lastModified })) {
+      if (existing && existing.tenantId===tenantId && Date.parse(existing.updatedAt)>Date.now()-SESSION_LIFETIME_MS && this.matches(existing, { fileName, fileSize, mimeType, lastModified })) {
+        if(!existing.completed) await this.storage.reserve(tenantId,'chunk:'+existing.id,fileSize,true);
         return {
           uploadId: existing.id,
           chunkSize: existing.chunkSize,
@@ -81,6 +85,7 @@ export class ChunkedUploadService {
     const id = randomUUID();
     const now = new Date().toISOString();
     const manifest: UploadManifest = {
+      tenantId,
       id,
       fileName,
       fileSize,
@@ -91,13 +96,14 @@ export class ChunkedUploadService {
       createdAt: now,
       updatedAt: now,
     };
+    await this.storage.reserve(tenantId,'chunk:'+id,fileSize,true);
     await mkdir(this.sessionPath(id), { recursive: true });
     await this.writeManifest(manifest);
     return { uploadId: id, chunkSize: manifest.chunkSize, uploadedChunks: [] as number[] };
   }
 
-  async saveChunk(id: string, rawIndex: string, buffer: Buffer) {
-    const manifest = await this.requireManifest(id);
+  async saveChunk(tenantId: string,id: string, rawIndex: string, buffer: Buffer) {
+    const manifest = await this.requireManifest(tenantId,id);
     if (manifest.completed) return { received: true, index: Number(rawIndex) };
 
     const index = Number(rawIndex);
@@ -111,22 +117,24 @@ export class ChunkedUploadService {
       throw new BadRequestException('Upload chunk ' + (index + 1) + ' has an invalid size');
     }
 
+    await this.storage.reserve(tenantId,'chunk:'+id,manifest.fileSize,true);
     await writeFile(this.chunkPath(id, index), buffer);
     manifest.updatedAt = new Date().toISOString();
     await this.writeManifest(manifest);
     return { received: true, index };
   }
 
-  complete(id: string): Promise<CompletedChunkUpload> {
+  async complete(tenantId: string,id: string): Promise<CompletedChunkUpload> {
+    await this.requireManifest(tenantId,id);
     const active = this.completing.get(id);
     if (active) return active;
-    const task = this.completeInternal(id).finally(() => this.completing.delete(id));
+    const task = this.completeInternal(tenantId,id).finally(() => this.completing.delete(id));
     this.completing.set(id, task);
     return task;
   }
 
-  private async completeInternal(id: string): Promise<CompletedChunkUpload> {
-    const manifest = await this.requireManifest(id);
+  private async completeInternal(tenantId: string,id: string): Promise<CompletedChunkUpload> {
+    const manifest = await this.requireManifest(tenantId,id);
     if (manifest.completed) return manifest.completed;
 
     const uploaded = await this.uploadedChunks(manifest);
@@ -172,6 +180,7 @@ export class ChunkedUploadService {
       mimeType: manifest.mimeType,
       ...meta,
     };
+    await this.storage.complete(tenantId,'chunk:'+id,completed.url,completed.size);
     manifest.completed = completed;
     manifest.updatedAt = new Date().toISOString();
     await this.writeManifest(manifest);
@@ -245,9 +254,9 @@ export class ChunkedUploadService {
     }
   }
 
-  private async requireManifest(id: string) {
+  private async requireManifest(tenantId: string,id: string) {
     const manifest = await this.readManifest(id);
-    if (!manifest) throw new NotFoundException('Upload session expired. Please try the file again');
+    if (!manifest || manifest.tenantId!==tenantId || Date.parse(manifest.updatedAt)<Date.now()-SESSION_LIFETIME_MS) throw new NotFoundException('Upload session expired. Please try the file again');
     return manifest;
   }
 

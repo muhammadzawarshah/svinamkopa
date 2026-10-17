@@ -27,6 +27,10 @@ export type Plan = {
   featured: boolean;
   active: boolean;
   sortOrder: number;
+  storageLimitBytes?: number | null;
+  trialStorageLimitBytes?: number | null;
+  trialDays?: number;
+  eventLimit?: null;
   features: Array<'memories' | 'website'>;
 };
 
@@ -293,7 +297,16 @@ async function request<T>(path: string, init?: RequestInit & { auth?: boolean })
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
 }
 
+export type StorageSummary = { usedBytes:number; reservedBytes:number; limitBytes:number|null; remainingBytes:number|null; configured:boolean; canDownload:boolean; trialDays:number; eventLimit:null };
+export type WeddingDateAlert = { id:string; tenantId:string; weddingName:string; oldDate:string; newDate:string; createdAt:string; readAt:string|null };
 export const platformApi = {
+  storage: (tenantId:string) => request<StorageSummary>(`/platform/customer-data/${encodeURIComponent(tenantId)}`),
+  downloadWedding: async (tenantId:string) => {
+    const result=await request<{path:string}>(`/platform/customer-data/${encodeURIComponent(tenantId)}/download-link`,{method:'POST'});
+    const link=document.createElement('a');link.href=API_URL+result.path;link.rel='noreferrer';link.referrerPolicy='no-referrer';document.body.appendChild(link);link.click();link.remove();
+  },
+  weddingDateAlerts: () => request<{rows:WeddingDateAlert[];unread:number}>('/platform/customer-data/admin/alerts'),
+  readWeddingDateAlert: (id:string) => request<WeddingDateAlert>(`/platform/customer-data/admin/alerts/${encodeURIComponent(id)}/read`,{method:'PATCH'}),
   // --- public ---------------------------------------------------------------
   plans: () => request<Plan[]>('/plans', { auth: false }),
   paymentProviders: () => request<{ stripe: boolean; paypal: boolean }>('/billing/providers', { auth: false }),

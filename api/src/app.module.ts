@@ -14,6 +14,7 @@ import { WeddingModule } from './modules/wedding/wedding.module';
 import { PlatformModule } from './platform/platform.module';
 import { DEFAULT_TENANT_SLUG, TENANT_SCOPED_TABLES } from './platform/tenancy/tenant.constants';
 import { PlansService } from './platform/plans/plans.service';
+import { ensureCustomerDataSchema } from './platform/customer-data/schema';
 import { PlatformAuthService } from './platform/auth/platform-auth.service';
 
 @Module({
@@ -213,6 +214,7 @@ export class AppModule implements OnApplicationBootstrap {
         '"updatedAt" timestamptz NOT NULL DEFAULT now())',
     );
 
+    await ensureCustomerDataSchema(this.dataSource);
     await this.seedPlatform();
   }
 

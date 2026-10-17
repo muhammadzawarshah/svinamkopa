@@ -40,7 +40,7 @@ export function HeroSessionCta() {
   const home = useHome();
   return home
     ? <Link className="lp-btn" href={home}>Open your dashboard <ArrowRight /></Link>
-    : <Link className="lp-btn" href="/signup">Start your free 14 days <ArrowRight /></Link>;
+    : <Link className="lp-btn" href="/signup">Start your free 2 days <ArrowRight /></Link>;
 }
 
 /** Header, top right, in the redesigned hero: "Sign In" and "Open Dashboard". */

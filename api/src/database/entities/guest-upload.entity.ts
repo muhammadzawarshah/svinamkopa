@@ -15,6 +15,7 @@ export class GuestUploadEntity {
   @Column({ type: 'text' }) caption!: string;
   @Column() fileName!: string;
   @Column({ nullable: true }) fileUrl?: string;
+  @Column({ nullable: true }) originalFileUrl?: string;
   @Column({ name: 'voice_note_url', nullable: true }) voiceNoteUrl?: string;
   @Column({ default: 'photo' }) mediaType!: string;
   @Column({ default: 'post' }) contentType!: 'post' | 'story';

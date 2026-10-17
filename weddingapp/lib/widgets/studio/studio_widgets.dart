@@ -503,7 +503,12 @@ class StudioPlanCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          ...plan.highlights.map(
+          ...[
+            'Unlimited events',
+            plan.storageLabel,
+            '2 days free',
+            ...plan.highlights,
+          ].map(
             (highlight) => Padding(
               padding: const EdgeInsets.only(bottom: 9),
               child: Row(

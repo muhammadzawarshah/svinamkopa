@@ -96,6 +96,44 @@ class PlatformApi {
     return 'Something went wrong. Please try again.';
   }
 
+  Future<Map<String, dynamic>> storage(String tenantId) async =>
+      await _send(
+            'GET',
+            '/platform/customer-data/${Uri.encodeComponent(tenantId)}',
+          )
+          as Map<String, dynamic>;
+  Future<Uri> weddingDownload(String tenantId) async {
+    final result =
+        await _send(
+              'POST',
+              '/platform/customer-data/${Uri.encodeComponent(tenantId)}/download-link',
+            )
+            as Map<String, dynamic>;
+    return _uri(result['path'] as String);
+  }
+
+  Future<Map<String, dynamic>> weddingDateAlerts() async =>
+      await _send('GET', '/platform/customer-data/admin/alerts')
+          as Map<String, dynamic>;
+  Future<void> readWeddingDateAlert(String id) async {
+    await _send(
+      'PATCH',
+      '/platform/customer-data/admin/alerts/${Uri.encodeComponent(id)}/read',
+    );
+  }
+
+  Future<List<Plan>> adminPlans() async =>
+      (await _send('GET', '/plans/all') as List<dynamic>)
+          .map((p) => Plan.fromJson(p as Map<String, dynamic>))
+          .toList();
+  Future<void> updateStorage(String id, int? bytes, int? trialBytes) async {
+    await _send(
+      'PATCH',
+      '/plans/${Uri.encodeComponent(id)}',
+      body: {'storageLimitBytes': bytes, 'trialStorageLimitBytes': trialBytes},
+    );
+  }
+
   // --- the shop window ------------------------------------------------------
 
   /// The packages on sale, priced by the server.
@@ -399,6 +437,8 @@ class Plan {
     required this.name,
     required this.tagline,
     required this.highlights,
+    this.storageLimitBytes,
+    this.trialStorageLimitBytes,
     required this.priceMonthly,
     required this.priceYearly,
     required this.priceLifetime,
@@ -412,6 +452,11 @@ class Plan {
   final String name;
   final String tagline;
   final List<String> highlights;
+  final int? storageLimitBytes;
+  final int? trialStorageLimitBytes;
+  String get storageLabel => storageLimitBytes == null
+      ? 'Storage allowance to be confirmed'
+      : '${storageLimitBytes! / 1000000000} GB storage per wedding';
 
   /// Prices are minor units (cents), as the server stores and the providers
   /// settle them. Formatting to a decimal is a display concern only.
@@ -444,6 +489,8 @@ class Plan {
     key: (json['key'] ?? '').toString(),
     name: (json['name'] ?? '').toString(),
     tagline: (json['tagline'] ?? '').toString(),
+    storageLimitBytes: (json['storageLimitBytes'] as num?)?.toInt(),
+    trialStorageLimitBytes: (json['trialStorageLimitBytes'] as num?)?.toInt(),
     highlights: ((json['highlights'] as List<dynamic>?) ?? const [])
         .map((row) => row.toString())
         .toList(),

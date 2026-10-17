@@ -9,7 +9,7 @@ export default async function SignupPage() {
     <AuthShell
       photo={await authPhoto()}
       line="Your next chapter starts with a little space."
-      label="Free for 14 days"
+      label="Free for 2 days"
     >
       <SignUpForm />
     </AuthShell>

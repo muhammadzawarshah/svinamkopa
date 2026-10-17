@@ -758,7 +758,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
             ),
           const SizedBox(height: 6),
           const EmojiText(
-            'Fourteen days with everything switched on, and no card asked for. 🎁',
+            'Two days with everything switched on, and no card asked for. 🎁',
             textAlign: TextAlign.center,
             style: StudioTheme.small,
           ),
@@ -857,7 +857,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
       ),
       (
         'Is there a free trial?',
-        'Fourteen days with everything switched on, and no card asked for. Build the whole '
+        'Two days with everything switched on, and no card asked for. Build the whole '
             'site before you decide.',
       ),
     ];

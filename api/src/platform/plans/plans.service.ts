@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PlanEntity } from '../entities';
-import { BillingCycle, PLAN_FEATURES, PlanKey } from '../platform.enums';
+import { BillingCycle, PLAN_FEATURES, PlanKey, TRIAL_DAYS } from '../platform.enums';
 import { UpdatePlanDto } from './plans.dto';
 
 /**
@@ -126,6 +126,6 @@ export class PlansService {
 
   /** Adds the derived fields the frontend needs but must not be able to edit. */
   private decorate(plan: PlanEntity) {
-    return { ...plan, features: PLAN_FEATURES[plan.key] ?? [] };
+    return { ...plan, storageLimitBytes: plan.storageLimitBytes == null ? null : Number(plan.storageLimitBytes), trialStorageLimitBytes: plan.trialStorageLimitBytes == null ? null : Number(plan.trialStorageLimitBytes), trialDays: TRIAL_DAYS, eventLimit: null, features: PLAN_FEATURES[plan.key] ?? [] };
   }
 }

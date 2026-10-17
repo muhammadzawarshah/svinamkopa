@@ -35,6 +35,9 @@ export class PlanEntity {
   /** Renders the "Most popular" ribbon on exactly the plan we want to push. */
   @Column({ default: false }) featured!: boolean;
   @Column({ default: true }) active!: boolean;
+  /** Null means the allowance has not been decided; never implies a sold unlimited tier. */
+  @Column({ type: 'bigint', nullable: true }) storageLimitBytes!: number | null;
+  @Column({ type: 'bigint', nullable: true }) trialStorageLimitBytes!: number | null;
   @Column({ type: 'int', default: 0 }) sortOrder!: number;
   @CreateDateColumn() createdAt!: Date;
   @UpdateDateColumn() updatedAt!: Date;

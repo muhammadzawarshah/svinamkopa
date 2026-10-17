@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../../config/app_config.dart';
 import '../../config/studio_session.dart';
 import '../../services/platform_api.dart';
+import '../../widgets/studio/customer_data_card.dart';
+import '../../widgets/studio/admin_policy_panel.dart';
 import '../../widgets/studio/studio_home_widgets.dart';
 import '../../widgets/studio/studio_widgets.dart';
 import '../login_screen.dart';
@@ -364,12 +366,16 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
   // ------------------------------------------------------------ the couple --
 
   List<Widget> _coupleBody() {
+    if (_account?.user.role == 'platform_super_admin') {
+      return [const AdminPolicyPanel()];
+    }
     final account = _account;
     final entitlement = account?.entitlement;
     final user = account?.user;
 
     return [
       _packageCard(entitlement),
+      if (user?.tenantId != null) CustomerDataCard(tenantId: user!.tenantId!),
       const SizedBox(height: 16),
       if (account?.guestCode != null) _guestCodeCard(account!.guestCode!),
       if (user?.tenantSlug != null) ...[
@@ -685,6 +691,19 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                   style: HomeTheme.small.copyWith(fontSize: 12),
                 ),
               ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Wedding data and storage',
+            icon: const Icon(Icons.folder_zip_outlined),
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (ctx) => SafeArea(
+                child: SingleChildScrollView(
+                  child: CustomerDataCard(tenantId: wedding.id),
+                ),
+              ),
             ),
           ),
           if (wedding.slug.isNotEmpty)

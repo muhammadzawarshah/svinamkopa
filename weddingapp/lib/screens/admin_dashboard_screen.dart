@@ -212,8 +212,31 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
 
             TextField(
               controller: _dateController,
+              readOnly: true,
+              onTap: () async {
+                final current =
+                    DateTime.tryParse(_dateController.text) ?? DateTime.now();
+                final date = await showDatePicker(
+                  context: context,
+                  initialDate: current.year < 2000 || current.year > 2100
+                      ? DateTime.now()
+                      : current,
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime(2100, 12, 31),
+                );
+                if (date != null && mounted) {
+                  setState(
+                    () => _dateController.text =
+                        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+                  );
+                }
+              },
               decoration: const InputDecoration(
-                labelText: 'Wedding Date / Subtitle',
+                labelText: 'Wedding date',
+                helperText:
+                    'Moving the date keeps your wedding data and alerts the administrator.',
+                helperMaxLines: 3,
+                suffixIcon: Icon(Icons.calendar_month_outlined),
               ),
             ),
             const SizedBox(height: 12),

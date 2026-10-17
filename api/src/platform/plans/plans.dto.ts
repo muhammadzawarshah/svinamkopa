@@ -7,6 +7,8 @@ import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Length, 
  * not data, so it can never be edited into an inconsistent state from the UI.
  */
 export class UpdatePlanDto {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER) storageLimitBytes?: number | null;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER) trialStorageLimitBytes?: number | null;
   @IsOptional() @IsString() @Length(1, 80) name?: string;
   @IsOptional() @IsString() @Length(0, 160) tagline?: string;
   @IsOptional() @IsString() @Length(0, 2000) description?: string;

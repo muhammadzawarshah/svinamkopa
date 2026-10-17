@@ -7,6 +7,12 @@ import { platformApi, type Plan } from '@/lib/platform-api';
 /** Prices are stored in cents; the form works in whole currency units. */
 const toInput = (minorUnits: number) => (minorUnits ? (minorUnits / 100).toFixed(2) : '0.00');
 
+function storageBytes(value:string):number|null {
+  if(!value.trim())return null;
+  const bytes=Number(value)*1_000_000_000;
+  if(!Number.isSafeInteger(bytes)||bytes<0)throw new Error('Enter a valid storage allowance in GB, or leave it blank while undecided.');
+  return bytes;
+}
 type Draft = {
   name: string;
   tagline: string;
@@ -17,9 +23,13 @@ type Draft = {
   currency: string;
   featured: boolean;
   active: boolean;
+  storageGb: string;
+  trialStorageGb: string;
 };
 
 const draftFor = (plan: Plan): Draft => ({
+  storageGb: plan.storageLimitBytes==null?'':String(plan.storageLimitBytes/1_000_000_000),
+  trialStorageGb: plan.trialStorageLimitBytes==null?'':String(plan.trialStorageLimitBytes/1_000_000_000),
   name:          plan.name,
   tagline:       plan.tagline ?? '',
   highlights:    (plan.highlights ?? []).join('\n'),
@@ -32,6 +42,8 @@ const draftFor = (plan: Plan): Draft => ({
 });
 
 const isDirty = (draft: Draft, plan: Plan) =>
+  draft.storageGb !== (plan.storageLimitBytes==null?'':String(plan.storageLimitBytes/1_000_000_000)) ||
+  draft.trialStorageGb !== (plan.trialStorageLimitBytes==null?'':String(plan.trialStorageLimitBytes/1_000_000_000)) ||
   draft.name          !== plan.name ||
   draft.tagline       !== (plan.tagline ?? '') ||
   draft.highlights    !== (plan.highlights ?? []).join('\n') ||
@@ -101,6 +113,8 @@ export function PackagesPanel() {
         dirty.map((p) => {
           const d = drafts[p.id];
           return platformApi.adminUpdatePlan(p.id, {
+            storageLimitBytes: storageBytes(d.storageGb),
+            trialStorageLimitBytes: storageBytes(d.trialStorageGb),
             name:          d.name.trim(),
             tagline:       d.tagline.trim(),
             highlights:    d.highlights.split('\n').map((l) => l.trim()).filter(Boolean),
@@ -231,6 +245,15 @@ export function PackagesPanel() {
                 <span className="pf-hint">Set any price to 0.00 to stop offering that billing option.</span>
               </div>
 
+              <div className="pf-field">
+                <label className="pf-label" htmlFor={`storage-${plan.id}`}>Storage per wedding (GB)</label>
+                <input id={`storage-${plan.id}`} className="pf-input" type="number" min="0" step="any" value={draft.storageGb} onChange={e=>setField(plan.id,'storageGb',e.target.value)} placeholder="Not decided" />
+                <span className="pf-hint">Unlimited events share this allowance. Blank keeps storage unconfigured; 0 blocks new uploads. Existing files are preserved.</span>
+              </div>
+              {plan.key==='complete'&&<div className="pf-field">
+                <label className="pf-label" htmlFor={`trial-storage-${plan.id}`}>Free 2-day trial storage (GB)</label>
+                <input id={`trial-storage-${plan.id}`} className="pf-input" type="number" min="0" step="any" value={draft.trialStorageGb} onChange={e=>setField(plan.id,'trialStorageGb',e.target.value)} placeholder="Not decided" />
+              </div>}
               {/* Currency */}
               <div className="pf-field">
                 <label className="pf-label">Currency</label>

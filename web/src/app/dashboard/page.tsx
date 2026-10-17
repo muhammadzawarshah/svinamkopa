@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { BillingCycleSwitch, PlanCards } from '@/components/platform/PlanCards';
+import { CustomerDataPanel } from '@/components/platform/CustomerDataPanel';
 import { PlatformShell } from '@/components/platform/PlatformShell';
 import { formatMoney } from '@/lib/money';
 import {
@@ -184,6 +185,8 @@ export default function DashboardPage() {
           <li>Share the guest code and the website/memories links with your guests.</li>
         </ol>
       </section>
+
+      {tenant && <CustomerDataPanel tenantId={tenant.id} />}
 
       {managedByOrganizer ? (
         <div className="pf-card" style={{ marginTop: 24 }}>

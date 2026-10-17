@@ -397,6 +397,9 @@ class HomePlanCard extends StatelessWidget {
                     : HomeColors.lineSoft,
               ),
             ),
+            benefit('Unlimited events'),
+            benefit(plan.storageLabel),
+            benefit('2 days free'),
             ...plan.highlights.take(3).map(benefit),
             if (plan.highlights.length > 3)
               Theme(

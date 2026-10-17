@@ -90,6 +90,9 @@ export function PlanCards({
             </p>
 
             <ul className="pf-features">
+                <li>Unlimited events</li>
+                <li>{plan.storageLimitBytes==null?'Storage allowance to be confirmed':`${plan.storageLimitBytes/1_000_000_000} GB storage per wedding`}</li>
+                <li>2 days free</li>
               {(plan.highlights ?? []).map((highlight) => (
                 <li key={highlight}>{highlight}</li>
               ))}

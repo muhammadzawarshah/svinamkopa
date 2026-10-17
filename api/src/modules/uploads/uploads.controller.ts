@@ -9,6 +9,7 @@ import { TenantId } from '../../platform/tenancy/tenant.decorator';
 import { AdminGuard } from '../admin/admin.guard';
 import { SuperAdminGuard } from '../access-codes/super-admin.guard';
 import { CreateCommentDto, CreateUploadDto, ReactDto } from './dto/upload.dto';
+import { StorageService } from '../../platform/customer-data/storage.service';
 import { UploadsService } from './uploads.service';
 import { PostGroupingService } from './post-grouping.service';
 import { computeImageMeta } from '../../common/image-meta';
@@ -17,6 +18,7 @@ import { CHUNK_UPLOAD_SIZE, ChunkedUploadService, type ChunkUploadInit } from '.
 @Controller('uploads')
 export class UploadsController {
   constructor(
+    private readonly storage: StorageService,
     private readonly uploads: UploadsService,
     private readonly grouping: PostGroupingService,
     private readonly watermarkedDownloads: WatermarkedDownloadService,
@@ -135,8 +137,9 @@ export class UploadsController {
     limits: { fileSize: 15 * 1024 * 1024 },
     fileFilter: (_request, file, callback) => callback(null, file.mimetype.startsWith('audio/')),
   }))
-  uploadVoice(@UploadedFile() file?: Express.Multer.File) {
+  async uploadVoice(@TenantId() tenantId: string, @UploadedFile() file?: Express.Multer.File) {
     if (!file) throw new BadRequestException('Please upload a supported audio recording');
+    await this.storage.registerFile(tenantId,file);
     return { url: `/uploads/${file.filename}`, fileName: file.originalname, size: file.size, mimeType: file.mimetype };
   }
   // Large guest media is split into small, independently retried requests.
@@ -144,8 +147,8 @@ export class UploadsController {
   // drop and keeps every request comfortably below reverse-proxy body limits.
   @Throttle({ default: { limit: 200, ttl: 600_000 } })
   @Post('file/init')
-  initialiseChunkedUpload(@Body() body: ChunkUploadInit) {
-    return this.chunkedUploads.initialise(body);
+  initialiseChunkedUpload(@TenantId() tenantId: string, @Body() body: ChunkUploadInit) {
+    return this.chunkedUploads.initialise(tenantId,body);
   }
   @Throttle({ default: { limit: 1500, ttl: 600_000 } })
   @Post('file/chunk/:id/:index')
@@ -158,17 +161,18 @@ export class UploadsController {
     limits: { fileSize: CHUNK_UPLOAD_SIZE + 64 * 1024 },
   }))
   uploadChunk(
+    @TenantId() tenantId: string,
     @Param('id') id: string,
     @Param('index') index: string,
     @UploadedFile() chunk?: Express.Multer.File,
   ) {
     if (!chunk) throw new BadRequestException('Upload chunk is missing');
-    return this.chunkedUploads.saveChunk(id, index, chunk.buffer);
+    return this.chunkedUploads.saveChunk(tenantId,id, index, chunk.buffer);
   }
   @Throttle({ default: { limit: 200, ttl: 600_000 } })
   @Post('file/complete/:id')
-  completeChunkedUpload(@Param('id') id: string) {
-    return this.chunkedUploads.complete(id);
+  completeChunkedUpload(@TenantId() tenantId: string, @Param('id') id: string) {
+    return this.chunkedUploads.complete(tenantId,id);
   }
   @Throttle({ default: { limit: 200, ttl: 600_000 } })
   @Post('file')
@@ -176,7 +180,8 @@ export class UploadsController {
     storage: diskStorage({ destination: './uploads', filename: (_request, file, callback) => callback(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${extname(file.originalname)}`) }),
     limits: { fileSize: 200 * 1024 * 1024 },
   }))
-  async uploadFile(@UploadedFile() file: Express.Multer.File) {
+  async uploadFile(@TenantId() tenantId: string, @UploadedFile() file: Express.Multer.File) {
+    await this.storage.registerFile(tenantId,file);
     const meta = file.mimetype.startsWith('image/') ? await computeImageMeta(file.path) : {};
     return { url: `/uploads/${file.filename}`, fileName: file.originalname, size: file.size, mimeType: file.mimetype, ...meta };
   }

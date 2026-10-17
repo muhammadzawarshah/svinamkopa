@@ -118,7 +118,7 @@ const FAQS = [
   },
   {
     q: 'Is there a free trial?',
-    a: 'Fourteen days with everything switched on, and no card asked for. Build the whole site before you decide.',
+    a: 'Two days with everything switched on, and no card asked for. Build the whole site before you decide.',
   },
 ];
 

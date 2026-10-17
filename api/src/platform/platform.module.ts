@@ -7,6 +7,7 @@ import { MarketingModule } from './marketing/marketing.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { PlansModule } from './plans/plans.module';
 import { TenancyModule } from './tenancy/tenancy.module';
+import { CustomerDataModule } from './customer-data/customer-data.module';
 import { TenantMiddleware } from './tenancy/tenant.middleware';
 
 /**
@@ -24,6 +25,7 @@ import { TenantMiddleware } from './tenancy/tenant.middleware';
     OrganizationsModule,
     MarketingModule,
     PlatformAdminModule,
+    CustomerDataModule,
   ],
 })
 export class PlatformModule implements NestModule {

@@ -84,8 +84,8 @@ export function WeddingSettingsPanel({ wedding, onSave, onUpload }: {
         <Field label="Groom's name" hint="First name of the groom. Also forms the hero title, e.g. Emma & John.">
           <input name="groomName" defaultValue={wedding?.groomName ?? ''} placeholder="e.g. John" />
         </Field>
-        <Field label="Wedding date" hint="Shown to guests exactly as you type it.">
-          <input name="weddingDate" defaultValue={wedding?.weddingDate ?? ''} placeholder="e.g. 12 July 2025" />
+        <Field label="Wedding date" hint="Use YYYY-MM-DD. Moving the date keeps all wedding data and alerts the administrator.">
+          <input name="weddingDate" defaultValue={wedding?.weddingDate ?? ''} placeholder="YYYY-MM-DD" />
         </Field>
         <Field label="Venue name" hint="Name of the main venue.">
           <input name="venueName" defaultValue={wedding?.venueName ?? ''} placeholder="e.g. Riga Palace Hall" />

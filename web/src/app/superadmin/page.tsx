@@ -17,6 +17,7 @@ import { AccountsPanel } from '@/components/platform/AccountsPanel';
 import { OrganizersPanel } from '@/components/platform/OrganizersPanel';
 import { SiteImagesPanel } from '@/components/platform/SiteImagesPanel';
 import { LoginsPanel } from '@/components/platform/LoginsPanel';
+import { WeddingDateAlerts } from '@/components/platform/WeddingDateAlerts';
 import { PackagesPanel } from '@/components/platform/PackagesPanel';
 import { PaymentsPanel } from '@/components/platform/PaymentsPanel';
 import { formatMoney } from '@/lib/money';
@@ -286,6 +287,7 @@ function OverviewPanel({ onNavigate }: { onNavigate: (tab: TabKey) => void }) {
 
   return (
     <>
+      <WeddingDateAlerts />
       {/* KPI strip */}
       <div className="pf-grid pf-grid-4">
         <Stat value={data.accounts}           label="Weddings" />

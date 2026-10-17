@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { SubscriptionEntity } from '../entities';
+import { PlanEntity, SubscriptionEntity } from '../entities';
 import {
   BillingCycle,
   PLAN_FEATURES,
@@ -23,6 +23,9 @@ export type Entitlement = {
   expiresAt: string | null;
   /** Whole days left before access lapses; null for lifetime plans. */
   daysRemaining: number | null;
+  storageLimitBytes: number | null;
+  eventLimit: null;
+  trialDays: number;
 };
 
 const NO_ACCESS: Entitlement = {
@@ -34,11 +37,15 @@ const NO_ACCESS: Entitlement = {
   isTrial: false,
   expiresAt: null,
   daysRemaining: null,
+  storageLimitBytes: null,
+  eventLimit: null,
+  trialDays: TRIAL_DAYS,
 };
 
 @Injectable()
 export class SubscriptionsService {
   constructor(
+    @InjectRepository(PlanEntity) private readonly plans: Repository<PlanEntity>,
     @InjectRepository(SubscriptionEntity) private readonly subscriptions: Repository<SubscriptionEntity>,
   ) {}
 
@@ -112,10 +119,15 @@ export class SubscriptionsService {
     }
 
     const usable = this.isUsable(subscription);
+    const plan = await this.plans.findOne({ where: { key: subscription.planKey } });
+    const allowance = subscription.isTrial ? plan?.trialStorageLimitBytes : plan?.storageLimitBytes;
 
     return {
       planKey: subscription.planKey,
-      planName: null,
+      planName: plan?.name ?? null,
+      storageLimitBytes: allowance == null ? null : Number(allowance),
+      eventLimit: null,
+      trialDays: TRIAL_DAYS,
       status: expired ? SubscriptionStatus.Expired : subscription.status,
       billingCycle: subscription.billingCycle,
       features: usable ? PLAN_FEATURES[subscription.planKey] ?? [] : [],
