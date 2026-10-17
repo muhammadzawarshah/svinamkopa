@@ -4,15 +4,17 @@ import { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 
 const links = [
-  { href: '#how', label: 'How it works' },
-  { href: '#gallery', label: 'Gallery' },
+  { href: '#home', label: 'Home' },
+  { href: '#features', label: 'Features' },
   { href: '#packages', label: 'Packages' },
+  { href: '#gallery', label: 'Gallery' },
+  { href: '#how', label: 'How It Works' },
   { href: '#faq', label: 'FAQ' },
 ];
 
 export function LandingNavigation() {
   const [open, setOpen] = useState(false);
-  const [activeHref, setActiveHref] = useState('');
+  const [activeHref, setActiveHref] = useState('#home');
   const navigationIntent = useRef<{ href: string; until: number } | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
@@ -42,7 +44,7 @@ export function LandingNavigation() {
         const box = section.getBoundingClientRect();
         return box.top <= marker && box.bottom > marker;
       });
-      setActiveHref(current?.href ?? '');
+      setActiveHref(current?.href ?? (window.scrollY < 100 ? '#home' : ''));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);

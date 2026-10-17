@@ -3,6 +3,10 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Camera,
+  Check,
+  Cloud,
+  Share2,
+  Smartphone,
   Facebook,
   Heart,
   Instagram,
@@ -29,6 +33,7 @@ import '@/styles/landing-cinematic.css';
 import '@/styles/landing-navigation.css';
 import '@/styles/landing-motion.css';
 import '@/styles/landing-colors.css';
+import '@/styles/landing-home-reference.css';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export const metadata = {
@@ -56,7 +61,8 @@ const SOCIAL: Array<{ key: string; label: string; url: string; Icon: typeof Inst
 ];
 
 const NAV = [
-  { href: '#top', label: 'Home', active: true },
+  { href: '#home', label: 'Home', active: true },
+  { href: '#features', label: 'Features' },
   { href: '#packages', label: 'Packages' },
   { href: '#gallery', label: 'Gallery' },
   { href: '#how', label: 'How It Works' },
@@ -64,10 +70,13 @@ const NAV = [
 ];
 
 const FEATURES = [
-  { Icon: Camera, title: 'Every guest perspective', sub: 'Photos, videos & messages' },
-  { Icon: Lock, title: 'A private space', sub: 'For your invited guests' },
-  { Icon: Users, title: 'Simple to join', sub: 'One link. No app needed.' },
-  { Icon: Heart, title: 'Keep the memories', sub: 'Download your favourites' },
+  { Icon: Camera, title: 'Collect', sub: 'Photos & Videos' },
+  { Icon: Lock, title: 'Private', sub: 'Only invited guests' },
+  { Icon: Smartphone, title: 'Mobile App', sub: 'iOS & Android' },
+  { Icon: Users, title: 'Easy for Guests', sub: 'No App Needed' },
+  { Icon: Cloud, title: 'Cloud Storage', sub: 'All moments in one place' },
+  { Icon: Share2, title: 'Share & Download', sub: 'Beautiful albums' },
+  { Icon: Heart, title: 'Real Emotions', sub: 'Messages from loved ones' },
 ];
 const GALLERY_PHOTOS = [
   { key: 'detail', alt: 'Bride beneath an arch of blush roses' },
@@ -141,97 +150,73 @@ export default async function PricingPage() {
   const photo = await photoSources();
 
   return (
-    <div className="lp" id="top">
+    <div className="lp lp-reference" id="top">
       <LandingMotion />
       {/* ------------------------------------- header, hero, strip, steps -- */}
       <LandingHeader>
         <div className="lph-canvas lph-header-canvas">
           <Link href="/pricing" className="lph-brand" aria-label={`${PRODUCT_NAME} home`}>
-            <Image className="lph-seal" src="/brand/logo-mark.webp" alt="" width={66} height={52} priority />
+            <span className="wh-brand-mark" aria-hidden="true">W</span>
             <b>{PRODUCT_NAME}</b>
             <span>{TAGLINE}</span>
           </Link>
 
           <LandingNavigation />
 
-          <div className="lph-header-actions"><LandingHeaderActions /></div>
+          <div className="lph-header-actions"><Heart className="wh-header-heart" aria-hidden="true" /><LandingHeaderActions /></div>
         </div>
       </LandingHeader>
 
-      <section className="lp-cinematic lp-cinematic--showcase" aria-labelledby="cinematic-title">
-        <div className="lp-wrap lp-cinematic-content">
-          <div className="lp-cinematic-copy">
-            <p className="lp-cinematic-kicker"><span />YOUR WEDDING. EVERY POINT OF VIEW.</p>
-            <h1 id="cinematic-title"><span className="lp-title-line"><span>Your day.</span></span>{' '}<span className="lp-title-line"><span>Every perspective.</span></span>{' '}<span className="lp-title-line"><span><em>Forever yours.</em></span></span></h1>
-            <p className="lp-cinematic-description">From the first happy tears to the last dance.<br className="lp-cinematic-break" /> Bring every guest&rsquo;s photos, films and wishes<br className="lp-cinematic-break" /> together in one beautiful, private gallery.</p>
-            <div className="lp-cinematic-actions">
-              <LandingHeroCta />
-              <a className="lp-cinematic-link" href="#gallery">Explore the gallery <ArrowRight aria-hidden="true" /></a>
-            </div>
-            <div className="lp-cinematic-proof">
-              <div className="lp-cinematic-avatars" aria-hidden="true">
-                {[1, 2, 3, 4, 5].map((guest) => <Image key={guest} src={`/marketing/avatars/guest-${guest}.webp`} alt="" width={42} height={42} sizes="42px" />)}
-              </div>
-              <div>
-                <div className="lp-cinematic-stars" role="img" aria-label="5 out of 5 stars">{Array.from({ length: 5 }, (_, index) => <Star key={index} aria-hidden="true" />)}</div>
-                <span>Trusted by <strong>10,000+</strong> couples</span>
-              </div>
-            </div>
+      <section className="wh-hero" id="home" aria-labelledby="home-title">
+        <div className="wh-hero-canvas">
+          <div className="wh-art">
+            <Image src="/marketing/landing/hero-art.jpg" alt="Wedding Studio on two phones, with a shared wedding gallery, guest memories and a Scan & Share invitation" fill priority sizes="(max-width: 899px) 100vw, 60vw" />
           </div>
-        </div>
-        <figure className="lp-cinematic-showcase">
-          <Image
-            src="/marketing/landing/hero-app-showcase-2.webp"
-            alt="The Wedding Studio app on two phones: the home screen with photo, video and message counts, a shared guest gallery, and a Scan & Share QR code for guests to add their photos and wishes to the wedding gallery."
-            width={1672}
-            height={941}
-            priority
-            sizes="(min-width: 1200px) 82vw, 100vw"
-          />
-        </figure>
-      </section>
-
-      <section className="lph-strip-band" id="features" aria-label="Features">
-        <div className="lph-canvas">
-          <ul className="lph-strip">
-            {FEATURES.map(({ Icon, title, sub }) => (
-              <li key={title}>
-                <span className="lph-strip-ic" aria-hidden="true"><Icon /></span>
-                <span className="lph-strip-text">
-                  <b>{title}</b>
-                  <span>{sub}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="lph-how" id="how">
-        <div className="lp-wrap lp-story">
-          <div className="lp-story-intro">
-            <p className="lp-eyebrow"><span>01</span> Effortless from the start</p>
-            <h2 className="lp-h2">Be in the moment.<br /><em>We&rsquo;ll keep it.</em></h2>
-            <p className="lp-lede">Less chasing photos. More celebrating with the people you love.</p>
-            <div className="lp-story-photo">
-              <Image src={photo('ribbon-3', '/marketing/gallery-samples/ribbon-3.webp')} alt="Wedding guests laughing together in a sunlit garden" fill sizes="(max-width: 760px) 90vw, 40vw" />
-              <span>The best moments are never posed.</span>
-            </div>
-          </div>
-          <div className="lp-story-steps">
-            <p className="lp-section-note">YOUR DAY, IN FOUR SIMPLE STEPS</p>
-            <ol className="lph-steps">
-              {STEPS.map(({ n, title, body }) => (
-                <li className="lph-step" key={n}>
-                  <span className="lph-step-n" aria-hidden="true">{n}</span>
-                  <span className="lph-step-text"><b>{title}</b><span>{body.join(' ')}</span></span>
-                  <ArrowRight aria-hidden="true" />
-                </li>
+          <Image className="wh-heart" src="/marketing/landing/heart-left.png" alt="" width={64} height={74} />
+          <div className="wh-copy">
+            <p className="wh-eyebrow"><i aria-hidden="true" />For couples, families and friends<i aria-hidden="true" /></p>
+            <h1 id="home-title">Turn Your<br />Special Day into<br /><em>Lasting Memories</em></h1>
+            <p className="wh-description">A simple and beautiful way to collect all your wedding moments<br className="wh-desktop-break" /> from your guests &mdash; photos, videos and messages, all in one private<br className="wh-desktop-break" /> place. No app, no hassle, just a code.</p>
+            <ul className="wh-checks">
+              {['Collect photos & videos from guests', 'Works on web and mobile app', 'Private & secure', 'Real moments, forever'].map(text => (
+                <li key={text}><span><Check aria-hidden="true" /></span>{text}</li>
               ))}
-            </ol>
-            <Link className="lp-textlink" href="/signup">Let&rsquo;s make it yours <ArrowRight /></Link>
+            </ul>
+            <div className="wh-actions">
+              <LandingHeroCta className="wh-primary" />
+              <a className="wh-secondary" href="#packages">See packages</a>
+            </div>
+            <div className="wh-trust">
+              <div className="wh-avatars" aria-hidden="true">
+                {[1, 2, 3, 4, 5].map(guest => <Image key={guest} src={`/marketing/avatars/guest-${guest}.webp`} alt="" width={40} height={40} />)}
+              </div>
+              <div><span>Trusted by 10,000+ couples</span><div className="wh-stars" role="img" aria-label="5 out of 5 stars">{[1, 2, 3, 4, 5].map(n => <Star key={n} aria-hidden="true" />)}</div></div>
+            </div>
           </div>
         </div>
+      </section>
+
+      <section className="wh-feature-band" id="features" aria-label="Features">
+        <ul className="wh-features">
+          {FEATURES.map(({ Icon, title, sub }) => (
+            <li key={title}><span className="wh-feature-icon"><Icon aria-hidden="true" /></span><span><b>{title}</b><small>{sub}</small></span></li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="wh-how" id="how" aria-labelledby="how-title">
+        <h2 id="how-title">How It Works</h2>
+        <p>Get started in just a few simple steps.</p>
+        <ol className="wh-steps">
+          {STEPS.map(({ n, title, body }, index) => (
+            <li key={n}>
+              <span className="wh-step-number">{n}</span>
+              <Image src={`/marketing/landing/step-${index + 1}.png`} alt="" width={88} height={88} />
+              <div><h3>{title}</h3><p>{body.join(' ')}</p></div>
+              {index < STEPS.length - 1 && <span className="wh-step-arrow" aria-hidden="true"><ArrowRight /></span>}
+            </li>
+          ))}
+        </ol>
       </section>
 
       {/* ------------------------------------------------------- gallery -- */}

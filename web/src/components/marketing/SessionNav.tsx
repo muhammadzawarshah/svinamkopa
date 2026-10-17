@@ -49,19 +49,19 @@ export function LandingHeaderActions() {
   return (
     <>
       {!home && <Link className="lp-nav-signin" href="/login"><span>Sign In</span></Link>}
-      <Link className="lph-dash" href={home || '/signup'}>
-        {home ? 'Dashboard' : 'Get started'} <ArrowRight />
+      <Link className="lph-dash" href={home || '/login'}>
+        Open Dashboard <ArrowRight />
       </Link>
     </>
   );
 }
 
 /** The redesigned hero's primary button. */
-export function LandingHeroCta() {
+export function LandingHeroCta({ className = 'lph-btn' }: { className?: string }) {
   const home = useHome();
   return (
-    <Link className="lph-btn" href={home || '/signup'}>
-      {home ? 'Open your dashboard' : 'Create your wedding'} <ArrowRight />
+    <Link className={className} href={home || '/login'}>
+      Open your dashboard <ArrowRight />
     </Link>
   );
 }
