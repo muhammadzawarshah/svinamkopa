@@ -16,7 +16,8 @@ import {
   ImageUp,
   KeyRound,
   LogOut,
-  ShieldCheck,
+  Menu,
+  X,
   StickyNote,
   UserCheck,
   Users,
@@ -59,6 +60,7 @@ export function AdminSidebar({ onLogout, canManageAccessCodes = false, can }: {
   // Highlight the section currently in view so the operator always knows where
   // they are in the dashboard.
   const [active, setActive] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
     const ids = canManageAccessCodes ? [...SECTIONS, ['visitors'], ['access-codes']] : SECTIONS;
     const els = ids
@@ -80,17 +82,18 @@ export function AdminSidebar({ onLogout, canManageAccessCodes = false, can }: {
   }, [canManageAccessCodes]);
 
   return (
-    <aside className="admin-sidebar">
+    <aside className={`admin-sidebar${menuOpen ? ' is-open' : ''}`}>
       <div className="admin-brand">
-        <span className="admin-brand-mark"><ShieldCheck size={18} /></span>
+        <span className="admin-brand-mark"><Heart size={20} /></span>
         <span className="admin-brand-text">
-          <strong>Wedding Manager</strong>
-          <small>Owner dashboard</small>
+          <strong>Wedding Studio</strong>
+          <small>Wedding manager</small>
         </span>
       </div>
-      <nav>
+      <button type="button" className="studio-icon-button admin-menu-toggle" aria-controls="wedding-section-nav" aria-expanded={menuOpen} aria-label={menuOpen ? 'Close wedding navigation' : 'Open wedding navigation'} onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20}/> : <Menu size={20}/>}</button>
+      <nav id="wedding-section-nav" aria-label="Wedding sections">
         {sections.map(([id, label, Icon]) => (
-          <a key={id} href={sectionHref(id)} className={active === id ? 'active' : undefined}><Icon size={17} />{label}</a>
+          <a key={id} href={sectionHref(id)} className={active === id ? 'active' : undefined} aria-current={active === id ? 'location' : undefined} onClick={()=>setMenuOpen(false)}><Icon size={17} />{label}</a>
         ))}
       </nav>
       <div className="admin-sidebar-foot">

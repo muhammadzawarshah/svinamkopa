@@ -152,7 +152,7 @@ export default function SuperAdminPage() {
         </aside>
 
         {/* ---- main ----------------------------------------------------- */}
-        <main className="pf-admin-main">
+        <div className="pf-admin-main">
 
           {/* Mobile tab strip — hidden on desktop */}
           <div className="pf-admin-mobile-tabs" role="tablist">
@@ -197,7 +197,7 @@ export default function SuperAdminPage() {
             {tab === 'packages'   && <PackagesPanel />}
             {tab === 'images'     && <SiteImagesPanel />}
           </div>
-        </main>
+        </div>
       </div>
     </PlatformShell>
   );
@@ -287,7 +287,6 @@ function OverviewPanel({ onNavigate }: { onNavigate: (tab: TabKey) => void }) {
 
   return (
     <>
-      <WeddingDateAlerts />
       {/* KPI strip */}
       <div className="pf-grid pf-grid-4">
         <Stat value={data.accounts}           label="Weddings" />
@@ -296,8 +295,10 @@ function OverviewPanel({ onNavigate }: { onNavigate: (tab: TabKey) => void }) {
         <Stat value={data.trials}             label="On free trial" accent="trial" />
       </div>
 
+      <WeddingDateAlerts />
+
       {/* Two-column second row: Revenue + Attention */}
-      <div className="pf-grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', marginTop: 16 }}>
+      <div className="pf-grid studio-admin-summary" style={{ marginTop: 18 }}>
 
         {/* Revenue panel */}
         <div className="pf-card">

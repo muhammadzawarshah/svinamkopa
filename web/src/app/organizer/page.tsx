@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { weddingCalendarDate } from '@/lib/wedding-date';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -26,7 +27,7 @@ function startOfToday(): number {
 
 function dateOf(wedding: Wedding): number | null {
   if (!wedding.weddingDate) return null;
-  const time = new Date(wedding.weddingDate).getTime();
+  const time = weddingCalendarDate(wedding.weddingDate).getTime();
   return Number.isNaN(time) ? null : time;
 }
 

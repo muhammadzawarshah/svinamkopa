@@ -62,7 +62,7 @@ export default function AdminPage() {
             {/* Organisers only: which of their weddings this screen is editing. */}
             <WeddingSwitcher />
             <span className="eyebrow">{isOwner ? 'Owner workspace' : 'Content management'}</span>
-            <h1>{isOwner ? 'Everything for your wedding' : 'Admin dashboard'}</h1>
+            <h1>{isOwner ? 'Make your day unforgettable' : 'Your wedding dashboard'}</h1>
             <p className="admin-header-copy">
               {isOwner
                 ? 'Manage your website, guest experience, content and team access from one place.'
@@ -140,7 +140,7 @@ export default function AdminPage() {
               <h2>Uploads publish automatically</h2>
             </div>
             <p className={'panel-note'}>
-              The approval queue has been removed. Use the super-admin code at the wedding access gate, then manage or delete media directly from Memories, Reels, or Photos.
+              Photos and videos shared by your guests appear in your memories. Open the feed to browse and manage them.
             </p>
             <a className={'primary-button'} href={'/memories'}>Open memories</a>
           </section>

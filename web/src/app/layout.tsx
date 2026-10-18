@@ -5,6 +5,7 @@ import { AccessGate } from '@/components/AccessGate';
 import { LanguageProvider } from '@/components/LanguageProvider';
 import { LANG_COOKIE, isLang, type Lang } from '@/lib/i18n';
 import './globals.css';
+import '@/styles/workspace.css';
 const serif = Cormorant_Garamond({ subsets: ['latin'], variable: '--font-serif', weight: ['400', '500', '600', '700'] });
 const sans = Montserrat({ subsets: ['latin'], variable: '--font-sans', weight: ['400', '500', '600', '700'] });
 /** Fraunces — optical-size display face used for the superadmin section headings. */

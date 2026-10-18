@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ArrowUpRight, CalendarHeart, CreditCard, Heart, LayoutDashboard, LogOut, Menu, Settings2, ShieldCheck, Users, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
@@ -38,6 +39,8 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [user, setUser] = useState<PlatformUser | null>(null);
   const [ready, setReady] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const workspace = /^\/(dashboard|organizer|superadmin)(\/|$)/.test(pathname);
 
   const isSuperAdmin = pathname === '/superadmin' || pathname.startsWith('/superadmin/');
 
@@ -58,6 +61,36 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
     clearPlatformSession();
     router.push('/login');
   };
+
+  if (workspace) {
+    const organizer = pathname.startsWith('/organizer');
+    const links = organizer
+      ? [{href:'/organizer',label:'My weddings',icon:CalendarHeart},{href:'/organizer/team',label:'Team members',icon:Users}].filter(link => link.href !== '/organizer/team' || user?.role === 'organizer_owner')
+      : [{href:'/dashboard',label:'Overview',icon:LayoutDashboard},{href:'/dashboard#site-setup',label:'Wedding setup',icon:Heart},...(user?.role === 'client' ? [] : [{href:'/dashboard#billing',label:'Packages & billing',icon:CreditCard}]),{href:'/dashboard#account',label:'Account settings',icon:Settings2}];
+    return <div className={`pf pf-workspace${isSuperAdmin ? ' pf-workspace-admin' : ''}`}>
+      <a className="studio-skip" href="#workspace-main">Skip to content</a>
+      <div className="pf-shell">
+        <header className="studio-topbar">
+          <Link href="/pricing" className="studio-brand"><span className="studio-brand-icon"><Heart size={21} /></span><span>Wedding Studio<small>Your moments, forever</small></span></Link>
+          <div className="studio-context"><span />{isSuperAdmin ? 'Platform administration' : organizer ? 'Organiser workspace' : 'Your wedding workspace'}</div>
+          <div className="studio-top-actions">
+            <Link href="/pricing" className="studio-package-link">View packages <ArrowUpRight size={15} /></Link>
+            {ready && user && <><div className="studio-user"><span className="studio-avatar">{initials(user)}</span><span><strong>{user.fullName || 'My account'}</strong><small>{isSuperAdmin ? 'Administrator' : organizer ? 'Wedding organiser' : 'Wedding account'}</small></span></div><button type="button" className="studio-icon-button" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={18} /></button></>}
+            {!isSuperAdmin && <button type="button" className="studio-icon-button studio-menu-toggle" aria-expanded={menuOpen} aria-controls="studio-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20}/> : <Menu size={20}/>}</button>}
+          </div>
+        </header>
+        <div className={`studio-workspace-body${isSuperAdmin ? ' studio-workspace-full' : ''}`}>
+          {!isSuperAdmin && <aside className={`studio-rail${menuOpen ? ' is-open' : ''}`} id="studio-navigation">
+            <p className="studio-nav-label">Workspace</p>
+            <nav aria-label="Workspace navigation">{links.map(({href,label,icon:Icon})=><Link key={href} href={href} onClick={()=>setMenuOpen(false)} aria-current={!href.includes('#') && (pathname===href || (href==='/organizer' && pathname.startsWith('/organizer/weddings/'))) ? 'page' : undefined}><Icon size={18}/><span>{label}</span></Link>)}</nav>
+            <div className="studio-rail-note"><span className="studio-note-icon"><Heart size={20}/></span><strong>A little planning.<br/>A lifetime of memories.</strong><p>Everything for your special day, together in one place.</p></div>
+            <div className="studio-rail-footer"><ShieldCheck size={16}/><span>Your private workspace</span></div>
+          </aside>}
+          <main className="studio-main" id="workspace-main" tabIndex={-1}>{children}</main>
+        </div>
+      </div>
+    </div>;
+  }
 
   return (
     <div className="pf">

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { weddingCalendarDate } from '@/lib/wedding-date';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, Pencil } from 'lucide-react';
@@ -20,7 +21,7 @@ import { readPlatformToken } from '@/lib/platform-session';
 /** `Saturday · 25 June 2040` — never the bare `6/25/2040` a raw date gives. */
 function formatWeddingDate(value: string | null): string {
   if (!value) return 'Date not set yet';
-  const date = new Date(value);
+  const date = weddingCalendarDate(value);
   if (Number.isNaN(date.getTime())) return 'Date not set yet';
   const weekday = date.toLocaleDateString('en-GB', { weekday: 'long' });
   const rest = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -189,7 +190,6 @@ export function WeddingDetailApp({ weddingId }: { weddingId: string }) {
   return (
     <PlatformShell>
       <div className="ow">
-        <CustomerDataPanel tenantId={id} />
         <Link href="/organizer" className="ow-back">← All weddings</Link>
 
         <header className="ow-masthead">
@@ -244,6 +244,7 @@ export function WeddingDetailApp({ weddingId }: { weddingId: string }) {
             </>
           )}
         </header>
+        <CustomerDataPanel tenantId={id} />
 
         {error && <p className="ow-error">{error}</p>}
 

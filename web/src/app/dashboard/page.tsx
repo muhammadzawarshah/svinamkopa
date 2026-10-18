@@ -1,5 +1,6 @@
 'use client';
 
+import { ArrowUpRight, Camera, Globe2, KeyRound, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { BillingCycleSwitch, PlanCards } from '@/components/platform/PlanCards';
@@ -122,41 +123,41 @@ export default function DashboardPage() {
       <div className="pf-dashboard">
       <div className="pf-spread pf-dashboard-heading" style={{ margin: '30px 0 6px' }}>
         <div>
-          <span className="pf-eyebrow">Your workspace</span>
-          <h1 className="pf-title" style={{ fontSize: 34, margin: '8px 0 0' }}>{tenant?.name ?? 'Your wedding'}</h1>
+          <span className="pf-eyebrow"><Sparkles size={14} /> Your wedding, beautifully organised</span>
+          <h1 className="pf-title" style={{ fontSize: 34, margin: '8px 0 0' }}>{tenant?.name ?? 'Your wedding'}</h1><p className="studio-welcome-copy">A special place for every detail and every memory.</p>
         </div>
         <span className="pf-tag pf-tag-accent">{planSummary(entitlement)}</span>
       </div>
       {error && <p className="pf-error">{error}</p>}
 
-      <div className="pf-grid pf-grid-3" style={{ marginTop: 24 }}>
+      <div className="pf-grid pf-grid-3 studio-quick-cards" style={{ marginTop: 24 }}>
         <div className="pf-card">
-          <h3 className="pf-card-title">Memories feed</h3>
+          <span className="studio-card-icon"><Camera size={22}/></span><h3 className="pf-card-title">Your memories</h3>
           <p className="pf-card-sub">Guest photos, stories, reactions and comments.</p>
           {features.includes('memories') ? (
-            <a className="pf-btn pf-btn-primary pf-btn-block" href={siteLink('/memories')}>Open the feed</a>
+            <a className="pf-btn pf-btn-primary pf-btn-block" href={siteLink('/memories')}>Explore memories <ArrowUpRight size={16}/></a>
           ) : (
             <p className="pf-hint">Included in the Memories and Complete packages.</p>
           )}
         </div>
         <div className="pf-card">
-          <h3 className="pf-card-title">Wedding website</h3>
+          <span className="studio-card-icon is-lilac"><Globe2 size={22}/></span><h3 className="pf-card-title">Wedding website</h3>
           <p className="pf-card-sub">Schedule, venue, families, gifts and live stream.</p>
           {features.includes('website') ? (
-            <a className="pf-btn pf-btn-primary pf-btn-block" href={siteLink('/website')}>Open the website</a>
+            <a className="pf-btn pf-btn-primary pf-btn-block" href={siteLink('/website')}>View website <ArrowUpRight size={16}/></a>
           ) : (
             <p className="pf-hint">Included in the Wedding Website and Complete packages.</p>
           )}
         </div>
         <div className="pf-card">
-          <h3 className="pf-card-title">Guest code</h3>
+          <span className="studio-card-icon is-sage"><KeyRound size={22}/></span><h3 className="pf-card-title">Invite your guests</h3>
           <p className="pf-card-sub">Give this to your guests — it is all they need.</p>
           <p><span className="pf-code">{guestCode ?? '––––'}</span></p>
           <a className="pf-btn pf-btn-sm" href={siteLink('/admin')} style={{ marginTop: 12 }}>Manage your site</a>
         </div>
       </div>
 
-      <section className="pf-card" style={{ marginTop: 24 }}>
+      <section className="pf-card studio-setup-card" id="site-setup" style={{ marginTop: 24 }}>
         <div className="pf-spread">
           <div>
             <h2 className="pf-card-title" style={{ fontSize: 19 }}>Set up your wedding site</h2>
@@ -198,7 +199,7 @@ export default function DashboardPage() {
         </div>
       ) : (
         <>
-          <h2 className="pf-section-title">Packages</h2>
+          <h2 className="pf-section-title" id="billing">Find your perfect package</h2>
           <p className="pf-muted" style={{ marginTop: -6 }}>
             Change package at any time. You are charged the new rate from the moment it starts.
           </p>
@@ -285,7 +286,7 @@ function ChangePassword() {
 
   return (
     <>
-      <h2 className="pf-section-title">Account</h2>
+      <h2 className="pf-section-title" id="account">Account settings</h2>
       <form className="pf-card pf-form" onSubmit={submit} style={{ maxWidth: 460 }}>
         <h3 className="pf-card-title">Change password</h3>
         <p className="pf-card-sub">
