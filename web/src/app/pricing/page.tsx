@@ -1,100 +1,46 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Camera,
-  Check,
-  Cloud,
-  Share2,
-  Smartphone,
-  Facebook,
-  Heart,
-  Instagram,
-  Lock,
-  Star,
-  Users,
-  Youtube,
-} from 'lucide-react';
+import { ArrowRight, Camera, Heart, Lock, Smartphone } from 'lucide-react';
 import { LandingHeader } from '@/components/marketing/LandingHeader';
-import { LandingMotion } from '@/components/marketing/LandingMotion';
 import { LandingNavigation } from '@/components/marketing/LandingNavigation';
 import { PricingSection } from '@/components/marketing/PricingSection';
-import {
-  FooterSessionLink,
-  HeroSessionCta,
-  LandingHeaderActions,
-  LandingHeroCta,
-} from '@/components/marketing/SessionNav';
+import { WeddingMemoriesCollage } from '@/components/marketing/WeddingMemoriesCollage';
+import { FooterSessionLink, HeroSessionCta, LandingHeaderActions, LandingHeroCta } from '@/components/marketing/SessionNav';
 import '@/styles/landing.css';
-import '@/styles/landing-hero.css';
-import '@/styles/landing-reference-theme.css';
-import '@/styles/landing-editorial.css';
-import '@/styles/landing-cinematic.css';
-import '@/styles/landing-navigation.css';
-import '@/styles/landing-motion.css';
-import '@/styles/landing-colors.css';
-import '@/styles/landing-home-reference.css';
-import { BrandLogo } from '@/components/brand/BrandLogo';
+import '@/styles/landing-sage.css';
 
 export const metadata = {
   title: 'Wedding Studio',
   description: 'A wedding website and a shared guest memories feed, in one private space.',
 };
-
-const PRODUCT_NAME = 'Wedding Studio';
-const TAGLINE = 'Your Moments, Forever';
-
-const API_URL =
-  process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
-
-/**
- * Social accounts, when there are any.
- *
- * Empty means the icon still renders — the footer is designed around the row —
- * but as plain marks rather than links, because a link to nowhere is worse
- * than a mark that does nothing. Fill a URL in and it becomes a real link.
- */
-const SOCIAL: Array<{ key: string; label: string; url: string; Icon: typeof Instagram }> = [
-  { key: 'instagram', label: 'Instagram', url: '', Icon: Instagram },
-  { key: 'facebook', label: 'Facebook', url: '', Icon: Facebook },
-  { key: 'youtube', label: 'YouTube', url: '', Icon: Youtube },
-];
-
-const NAV = [
-  { href: '#home', label: 'Home', active: true },
-  { href: '#features', label: 'Features' },
-  { href: '#packages', label: 'Packages' },
-  { href: '#gallery', label: 'Gallery' },
-  { href: '#how', label: 'How It Works' },
-  { href: '#faq', label: 'FAQ' },
-];
-
+const API_URL = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
 const FEATURES = [
-  { Icon: Camera, title: 'Collect', sub: 'Photos & Videos' },
-  { Icon: Lock, title: 'Private', sub: 'Only invited guests' },
-  { Icon: Smartphone, title: 'Mobile App', sub: 'iOS & Android' },
-  { Icon: Users, title: 'Easy for Guests', sub: 'No App Needed' },
-  { Icon: Cloud, title: 'Cloud Storage', sub: 'All moments in one place' },
-  { Icon: Share2, title: 'Share & Download', sub: 'Beautiful albums' },
-  { Icon: Heart, title: 'Real Emotions', sub: 'Messages from loved ones' },
+  { Icon: Camera, title: 'Every little moment', sub: 'Photos, videos & heartfelt wishes' },
+  { Icon: Heart, title: 'Made for your story', sub: 'Your own beautiful wedding space' },
+  { Icon: Smartphone, title: 'Simple for everyone', sub: 'No app needed for guests' },
+  { Icon: Lock, title: 'Private & secure', sub: 'Only shared with your people' },
 ];
-const GALLERY_PHOTOS = [
-  { key: 'detail', alt: 'Bride beneath an arch of blush roses' },
-  { key: 'ribbon-1', alt: 'Newlyweds walking through a shower of petals' },
-  { key: 'ribbon-2', alt: 'Blush and ivory wedding bouquet' },
-  { key: 'ribbon-3', alt: 'Wedding guests sharing a laugh' },
-  { key: 'ribbon-4', alt: 'Gold wedding bands with rose petals' },
-  { key: 'ribbon-5', alt: 'A first dance under warm fairy lights' },
-  { key: 'venue', alt: 'Candlelit wedding reception tables' },
-];
-
 const STEPS = [
-  { n: '01', title: 'Create Your Event', body: ['Set up your wedding event', 'in minutes and get your', 'unique code.'] },
-  { n: '02', title: 'Share with Guests', body: ['Share the code or QR with', 'your guests. No app', 'needed.'] },
-  { n: '03', title: 'Guests Upload', body: ['Guests share their photos,', 'videos and messages in', 'real-time.'] },
-  { n: '04', title: 'Relive Forever', body: ['All your memories in one', 'beautiful, private gallery', 'to keep forever.'] },
+  { title: 'Create your event', body: 'Set up your wedding in minutes and get your unique invitation code.' },
+  { title: 'Invite your people', body: 'Share your link or QR code with the people who make your day special.' },
+  { title: 'Collect the moments', body: 'Guests add photos, videos and messages from any phone.' },
+  { title: 'Relive it all', body: 'Return to your private gallery and download your favourite memories.' },
 ];
-
+function Botanical({ className = '' }: { className?: string }) {
+  return <svg className={`sage-botanical ${className}`} viewBox="0 0 180 300" fill="none" aria-hidden="true">
+    <path d="M25 294C48 221 65 144 144 16M65 185L19 133M89 128L157 92M115 69L87 21" stroke="currentColor" strokeWidth="1.2" />
+    <g fill="currentColor" fillOpacity=".22" stroke="currentColor" strokeWidth=".6">
+      <path d="M43 242C-1 232 0 202 2 190C33 198 45 214 43 242Z" />
+      <path d="M50 218C88 222 108 193 111 179C77 179 57 191 50 218Z" />
+      <path d="M65 185C29 180 15 151 19 133C48 140 65 160 65 185Z" />
+      <path d="M77 151C105 162 138 138 144 117C112 115 89 131 77 151Z" />
+      <path d="M96 113C62 103 52 72 57 58C84 70 97 88 96 113Z" />
+      <path d="M106 88C135 99 158 79 170 55C135 53 117 65 106 88Z" />
+      <path d="M123 51C102 51 86 38 87 21C108 24 120 35 123 51Z" />
+      <path d="M135 31C129 8 147 1 157 2C162 17 148 29 135 31Z" />
+    </g>
+  </svg>;
+}
 const FAQS = [
   {
     q: 'Do guests need to install anything?',
@@ -122,14 +68,6 @@ const FAQS = [
   },
 ];
 
-/**
- * Where each photo comes from.
- *
- * The platform owner can replace any of them from their console; whatever
- * they have not replaced falls back to the file this app ships with, so the
- * page is never missing an image. A failed lookup falls back the same way —
- * the marketing page must render even when the API is having a bad minute.
- */
 async function photoSources(): Promise<(key: string, fallback?: string) => string> {
   let overrides: Record<string, string> = {};
   try {
@@ -146,252 +84,112 @@ async function photoSources(): Promise<(key: string, fallback?: string) => strin
   };
 }
 
+
 export default async function PricingPage() {
   const photo = await photoSources();
-
   return (
-    <div className="lp lp-reference" id="top">
-      <LandingMotion />
-      {/* ------------------------------------- header, hero, strip, steps -- */}
+    <div className="lp sage-home" id="top">
       <LandingHeader>
-        <div className="lph-canvas lph-header-canvas">
-          <Link href="/pricing" className="lph-brand" aria-label={`${PRODUCT_NAME} home`}>
-            <span className="wh-brand-mark" aria-hidden="true">W</span>
-            <b>{PRODUCT_NAME}</b>
-            <span>{TAGLINE}</span>
-          </Link>
-
+        <div className="sage-header-inner">
+          <Link href="/pricing" className="sage-brand" aria-label="Svinamkopa home">
+              <Image className="sage-brand-logo" src="/brand/svinamkopa-logo.jpeg" alt="svinamkop&#257; lv" width={72} height={72} sizes="(max-width: 620px) 60px, 72px" priority />
+            </Link>
           <LandingNavigation />
-
-          <div className="lph-header-actions"><Heart className="wh-header-heart" aria-hidden="true" /><LandingHeaderActions /></div>
+          <div className="lph-header-actions"><LandingHeaderActions /></div>
         </div>
       </LandingHeader>
-
-      <section className="wh-hero" id="home" aria-labelledby="home-title">
-        <div className="wh-hero-canvas">
-          <div className="wh-art">
-            <Image src="/marketing/landing/hero-art.jpg" alt="Wedding Studio on two phones, with a shared wedding gallery, guest memories and a Scan & Share invitation" fill priority sizes="(max-width: 899px) 100vw, 60vw" />
+      <main>
+        <section className="sage-hero" id="home" aria-labelledby="home-title">
+          <div className="sage-hero-photo"><Image src={photo('hero', '/marketing/landing/hero-sage-hd.webp')} alt="Bride and groom touching foreheads beside ivory roses in a sunlit courtyard" fill priority sizes="100vw" /></div>
+          <Botanical className="sage-hero-leaves" />
+          <div className="sage-container sage-hero-inner">
+            <div className="sage-hero-copy">
+              <p className="sage-eyebrow">Your wedding. Our passion.</p>
+              <h1 id="home-title">Your day.<br />Our beautiful<br />story.</h1>
+              <p className="sage-description">From the first hello to forever, collect the real moments, the little details and the big emotions &mdash; so you can relive them for a lifetime.</p>
+              <div className="sage-actions"><LandingHeroCta className="sage-button" /><a className="sage-text-link" href="#gallery">Explore gallery <ArrowRight /></a></div>
+            </div>
+            <span className="sage-handwritten" aria-hidden="true">Real moments.<br />Real love.<Heart /></span>
           </div>
-          <Image className="wh-heart" src="/marketing/landing/heart-left.png" alt="" width={64} height={74} />
-          <div className="wh-copy">
-            <p className="wh-eyebrow"><i aria-hidden="true" />For couples, families and friends<i aria-hidden="true" /></p>
-            <h1 id="home-title">Turn Your<br />Special Day into<br /><em>Lasting Memories</em></h1>
-            <p className="wh-description">A simple and beautiful way to collect all your wedding moments<br className="wh-desktop-break" /> from your guests &mdash; photos, videos and messages, all in one private<br className="wh-desktop-break" /> place. No app, no hassle, just a code.</p>
-            <ul className="wh-checks">
-              {['Collect photos & videos from guests', 'Works on web and mobile app', 'Private & secure', 'Real moments, forever'].map(text => (
-                <li key={text}><span><Check aria-hidden="true" /></span>{text}</li>
-              ))}
-            </ul>
-            <div className="wh-actions">
-              <LandingHeroCta className="wh-primary" />
-              <a className="wh-secondary" href="#packages">See packages</a>
-            </div>
-            <div className="wh-trust">
-              <div className="wh-avatars" aria-hidden="true">
-                {[1, 2, 3, 4, 5].map(guest => <Image key={guest} src={`/marketing/avatars/guest-${guest}.webp`} alt="" width={40} height={40} />)}
-              </div>
-              <div><span>Trusted by 10,000+ couples</span><div className="wh-stars" role="img" aria-label="5 out of 5 stars">{[1, 2, 3, 4, 5].map(n => <Star key={n} aria-hidden="true" />)}</div></div>
-            </div>
+        </section>
+        <section className="sage-feature-band" id="features" aria-label="Features">
+          <ul className="sage-container sage-features">{FEATURES.map(({ Icon, title, sub }) => <li key={title}><Icon aria-hidden="true" /><div><b>{title}</b><span>{sub}</span></div></li>)}</ul>
+        </section>
+        <section className="sage-story" id="story" aria-labelledby="story-title">
+          <div className="sage-container sage-story-grid">
+            <div className="sage-story-art"><div className="sage-arch"><Image src={photo('ribbon-4', '/marketing/western-sage/ribbon-4.webp')} alt="Gold wedding bands nestled beside blush roses on ivory linen" fill sizes="(max-width: 700px) 75vw, 32vw" /></div><Botanical /><span className="sage-photo-caption">A little piece of forever</span></div>
+            <div className="sage-story-copy"><p className="sage-eyebrow">Our story</p><h2 id="story-title">Two hearts,<br />one journey.</h2><p className="sage-description">Every love story is unique. Wedding Studio brings yours together in one beautiful, private space &mdash; from your wedding website to all the memories your guests capture along the way.</p><a className="sage-button sage-button-outline" href="#how">See how it works <ArrowRight /></a></div>
           </div>
-        </div>
-      </section>
-
-      <section className="wh-feature-band" id="features" aria-label="Features">
-        <ul className="wh-features">
-          {FEATURES.map(({ Icon, title, sub }) => (
-            <li key={title}><span className="wh-feature-icon"><Icon aria-hidden="true" /></span><span><b>{title}</b><small>{sub}</small></span></li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="wh-how" id="how" aria-labelledby="how-title">
-        <h2 id="how-title">How It Works</h2>
-        <p>Get started in just a few simple steps.</p>
-        <ol className="wh-steps">
-          {STEPS.map(({ n, title, body }, index) => (
-            <li key={n}>
-              <span className="wh-step-number">{n}</span>
-              <Image src={`/marketing/landing/step-${index + 1}.png`} alt="" width={88} height={88} />
-              <div><h3>{title}</h3><p>{body.join(' ')}</p></div>
-              {index < STEPS.length - 1 && <span className="wh-step-arrow" aria-hidden="true"><ArrowRight /></span>}
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* ------------------------------------------------------- gallery -- */}
-      <section className="lp-section" id="gallery">
-        <div className="lp-wrap">
-          <div className="lp-editorial-head">
-            <div>
-              <p className="lp-eyebrow"><span>02</span> A different point of view</p>
-              <h2 className="lp-h2">One beautiful day.<br /><em>A thousand little stories.</em></h2>
-            </div>
-            <div className="lp-editorial-aside">
-              <p className="lp-lede">The happy tears. The dance-floor chaos. The things you missed while making memories of your own.</p>
-              <Link className="lp-textlink" href="/signup">Create your own gallery <ArrowRight /></Link>
+        </section>
+        <section className="sage-gallery" id="gallery" aria-labelledby="gallery-title">
+          <div className="sage-container sage-gallery-grid">
+            <div className="sage-gallery-copy"><p className="sage-eyebrow">Our gallery</p><h2 id="gallery-title">Moments that<br />last forever.</h2><p className="sage-description">The happy tears, the little details, the last dance. A place for every perspective of your beautiful day.</p><a className="sage-button" href="#more-moments">Explore the moments <ArrowRight /></a></div>
+            <div className="sage-gallery-photos">
+              <figure className="sage-gallery-tall"><Image src={photo('detail', '/marketing/western-sage/detail.webp')} alt="A bride in an ivory lace wedding dress beneath a sunlit stone garden arch" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
+              <figure><Image src={photo('ribbon-2', '/marketing/western-sage/ribbon-2.webp')} alt="Delicate ivory and blush wedding flowers" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
+              <figure><Image src={photo('venue', '/marketing/western-sage/venue.webp')} alt="Flowers and candlelight at a wedding reception" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
+              <Botanical />
             </div>
           </div>
-          <div className="lp-editorial-gallery">
-            {[
-              { key: 'ribbon-1', label: 'The just-married feeling', alt: 'Newlyweds celebrating beneath a shower of petals' },
-              { key: 'detail', label: 'The main character moment', alt: 'A bride beneath a garden arch of roses' },
-              { key: 'ribbon-2', label: 'The little details', alt: 'An ivory and blush wedding bouquet' },
-              { key: 'ribbon-3', label: 'Your favourite people', alt: 'Wedding guests laughing in a garden' },
-              { key: 'ribbon-5', label: 'One more dance', alt: 'A first dance beneath warm fairy lights' },
-            ].map(({ key, label, alt }, index) => (
-              <figure className={`lp-editorial-photo lp-editorial-photo-${index + 1}`} key={key}>
-                <Image src={photo(key, `/marketing/gallery-samples/${key}.webp`)} alt={alt} fill sizes="(max-width: 600px) 90vw, 33vw" />
-                <figcaption>{label}</figcaption>
-              </figure>
-            ))}
+          <details className="sage-container sage-more" id="more-moments"><summary>More beautiful moments <span aria-hidden="true">+</span></summary><div className="sage-extra-photos">{[
+            { key: 'ribbon-1', alt: 'Newlyweds celebrating with their guests' },
+            { key: 'ribbon-3', alt: 'Wedding guests sharing a laugh' },
+            { key: 'ribbon-5', alt: 'A first dance beneath warm fairy lights' },
+          ].map(({ key, alt }) => <figure key={key}><Image src={photo(key, `/marketing/western-sage/${key}.webp`)} alt={alt} fill sizes="(max-width: 700px) 90vw, 30vw" /></figure>)}</div></details>
+        </section>
+        <WeddingMemoriesCollage memories={[
+          { src: photo('hero', '/marketing/landing/hero-sage-hd.webp'), alt: 'Bride and groom sharing a quiet moment with an ivory rose bouquet', caption: 'Just the two of you' },
+          { src: photo('ribbon-1', '/marketing/western-sage/ribbon-1.webp'), alt: 'Newlyweds celebrating with their guests', caption: 'The just-married feeling' },
+          { src: photo('detail', '/marketing/western-sage/detail.webp'), alt: 'A bride in an ivory lace gown and veil beneath a stone garden arch', caption: 'A moment to remember' },
+          { src: photo('ribbon-2', '/marketing/western-sage/ribbon-2.webp'), alt: 'Ivory and blush wedding flowers', caption: 'The little details' },
+          { src: photo('ribbon-3', '/marketing/western-sage/ribbon-3.webp'), alt: 'Wedding guests sharing a laugh', caption: 'Your favourite people' },
+          { src: photo('ribbon-5', '/marketing/western-sage/ribbon-5.webp'), alt: 'A couple sharing their first dance under fairy lights', caption: 'One more dance' },
+          { src: photo('venue', '/marketing/western-sage/venue.webp'), alt: 'Newlyweds beside candlelit wedding reception tables overlooking a lake', caption: 'An evening full of love' },
+          { src: photo('ribbon-4', '/marketing/western-sage/ribbon-4.webp'), alt: 'Gold wedding rings beside blush roses', caption: 'A little piece of forever' },
+        ]} />
+        <section className="sage-packages" id="packages" aria-labelledby="packages-title">
+          <Botanical /><div className="sage-container"><div className="sage-section-heading"><p className="sage-eyebrow">Our packages</p><h2 id="packages-title">Packages for every love story.</h2><p className="sage-description">Choose the perfect home for your wedding and your memories.</p></div><PricingSection /></div>
+        </section>
+        <section className="sage-how" id="how" aria-labelledby="how-title"><div className="sage-container"><div className="sage-section-heading"><p className="sage-eyebrow">Beautifully simple</p><h2 id="how-title">From your day, to forever.</h2><p className="sage-description">A few little steps. A lifetime of memories.</p></div><ol className="sage-steps">{STEPS.map(({ title, body }, index) => <li key={title}><span>0{index + 1}</span><h3>{title}</h3><p>{body}</p></li>)}</ol></div></section>
+        <section className="sage-faq" id="faq" aria-labelledby="faq-title"><div className="sage-container sage-faq-grid"><div><p className="sage-eyebrow">A little reassurance</p><h2 id="faq-title">Good questions.<br />Simple answers.</h2><p className="sage-description">A few things you might be wondering before your big day.</p></div><div>{FAQS.map(item => <details key={item.q}><summary>{item.q}<span aria-hidden="true">+</span></summary><p>{item.a}</p></details>)}</div></div></section>
+        <section className="sage-closing" aria-labelledby="closing-title">
+          <div className="sage-closing-photo">
+            <Image src={photo('venue', '/marketing/western-sage/venue.webp')} alt="" fill sizes="100vw" />
           </div>
-          <details className="lp-gallery-more">
-            <summary><span className="lp-gallery-more-label">Discover more moments</span><span className="lp-gallery-less-label">Show fewer moments</span></summary>
-            <div className="lp-gallery-extras">
-              {GALLERY_PHOTOS.filter(({ key }) => ['ribbon-4', 'venue'].includes(key)).map(({ key, alt }) => (
-                <div className="lp-tile" key={key}>
-                  <Image src={photo(key, `/marketing/gallery-samples/${key}.webp`)} alt={alt} fill sizes="(max-width: 560px) 90vw, 50vw" />
-                </div>
-              ))}
-            </div>
-          </details>
-        </div>
-      </section>
-
-      <section className="lp-experience">
-        <div className="lp-wrap">
-          <div className="lp-editorial-head">
-            <div>
-              <p className="lp-eyebrow"><span>03</span> Thoughtfully made for you</p>
-              <h2 className="lp-h2">All the love.<br /><em>None of the fuss.</em></h2>
-            </div>
-            <p className="lp-lede">A place for your people to share, and for you to come back to. Long after the last dance.</p>
-          </div>
-          <div className="lp-experience-grid">
-            <article className="lp-experience-photo">
-              <Image src={photo('ribbon-5', '/marketing/gallery-samples/ribbon-5.webp')} alt="A couple sharing their first dance" fill sizes="(max-width: 760px) 90vw, 55vw" />
-              <div className="lp-experience-photo-copy">
-                <Camera aria-hidden="true" />
-                <h3>See the day<br />through their eyes.</h3>
-                <p>Photos, films and heartfelt wishes.<br />One gallery that tells your whole story.</p>
-              </div>
-            </article>
-            <article className="lp-private-card">
-              <div className="lp-private-visual" aria-hidden="true">
-                <span className="lp-private-lock"><Lock /></span>
-                <div className="lp-private-people">
-                  {[1, 2, 3].map((guest) => <Image key={guest} src={`/marketing/avatars/guest-${guest}.webp`} alt="" width={44} height={44} />)}
-                </div>
-                <span className="lp-private-caption">By invitation. With love.</span>
-              </div>
-              <div>
-                <p className="lp-section-note">JUST YOUR INNER CIRCLE</p>
-                <h3>Your people.<br />Your private space.</h3>
-                <p>One invitation link. Your own access code. A gallery shared with the people who belong there.</p>
-              </div>
-            </article>
-          </div>
-          <div className="lp-experience-foot"><span><Users /> No app needed for guests</span><span><Lock /> Private by invitation</span><span><Heart /> Download your favourites</span></div>
-        </div>
-      </section>
-
-      {/* ------------------------------------------------------ packages -- */}
-      <section className="lp-packages" id="packages">
-        <div className="lp-wrap">
-          <div className="lp-packages-head">
-            <p className="lp-eyebrow"><span>04</span> A place for your forever</p>
-            <h2 className="lp-h2">A little space for<br /><em>your big day.</em></h2>
-            <p className="lp-lede">Choose the home that fits your celebration.</p>
-          </div>
-          <PricingSection />
-        </div>
-      </section>
-
-      {/* ----------------------------------------------------------- faq -- */}
-      <section className="lp-section" id="faq">
-        <div className="lp-wrap lp-faq-layout">
-          <div className="lp-faq-intro">
-            <p className="lp-eyebrow"><span>05</span> A little reassurance</p>
-            <h2 className="lp-h2">Good questions.<br /><em>Simple answers.</em></h2>
-            <p className="lp-lede">A few things you might be wondering before your big day.</p>
-            <span className="lp-faq-flower" aria-hidden="true"><Heart /></span>
-          </div>
-          <div className="lp-faq-grid">
-            {FAQS.map((item, index) => (
-              <details className="lp-faq" key={item.q}>
-                <summary><span className="lp-faq-number" aria-hidden="true">0{index + 1}</span><span>{item.q}</span></summary>
-                <p>{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ----------------------------------------------------------- cta -- */}
-      <section className="lp-cta">
-        <div className="lp-cta-photo"><Image src={photo('venue', '/marketing/gallery-samples/venue.webp')} alt="" fill sizes="100vw" /></div>
-        <div className="lp-cta-scrim" />
-        <div className="lp-wrap lp-cta-grid">
-          <div className="lp-cta-copy">
-            <p className="lp-eyebrow">The beginning of your forever</p>
-            <h2 className="lp-h2">Your day deserves<br /><em>to be remembered.</em></h2>
-            <p>Create a home for your wedding and all the moments that come with it.</p>
-            <div className="lp-cta-actions">
+          <div className="sage-container sage-closing-content">
+            <h2 id="closing-title">Your day deserves<br />to be remembered.</h2>
+            <p className="sage-description">Create a private gallery and bring every perspective together<br className="sage-closing-break" /> in one beautiful place.</p>
+            <div className="sage-closing-actions">
               <HeroSessionCta />
-              <a className="lp-btn lp-btn-ghost" href="#packages">View packages</a>
+              <a className="sage-button sage-button-outline" href="#gallery">Explore the gallery <ArrowRight /></a>
             </div>
           </div>
-
-        </div>
-      </section>
-
-      {/* -------------------------------------------------------- footer -- */}
-      <footer className="lp-footer">
-        <div className="lp-wrap lp-footer-signature" aria-hidden="true">Wedding Studio<span>Your moments. Forever.</span></div>
-        <div className="lp-wrap lp-footer-row">
-          <span className="lp-brand">
-            <span className="lp-seal" aria-hidden="true"><BrandLogo /></span>
-            <span className="lp-brand-name">
-              <b>{PRODUCT_NAME}</b>
-              <span>{TAGLINE}</span>
-            </span>
-          </span>
-
-          <div className="lp-footer-mid">
-            <nav className="lp-navlinks" aria-label="Footer">
-              {NAV.map((item) => (
-                <a
-                  key={item.label}
-                  className={`lp-navlink${item.active ? ' is-active' : ''}`}
-                  href={item.href}
-                >
-                  {item.label}
-                </a>
-              ))}
+        </section>
+      </main>
+      <footer className="sage-footer">
+        <div className="sage-container">
+          <div className="sage-footer-main">
+            <Link href="/pricing" className="sage-brand" aria-label="Svinamkopa home">
+              <Image className="sage-brand-logo" src="/brand/svinamkopa-logo.jpeg" alt="svinamkop&#257; lv" width={96} height={96} sizes="96px" />
+            </Link>
+            <nav className="sage-footer-nav" aria-label="Footer">
+              <a href="#home">Home</a>
+              <a href="#story">Our story</a>
+              <a href="#gallery">Gallery</a>
+              <a href="#packages">Packages</a>
+              <a href="#how">How it works</a>
+              <a href="#faq">FAQ</a>
             </nav>
-            <nav className="lp-footer-legal" aria-label="Legal">
-              <Link href="/terms-and-conditions">Terms</Link>
-              <Link href="/community-guidelines">Guidelines</Link>
+            <p className="sage-footer-note">Made with <Heart aria-label="love" /><span>for beautiful stories</span></p>
+          </div>
+          <div className="sage-footer-bottom">
+            <p>&copy; {new Date().getFullYear()} Wedding Studio. All rights reserved.</p>
+            <nav className="sage-legal" aria-label="Legal and account">
+              <Link href="/terms-and-conditions">Terms &amp; conditions</Link>
+              <Link href="/community-guidelines">Community guidelines</Link>
               <FooterSessionLink />
             </nav>
           </div>
-
-          <div className="lp-social">
-            {SOCIAL.filter(({ url }) => url).map(({ key, label, url, Icon }) =>
-              url ? (
-                <a key={key} href={url} aria-label={label} target="_blank" rel="noreferrer">
-                  <Icon />
-                </a>
-              ) : (
-                <span key={key} aria-hidden="true"><Icon /></span>
-              ),
-            )}
-          </div>
-
-          <p className="lp-made">
-            Made with <b>♥</b><br />for beautiful stories
-          </p>
         </div>
       </footer>
     </div>
