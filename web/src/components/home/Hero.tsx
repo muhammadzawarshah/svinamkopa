@@ -13,15 +13,27 @@ const DEFAULT_TAGLINE =
 /** Uppercase first letter of a name, e.g. "Aija" → "A". */
 const initial = (name: string) => (name.trim()[0] ?? '').toUpperCase();
 
+function Botanical({ className = '' }: { className?: string }) {
+  return (
+    <svg className={`hero-botanical ${className}`} viewBox="0 0 180 300" fill="none" aria-hidden="true">
+      <path d="M25 294C48 221 65 144 144 16M65 185L19 133M89 128L157 92M115 69L87 21" stroke="currentColor" strokeWidth="1.2" />
+      <g fill="currentColor" fillOpacity=".22" stroke="currentColor" strokeWidth=".6">
+        <path d="M43 242C-1 232 0 202 2 190C33 198 45 214 43 242Z" />
+        <path d="M50 218C88 222 108 193 111 179C77 179 57 191 50 218Z" />
+        <path d="M65 185C29 180 15 151 19 133C48 140 65 160 65 185Z" />
+        <path d="M77 151C105 162 138 138 144 117C112 115 89 131 77 151Z" />
+        <path d="M96 113C62 103 52 72 57 58C84 70 97 88 96 113Z" />
+        <path d="M106 88C135 99 158 79 170 55C135 53 117 65 106 88Z" />
+        <path d="M123 51C102 51 86 38 87 21C108 24 120 35 123 51Z" />
+        <path d="M135 31C129 8 147 1 157 2C162 17 148 29 135 31Z" />
+      </g>
+    </svg>
+  );
+}
+
 /**
  * The invitation itself: the couple's names on warm paper, with two
  * photographs pinned beside them like keepsakes.
- *
- * The photograph is no longer a full-bleed background behind everything. It
- * used to be, and it fought the words — a scrim dark enough to read the
- * headline over was dark enough to lose the picture. Now the paper carries the
- * type and the photographs are objects on it, which is how an invitation
- * actually works.
  *
  * Every piece of content (names, eyebrow, tagline, button, photos) comes from
  * the admin "Wedding details" panel, with sensible defaults when left blank.
@@ -36,13 +48,22 @@ export function Hero({ overview, paymentMethods, lang = 'en' }: { overview: Wedd
   const eyebrow = overview.heroEyebrow?.trim() || 'Passport Invitation';
   const tagline = overview.heroTagline?.trim() || DEFAULT_TAGLINE;
   const ctaLabel = overview.heroCtaLabel?.trim() || t(lang, 'common.beginJourney');
-  const photo = resolveMedia(overview.heroPhotoUrl?.trim() || '/images/couple_login.jpg');
-  /** The second frame, when the couple gave one; otherwise the same picture. */
-  const photo2 = resolveMedia(overview.heroBackgroundUrl?.trim() || '') || photo;
+  const rawPhoto = overview.heroPhotoUrl?.trim();
+  const rawPhoto2 = overview.heroBackgroundUrl?.trim();
+  const isLegacyDefault = !rawPhoto || rawPhoto === '/images/couple_login.jpg';
+  const photo = resolveMedia(isLegacyDefault ? '/marketing/landing/hero-sage-hd.webp' : rawPhoto);
+  /** The second frame, when the couple gave one; otherwise a complementary picture. */
+  const photo2 = resolveMedia(
+    !rawPhoto2 || rawPhoto2 === '/images/background.jpg'
+      ? '/marketing/western-sage/detail.webp'
+      : rawPhoto2,
+  );
 
   return (
     <section className="hero">
       <SiteHeader />
+      <Botanical className="hero-leaves-top" />
+      <Botanical className="hero-leaves-bottom" />
 
       <div className="hero-grid">
         <div className="hero-content">

@@ -1,7 +1,8 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
-import { Download, Menu, Plane, Smartphone, X } from 'lucide-react';
+import { Download, Menu, Smartphone, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { MEDIA_BASE } from '@/lib/config';
 import { useLang } from '@/components/LanguageProvider';
@@ -33,7 +34,18 @@ export function SiteHeader() {
 
   return (
     <header className="site-header">
-      <SiteHomeLink className="brand"><Plane size={20} /><span>A &amp; A</span></SiteHomeLink>
+      <SiteHomeLink className="brand">
+        <Image
+          className="site-brand-logo"
+          src="/brand/svinamkopa-logo.jpeg"
+          alt="svinamkopā lv"
+          width={56}
+          height={56}
+          sizes="56px"
+          priority
+        />
+        <span>Wedding Studio</span>
+      </SiteHomeLink>
       <nav className={open ? 'nav open' : 'nav'}>
         {links.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{t(label)}</a>)}
         <Link href="/memories" onClick={() => setOpen(false)}>{t('nav.memories')}</Link>

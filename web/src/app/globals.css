@@ -721,3 +721,224 @@ footer p{max-width:52ch}
   box-shadow: none !important;
   overflow: visible;
 }
+
+
+/* ===================== Private Invitation Access Modal & Admin Gate (Western Sage UI) ===================== */
+.primary-button {
+  border-radius: 999px;
+  background: var(--gold);
+  color: #ffffff;
+}
+.primary-button:hover {
+  background: #a8425a;
+}
+
+.access-gate {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(32, 38, 30, 0.62);
+  backdrop-filter: blur(16px);
+}
+
+.access-gate-panel {
+  position: relative;
+  overflow: hidden;
+  width: min(440px, 100%);
+  padding: 40px 34px 32px;
+  border-radius: 18px;
+  border: 1px solid #e2e0d5;
+  background:
+    radial-gradient(ellipse at top right, #f2efe6 0%, transparent 56%),
+    radial-gradient(ellipse at bottom left, #f3f1eb 0%, transparent 52%),
+    #fcfaf6;
+  color: #555c4c;
+  text-align: center;
+  box-shadow: 0 28px 72px rgba(32, 38, 30, 0.28);
+}
+
+.access-botanical {
+  position: absolute;
+  width: 175px;
+  height: auto;
+  color: #93997b;
+  pointer-events: none;
+}
+
+.access-gate-leaves {
+  right: -46px;
+  top: -54px;
+  transform: rotate(111deg);
+  opacity: 0.48;
+  z-index: 0;
+}
+
+.access-gate-panel > *:not(.access-botanical) {
+  position: relative;
+  z-index: 1;
+}
+
+.access-seal {
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  border: 1px solid #dedfd3;
+  background: #fcfaf6;
+  box-shadow: 0 6px 18px rgba(85, 92, 76, 0.1);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.access-gate-panel .access-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+.access-gate-panel .eyebrow {
+  display: block;
+  margin: 0 0 10px;
+  font-family: var(--font-karla), var(--font-sans), sans-serif;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #71775f;
+}
+
+.access-gate-panel h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: clamp(38px, 6vw, 48px);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  color: #555c4c;
+}
+
+.access-gate-panel p {
+  margin: 0 auto 24px;
+  max-width: 34ch;
+  font-family: var(--font-karla), var(--font-sans), sans-serif;
+  font-size: 14.5px;
+  line-height: 1.68;
+  color: #797b73;
+}
+
+.access-gate-panel form {
+  display: grid;
+  gap: 13px;
+}
+
+.access-gate-panel .code-field {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 50px;
+  padding: 0 15px;
+  border: 1px solid #dedfd3;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #7c8069;
+  box-shadow: 0 2px 8px rgba(85, 92, 76, 0.03);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.access-gate-panel .code-field:hover {
+  border-color: #bfc3b0;
+}
+
+.access-gate-panel .code-field:focus-within {
+  border-color: #7c8069;
+  box-shadow: 0 0 0 3px rgba(124, 128, 105, 0.15);
+}
+
+.access-gate-panel .code-field svg {
+  flex: none;
+  color: #7c8069;
+  stroke-width: 1.6;
+}
+
+.access-gate-panel .code-field input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 13px 0;
+  text-align: left;
+  font-family: var(--font-karla), var(--font-sans), sans-serif;
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: normal;
+  color: #555c4c;
+}
+
+.access-gate-panel .code-field input::placeholder {
+  color: #a2a598;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+.access-gate-panel .access-error {
+  margin: 2px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #e2b8b5;
+  background: #fdf2f1;
+  color: #8e332e;
+  font-family: var(--font-karla), var(--font-sans), sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.access-gate-panel .primary-button {
+  width: 100%;
+  min-height: 50px;
+  margin: 6px 0 0;
+  padding: 13px 26px;
+  border: 1px solid #7c8069;
+  border-radius: 999px;
+  background: #7c8069;
+  color: #ffffff;
+  font-family: var(--font-karla), var(--font-sans), sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  box-shadow: 0 8px 20px rgba(96, 102, 79, 0.2);
+  cursor: pointer;
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 220ms ease;
+}
+
+.access-gate-panel .primary-button:hover:not(:disabled) {
+  background: #60664f;
+  border-color: #60664f;
+  box-shadow: 0 10px 24px rgba(96, 102, 79, 0.28);
+}
+
+.access-gate-panel .primary-button:disabled {
+  opacity: 0.68;
+  cursor: default;
+}
+
+.access-gate-panel small {
+  display: block;
+  margin-top: 18px;
+  font-family: var(--font-karla), var(--font-sans), sans-serif;
+  font-size: 11.5px;
+  color: #85867e;
+}
+
+.admin-login input {
+  font-size: 16px;
+  letter-spacing: normal;
+  border-radius: 10px;
+}

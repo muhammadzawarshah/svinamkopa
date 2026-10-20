@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
-import { KeyRound, LockKeyhole, UserRound } from 'lucide-react';
+import { ArrowRight, KeyRound, LockKeyhole, UserRound } from 'lucide-react';
 import { useLang } from '@/components/LanguageProvider';
 import { AdminReturnChip } from '@/components/AdminReturnChip';
 import { clearSuperAdminSession, storeAdminSession } from '@/lib/super-admin-session';
@@ -11,6 +11,24 @@ import { ensureSiteSession } from '@/lib/site-session';
 import { tenantHeaders } from '@/lib/config';
 
 const PREVIEW_SECONDS = 30;
+
+function Botanical({ className = '' }: { className?: string }) {
+  return (
+    <svg className={`access-botanical ${className}`} viewBox="0 0 180 300" fill="none" aria-hidden="true">
+      <path d="M25 294C48 221 65 144 144 16M65 185L19 133M89 128L157 92M115 69L87 21" stroke="currentColor" strokeWidth="1.2" />
+      <g fill="currentColor" fillOpacity=".22" stroke="currentColor" strokeWidth=".6">
+        <path d="M43 242C-1 232 0 202 2 190C33 198 45 214 43 242Z" />
+        <path d="M50 218C88 222 108 193 111 179C77 179 57 191 50 218Z" />
+        <path d="M65 185C29 180 15 151 19 133C48 140 65 160 65 185Z" />
+        <path d="M77 151C105 162 138 138 144 117C112 115 89 131 77 151Z" />
+        <path d="M96 113C62 103 52 72 57 58C84 70 97 88 96 113Z" />
+        <path d="M106 88C135 99 158 79 170 55C135 53 117 65 106 88Z" />
+        <path d="M123 51C102 51 86 38 87 21C108 24 120 35 123 51Z" />
+        <path d="M135 31C129 8 147 1 157 2C162 17 148 29 135 31Z" />
+      </g>
+    </svg>
+  );
+}
 
 /**
  * The pages that belong to one couple's wedding, and are therefore the only
@@ -176,17 +194,51 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
       {locked && (
         <div className="access-gate" role="dialog" aria-modal="true" aria-label="Private invitation access">
           <div className="access-gate-panel">
-            <Image src="/images/app_logo.png" alt="Aija and Abhi" width={96} height={96} className="access-logo" />
+            <Botanical className="access-gate-leaves" />
+            <div className="access-seal">
+              <Image
+                src="/brand/svinamkopa-logo.jpeg"
+                alt="svinamkopā lv"
+                width={80}
+                height={80}
+                className="access-logo"
+                priority
+              />
+            </div>
             <span className="eyebrow">{t('gate.eyebrow')}</span>
             <h2>{knownName ? `${t('gate.welcomeBack')}, ${knownName}` : t('gate.welcome')}</h2>
             <p>{knownName ? t('gate.intro') : t('gate.introName')}</p>
             <form onSubmit={submit}>
               {!knownName && (
-                <div className="code-field name-field"><UserRound size={19} /><input autoFocus value={name} onChange={(event) => setName(event.target.value)} maxLength={80} placeholder={t('gate.yourName')} aria-label={t('gate.yourName')} /></div>
+                <div className="code-field name-field">
+                  <UserRound size={17} />
+                  <input
+                    autoFocus
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    maxLength={80}
+                    placeholder={t('gate.yourName')}
+                    aria-label={t('gate.yourName')}
+                  />
+                </div>
               )}
-              <div className="code-field"><KeyRound size={19} /><input autoFocus={!!knownName} type="password" maxLength={200} value={code} onChange={(event) => setCode(event.target.value)} placeholder="Invitation code or admin password" aria-label="Invitation code or administrator password" /></div>
+              <div className="code-field">
+                <KeyRound size={17} />
+                <input
+                  autoFocus={!!knownName}
+                  type="password"
+                  maxLength={200}
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                  placeholder="Invitation code or admin password"
+                  aria-label="Invitation code or administrator password"
+                />
+              </div>
               {error && <div className="access-error">{error}</div>}
-              <button className="primary-button" disabled={submitting}>{submitting ? t('gate.checking') : t('gate.enter')}</button>
+              <button className="primary-button" disabled={submitting}>
+                <span>{submitting ? t('gate.checking') : t('gate.enter')}</span>
+                {!submitting && <ArrowRight size={16} aria-hidden="true" />}
+              </button>
             </form>
             <small>{t('gate.remembered')}</small>
           </div>

@@ -19,5 +19,5 @@ export async function authPhoto(): Promise<string> {
   } catch {
     // Fall through to the shipped image.
   }
-  return '/marketing/landing/hero-cinematic.webp';
+  return '/marketing/landing/hero-sage-hd.webp';
 }
