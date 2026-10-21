@@ -12,9 +12,9 @@ import '../widgets/animated_emoji.dart';
 
 /// The landing page's wine and blush — the same ground the native launch
 /// screen paints, so the hand-over from it is seamless.
-const _wine = Color(0xFF440E26);
-const _wineDeep = Color(0xFF2D0A19);
-const _blush = Color(0xFFFFB8CE);
+const _wine = Color(0xFF3E4832);
+const _wineDeep = Color(0xFF2C3226);
+const _blush = Color(0xFFBFC4AE);
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -90,7 +90,7 @@ class _SplashScreenState extends State<SplashScreen>
             gradient: RadialGradient(
               center: Alignment(0, -0.18),
               radius: 1.05,
-              colors: [Color(0xFF5A1630), _wine, _wineDeep],
+              colors: [Color(0xFF44483B), _wine, _wineDeep],
               stops: [0, 0.45, 1],
             ),
           ),

@@ -1,0 +1,13 @@
+# Local `flutter run -d chrome` only: serves the app on one origin and forwards
+# backend calls to the NestJS API, so the browser never makes a cross-origin
+# request and the API's CORS list (website only) can stay as it is.
+#
+#   flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:5601/api
+server:
+  host: "localhost"
+  port: 5601
+  proxy:
+    - target: "http://localhost:4000/"
+      prefix: "/api/"
+    - target: "http://localhost:4000/"
+      prefix: "/uploads/"

@@ -47,3 +47,6 @@ web-policy-pages.tar.gz
 *.jks
 *.keystore
 .claude/
+
+# Flutter build output
+weddingapp/android/build/

@@ -936,7 +936,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xD923201F), Color(0xF223201F)],
+                  colors: [Color(0xD920261E), Color(0xF220261E)],
                 ),
               ),
             ),

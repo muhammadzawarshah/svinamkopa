@@ -130,8 +130,8 @@ class HeartRule extends StatelessWidget {
     Widget arm(bool leading) {
       final gradient = LinearGradient(
         colors: leading
-            ? const [Color(0x00E9A9B4), WeddingColors.roseSoft]
-            : const [WeddingColors.roseSoft, Color(0x00E9A9B4)],
+            ? const [Color(0x00BFC4AE), WeddingColors.roseSoft]
+            : const [WeddingColors.roseSoft, Color(0x00BFC4AE)],
       );
       final line = DecoratedBox(
         decoration: BoxDecoration(gradient: gradient),
@@ -183,7 +183,7 @@ class HeroPillButton extends StatelessWidget {
         boxShadow: filled
             ? const [
                 BoxShadow(
-                  color: Color(0x42C1526A),
+                  color: Color(0x427C8069),
                   blurRadius: 24,
                   offset: Offset(0, 10),
                 ),
@@ -498,12 +498,12 @@ class _Frame extends StatelessWidget {
         borderRadius: BorderRadius.circular(3),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x2E5E3C37),
+            color: Color(0x2E555C4C),
             blurRadius: 50,
             offset: Offset(0, 24),
           ),
           BoxShadow(
-            color: Color(0x1A5E3C37),
+            color: Color(0x1A555C4C),
             blurRadius: 6,
             offset: Offset(0, 2),
           ),
@@ -569,12 +569,12 @@ class _Stamp extends StatelessWidget {
       width: 74,
       height: 74,
       decoration: BoxDecoration(
-        color: const Color(0xFFFBF1EC),
+        color: const Color(0xFFF5F3ED),
         shape: BoxShape.circle,
         border: Border.all(color: WeddingColors.roseSoft),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x245E3C37),
+            color: Color(0x24555C4C),
             blurRadius: 20,
             offset: Offset(0, 8),
           ),
@@ -632,9 +632,9 @@ class WeddingActionBand extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFFBEEE9), Color(0xFFFAF1EC)],
+            colors: [Color(0xFFF3F1EB), Color(0xFFF5F3ED)],
           ),
-          border: Border.all(color: const Color(0x1FC1526A)),
+          border: Border.all(color: const Color(0x1F7C8069)),
           borderRadius: BorderRadius.circular(18),
         ),
         child: ClipRRect(
@@ -831,11 +831,11 @@ class _Countdown extends StatelessWidget {
         border: Border.all(color: WeddingColors.roseSoft),
         gradient: const RadialGradient(
           center: Alignment(0, -0.2),
-          colors: [WeddingColors.white, Color(0xFFFDF3EF)],
+          colors: [WeddingColors.white, Color(0xFFF7F5EF)],
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x1FC1526A),
+            color: Color(0x1F7C8069),
             blurRadius: 26,
             offset: Offset(0, 10),
           ),

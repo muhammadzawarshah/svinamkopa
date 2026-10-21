@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-const swPaper = Color(0xFFFFFAFB);
-const swInk = Color(0xFF440E26);
-const swMuted = Color(0xFF69505E);
-const swGreen = Color(0xFFC41340);
+const swPaper = Color(0xFFFCFAF6);
+const swInk = Color(0xFF3E4832);
+const swMuted = Color(0xFF797B73);
+const swGreen = Color(0xFF7C8069);
 
 TextStyle swText({double size = 16, Color color = swInk}) =>
-    TextStyle(fontFamily: 'DM Sans', fontSize: size, color: color, height: 1.3);
+    TextStyle(fontFamily: 'Karla', fontSize: size, color: color, height: 1.3);
 
 class SwHeading extends StatelessWidget {
   const SwHeading(this.text, {super.key, this.center = false, this.size = 34});
@@ -19,7 +19,7 @@ class SwHeading extends StatelessWidget {
     text,
     textAlign: center ? TextAlign.center : TextAlign.left,
     style: TextStyle(
-      fontFamily: 'Playfair Display',
+      fontFamily: 'Cormorant Garamond',
       fontSize: size,
       fontStyle: FontStyle.italic,
       fontWeight: FontWeight.w700,
@@ -41,7 +41,7 @@ class SwCanvas extends StatelessWidget {
     data: ThemeData(
       useMaterial3: true,
       scaffoldBackgroundColor: swPaper,
-      fontFamily: 'DM Sans',
+      fontFamily: 'Karla',
       colorScheme: ColorScheme.fromSeed(seedColor: swGreen),
     ),
     child: Scaffold(
@@ -97,7 +97,7 @@ class SwButton extends StatelessWidget {
       gradient: secondary
           ? null
           : const LinearGradient(
-              colors: [swInk, swInk, Color(0xFF980D35)],
+              colors: [swInk, swInk, Color(0xFF60664F)],
               stops: [0, .55, 1],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,

@@ -102,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const Text(
                   'Your access code',
                   style: TextStyle(
-                    fontFamily: 'DM Sans',
+                    fontFamily: 'Karla',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: HomeColors.ink,

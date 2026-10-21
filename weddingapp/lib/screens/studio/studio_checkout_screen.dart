@@ -303,7 +303,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
                   Text(
                     formatMoney(price, widget.plan.currency),
                     style: const TextStyle(
-                      fontFamily: 'DM Sans',
+                      fontFamily: 'Karla',
                       fontSize: 30,
                       fontWeight: FontWeight.w700,
                       color: StudioColors.ink,

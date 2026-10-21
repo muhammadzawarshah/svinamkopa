@@ -135,7 +135,7 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
                           Text(
                             'Wedding code',
                             style: TextStyle(
-                              fontFamily: 'DM Sans',
+                              fontFamily: 'Karla',
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: HomeColors.ink,
@@ -159,7 +159,7 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
                   autocorrect: false,
                   enableSuggestions: false,
                   style: const TextStyle(
-                    fontFamily: 'DM Sans',
+                    fontFamily: 'Karla',
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
                     color: HomeColors.ink,
@@ -169,7 +169,7 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
                     hintStyle: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w400,
-                      color: Color(0xFFA58B96),
+                      color: Color(0xFF93997B),
                     ),
                     prefixIcon: const Icon(
                       Icons.tag_rounded,

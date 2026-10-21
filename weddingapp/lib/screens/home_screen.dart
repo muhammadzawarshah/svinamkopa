@@ -42,10 +42,10 @@ class HomeScreen extends StatefulWidget {
 }
 
 /// The landing page's wine and blush, used only on this page.
-const _wine = Color(0xFF440E26);
-const _wineDeep = Color(0xFF2D0A19);
-const _wineBright = Color(0xFF690D30);
-const _blush = Color(0xFFFFB8CE);
+const _wine = Color(0xFF3E4832);
+const _wineDeep = Color(0xFF2C3226);
+const _wineBright = Color(0xFF44483B);
+const _blush = Color(0xFFBFC4AE);
 
 class _HomeScreenState extends State<HomeScreen> {
   late Future<WeddingOverview> _overviewFuture;
@@ -232,7 +232,7 @@ class _HomeScreenState extends State<HomeScreen> {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Color(0x55980D35),
+                  color: Color(0x5560664F),
                   blurRadius: 22,
                   offset: Offset(0, 10),
                 ),
@@ -506,11 +506,11 @@ class _CinematicHero extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 stops: [0, 0.22, 0.48, 0.78, 1],
                 colors: [
-                  Color(0xB32D0A19),
-                  Color(0x1A2D0A19),
-                  Color(0x33440E26),
-                  Color(0xD9440E26),
-                  Color(0xFA2D0A19),
+                  Color(0xB32C3226),
+                  Color(0x1A2C3226),
+                  Color(0x333E4832),
+                  Color(0xD93E4832),
+                  Color(0xFA2C3226),
                 ],
               ),
             ),
@@ -811,7 +811,7 @@ class _SaveTheDateCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x332D0A19),
+              color: Color(0x332C3226),
               blurRadius: 34,
               offset: Offset(0, 14),
             ),
@@ -1120,7 +1120,7 @@ class _StoryCard extends StatelessWidget {
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x40440E26),
+            color: Color(0x403E4832),
             blurRadius: 30,
             offset: Offset(0, 14),
           ),
@@ -1218,9 +1218,9 @@ class _UploadCard extends StatelessWidget {
                     begin: Alignment.bottomLeft,
                     end: Alignment.topRight,
                     colors: [
-                      Color(0xF22D0A19),
-                      Color(0xB3440E26),
-                      Color(0x40440E26),
+                      Color(0xF22C3226),
+                      Color(0xB33E4832),
+                      Color(0x403E4832),
                     ],
                   ),
                 ),
@@ -1603,7 +1603,7 @@ class _MenuTile extends StatelessWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Color(0x33C41340),
+                      color: Color(0x337C8069),
                       blurRadius: 12,
                       offset: Offset(0, 5),
                     ),

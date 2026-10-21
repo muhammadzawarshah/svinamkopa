@@ -26,7 +26,15 @@ class MarketingPhotos {
     return AppConfig.resolveMedia(path);
   }
 
-  static String asset(String key) => 'assets/marketing/$key.jpg';
+  /// Keys the website re-shot for the Western Sage redesign
+  /// (`web/public/marketing/western-sage`, `landing/hero-sage-hd.webp`).
+  static const _sage = {
+    'hero', 'detail', 'venue',
+    'ribbon-1', 'ribbon-2', 'ribbon-3', 'ribbon-4', 'ribbon-5',
+  };
+
+  static String asset(String key) =>
+      'assets/marketing/$key.${_sage.contains(key) ? 'webp' : 'jpg'}';
 }
 
 /// One storefront photograph, filling its box.
@@ -68,27 +76,30 @@ class StudioPhoto extends StatelessWidget {
 }
 
 /// The platform's logo, which every brand lockup is built around: the
-/// rose-gold "S" with its heart, standing on its own with no circle or tile.
+/// Svinamkopa circular emblem, the same file the website serves from
+/// `web/public/brand/svinamkopa-logo.jpeg`.
 class StudioSeal extends StatelessWidget {
   const StudioSeal({super.key, this.size = 44});
 
   /// The mark's height; its width follows from [aspect].
   final double size;
 
-  /// The Wedding Studio mark, cut out on a transparent ground.
-  static const asset = 'assets/images/platform_logo.png';
+  /// The Svinamkopa circular emblem.
+  static const asset = 'assets/images/svinamkopa_logo.jpeg';
 
   /// Width over height of [asset].
-  static const aspect = 1.2745;
+  static const aspect = 1.0;
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      asset,
-      height: size,
-      width: size * aspect,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
+    return ClipOval(
+      child: Image.asset(
+        asset,
+        height: size,
+        width: size * aspect,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.medium,
+      ),
     );
   }
 }

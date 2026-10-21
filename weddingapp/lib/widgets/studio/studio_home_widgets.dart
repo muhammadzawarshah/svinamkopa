@@ -5,46 +5,46 @@ import '../animated_emoji.dart';
 /// The account home uses the same visual language as onboarding and auth.
 class HomeColors {
   const HomeColors._();
-  static const rose = Color(0xFFC41340);
-  static const roseDeep = Color(0xFF980D35);
-  static const roseSoft = Color(0xFFFFB8CE);
-  static const blush = Color(0xFFFFF0F5);
+  static const rose = Color(0xFF7C8069);
+  static const roseDeep = Color(0xFF60664F);
+  static const roseSoft = Color(0xFFBFC4AE);
+  static const blush = Color(0xFFF3F1EB);
   static const paper = Colors.white;
-  static const surface2 = Color(0xFFFFFAFB);
-  static const ink = Color(0xFF361324);
-  static const ink2 = Color(0xFF5A3949);
-  static const muted = Color(0xFF69505E);
-  static const line = Color(0xFFEDCBD7);
-  static const lineSoft = Color(0xFFF5DCE5);
-  static const green = Color(0xFF367859);
-  static const red = Color(0xFFB52B43);
+  static const surface2 = Color(0xFFFCFAF6);
+  static const ink = Color(0xFF555C4C);
+  static const ink2 = Color(0xFF606853);
+  static const muted = Color(0xFF797B73);
+  static const line = Color(0xFFE5E1D8);
+  static const lineSoft = Color(0xFFEFECE4);
+  static const green = Color(0xFF4E8A6B);
+  static const red = Color(0xFFB84A44);
   static const amber = Color(0xFF956721);
-  static const wine = Color(0xFF440E26);
+  static const wine = Color(0xFF3E4832);
 }
 
 class HomeTheme {
   const HomeTheme._();
-  static const display = 'Playfair Display';
+  static const display = 'Cormorant Garamond';
   static const radius = 20.0;
   static const radiusSmall = 14.0;
   static const body = TextStyle(
-    fontFamily: 'DM Sans',
+    fontFamily: 'Karla',
     fontSize: 13,
     height: 1.65,
     color: HomeColors.ink2,
   );
   static const small = TextStyle(
-    fontFamily: 'DM Sans',
+    fontFamily: 'Karla',
     fontSize: 11.5,
     height: 1.55,
     color: HomeColors.muted,
   );
   static List<BoxShadow> get shadowSmall => const [
-    BoxShadow(color: Color(0x06440E26), blurRadius: 20, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x063E4832), blurRadius: 20, offset: Offset(0, 6)),
   ];
   static ThemeData get themeData => ThemeData(
     useMaterial3: true,
-    fontFamily: 'DM Sans',
+    fontFamily: 'Karla',
     scaffoldBackgroundColor: HomeColors.surface2,
     colorScheme: ColorScheme.fromSeed(
       seedColor: HomeColors.rose,
@@ -137,7 +137,7 @@ class HomeButton extends StatelessWidget {
         minimumSize: const Size(48, 50),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         textStyle: const TextStyle(
-          fontFamily: 'DM Sans',
+          fontFamily: 'Karla',
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
@@ -194,7 +194,7 @@ class HomeCycleToggle extends StatelessWidget {
             shape: const StadiumBorder(),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             labelStyle: TextStyle(
-              fontFamily: 'DM Sans',
+              fontFamily: 'Karla',
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: option.$1 == cycle ? Colors.white : HomeColors.muted,
@@ -225,7 +225,7 @@ class HomePlanCard extends StatelessWidget {
     final available = price > 0;
     final featured = plan.featured;
     final ink = featured ? Colors.white : HomeColors.ink;
-    final muted = featured ? const Color(0xFFEACBD7) : HomeColors.muted;
+    final muted = featured ? const Color(0xFFE5E1D8) : HomeColors.muted;
     final accent = featured ? HomeColors.roseSoft : HomeColors.rose;
     final icon = plan.features.length > 1
         ? Icons.auto_awesome_outlined
@@ -265,7 +265,7 @@ class HomePlanCard extends StatelessWidget {
             ? const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF690E30), Color(0xFF440E26)],
+                colors: [Color(0xFF44483B), Color(0xFF3E4832)],
               )
             : null,
         borderRadius: BorderRadius.circular(24),
@@ -312,7 +312,7 @@ class HomePlanCard extends StatelessWidget {
                       child: Text(
                         owned ? 'YOUR CURRENT PACKAGE' : 'MOST CHOSEN',
                         style: TextStyle(
-                          fontFamily: 'DM Sans',
+                          fontFamily: 'Karla',
                           fontSize: 9,
                           letterSpacing: 1.1,
                           fontWeight: FontWeight.w600,
@@ -359,7 +359,7 @@ class HomePlanCard extends StatelessWidget {
                 Text(
                   available ? formatMoney(price, plan.currency) : 'Unavailable',
                   style: TextStyle(
-                    fontFamily: 'DM Sans',
+                    fontFamily: 'Karla',
                     fontSize: available ? 36 : 21,
                     letterSpacing: available ? -1.5 : 0,
                     height: 1.05,
@@ -411,7 +411,7 @@ class HomePlanCard extends StatelessWidget {
                   title: const Text(
                     'See all features',
                     style: TextStyle(
-                      fontFamily: 'DM Sans',
+                      fontFamily: 'Karla',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -450,7 +450,7 @@ class HomePlanCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   textStyle: const TextStyle(
-                    fontFamily: 'DM Sans',
+                    fontFamily: 'Karla',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),

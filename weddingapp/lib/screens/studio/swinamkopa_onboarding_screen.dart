@@ -10,12 +10,12 @@ import '../../config/studio_session.dart';
 import '../../widgets/studio/studio_widgets.dart';
 import '../../widgets/animated_emoji.dart';
 
-const _wine = Color(0xFF440E26);
-const _cherry = Color(0xFFC41340);
-const _pink = Color(0xFFFFB8CE);
-const _ivory = Color(0xFFFFFAFB);
-const _ink = Color(0xFF361324);
-const _muted = Color(0xFF69505E);
+const _wine = Color(0xFF3E4832);
+const _cherry = Color(0xFF7C8069);
+const _pink = Color(0xFFBFC4AE);
+const _ivory = Color(0xFFFCFAF6);
+const _ink = Color(0xFF555C4C);
+const _muted = Color(0xFF797B73);
 
 const _slides = [
   (
@@ -153,7 +153,7 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
       child: Theme(
         data: ThemeData(
           useMaterial3: true,
-          fontFamily: 'DM Sans',
+          fontFamily: 'Karla',
           scaffoldBackgroundColor: _ivory,
           colorScheme: ColorScheme.fromSeed(
             seedColor: _cherry,
@@ -167,7 +167,7 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
               foregroundColor: _cherry,
               minimumSize: const Size(48, 48),
               textStyle: const TextStyle(
-                fontFamily: 'DM Sans',
+                fontFamily: 'Karla',
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -251,7 +251,7 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
                                             decoration: BoxDecoration(
                                               color: index == _page
                                                   ? _cherry
-                                                  : const Color(0xFFE8CCD6),
+                                                  : const Color(0xFFE5E1D8),
                                               borderRadius:
                                                   BorderRadius.circular(6),
                                             ),
@@ -305,7 +305,7 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: _cherry,
                                   side: const BorderSide(
-                                    color: Color(0xFFEDCBD7),
+                                    color: Color(0xFFE5E1D8),
                                   ),
                                   minimumSize: const Size(double.infinity, 52),
                                   shape: RoundedRectangleBorder(
@@ -400,9 +400,9 @@ class _IntroPage extends StatelessWidget {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
-                              Color(0xC9440E26),
-                              Color(0x08440E26),
-                              Color(0xB3440E26),
+                              Color(0xC93E4832),
+                              Color(0x083E4832),
+                              Color(0xB33E4832),
                             ],
                             stops: [0, .46, 1],
                           ),
@@ -512,7 +512,7 @@ class _IntroPage extends StatelessWidget {
                           ],
                         ),
                         style: TextStyle(
-                          fontFamily: 'Playfair Display',
+                          fontFamily: 'Cormorant Garamond',
                           fontSize: titleSize,
                           fontWeight: FontWeight.w700,
                           fontVariations: const [FontVariation('wght', 700)],
@@ -597,7 +597,7 @@ class _PrimaryButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         shape: const StadiumBorder(),
         textStyle: const TextStyle(
-          fontFamily: 'DM Sans',
+          fontFamily: 'Karla',
           fontWeight: FontWeight.w600,
           fontSize: 14,
         ),

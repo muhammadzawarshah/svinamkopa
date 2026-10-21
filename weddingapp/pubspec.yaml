@@ -91,6 +91,7 @@ flutter:
     - assets/fonts/Italiana-OFL.txt
     - assets/fonts/DMSans-OFL.txt
     - assets/fonts/PlayfairDisplay-OFL.txt
+    - assets/fonts/Karla-OFL.txt
 
   # The website's own typefaces, bundled rather than fetched.
   #
@@ -102,6 +103,18 @@ flutter:
   # with no signal, and a first paint in the wrong font is exactly the "this is
   # not the site I was sent" moment the redesign was meant to end.
   fonts:
+    # Karla is the website's body face since the Western Sage redesign
+    # (`--font-karla` in web/src/styles/studio-tokens.css).
+    - family: Karla
+      fonts:
+        - asset: assets/fonts/Karla-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/Karla-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/Karla-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/Karla-Variable.ttf
+          weight: 700
     - family: Playfair Display
       fonts:
         - asset: assets/fonts/PlayfairDisplay-Variable.ttf

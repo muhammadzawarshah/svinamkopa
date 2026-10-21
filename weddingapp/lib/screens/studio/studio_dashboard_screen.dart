@@ -314,9 +314,9 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                   colors: [
-                    Color(0xF0440E26),
-                    Color(0xA6440E26),
-                    Color(0x33440E26),
+                    Color(0xF03E4832),
+                    Color(0xA63E4832),
+                    Color(0x333E4832),
                   ],
                 ),
               ),
@@ -330,7 +330,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                 const Text(
                   'WELCOME HOME',
                   style: TextStyle(
-                    fontFamily: 'DM Sans',
+                    fontFamily: 'Karla',
                     fontSize: 9,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 2,
@@ -350,7 +350,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                       ? 'Beautiful celebrations begin here. ✨'
                       : 'A little space for your biggest day. 💕',
                   style: HomeTheme.body.copyWith(
-                    color: const Color(0xFFF7DCE6),
+                    color: const Color(0xFFE8E5DC),
                     fontSize: 12,
                   ),
                 ),
@@ -450,7 +450,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                   Text(
                     'Your package',
                     style: TextStyle(
-                      fontFamily: 'DM Sans',
+                      fontFamily: 'Karla',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: HomeColors.muted,

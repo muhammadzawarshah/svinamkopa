@@ -2,60 +2,60 @@ import 'package:flutter/material.dart';
 
 class WeddingColors {
   const WeddingColors._();
-  static const paper = Color(0xFFFFFAFB);
-  static const paperDeep = Color(0xFFFFF0F5);
+  static const paper = Color(0xFFFCFAF6);
+  static const paperDeep = Color(0xFFF3F1EB);
 
   static const white = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF361324);
-  static const muted = Color(0xFF69505E);
-  static const rose = Color(0xFFC41340);
-  static const roseDeep = Color(0xFF980D35);
-  static const roseSoft = Color(0xFFFFB8CE);
+  static const ink = Color(0xFF555C4C);
+  static const muted = Color(0xFF797B73);
+  static const rose = Color(0xFF7C8069);
+  static const roseDeep = Color(0xFF60664F);
+  static const roseSoft = Color(0xFFBFC4AE);
 
-  static const green = Color(0xFF367859);
-  static const red = Color(0xFFB52B43);
-  static const line = Color(0xFFEDCBD7);
-  static const gallery = Color(0xFF440E26);
-  static const footer = Color(0xFF2B0B1A);
-  static const heroBase = Color(0xFFFFFAFB);
-  static const heroWashTop = Color(0xFFFFF0F5);
-  static const heroWashBottom = Color(0xFFF7E4ED);
+  static const green = Color(0xFF4E8A6B);
+  static const red = Color(0xFFB84A44);
+  static const line = Color(0xFFE5E1D8);
+  static const gallery = Color(0xFF3E4832);
+  static const footer = Color(0xFF2C3226);
+  static const heroBase = Color(0xFFFCFAF6);
+  static const heroWashTop = Color(0xFFF3F1EB);
+  static const heroWashBottom = Color(0xFFE8E5DC);
 }
 
 class FeedTokens {
   const FeedTokens._();
 
-  static const bg = Color(0xFFFFFAFB);
+  static const bg = Color(0xFFFCFAF6);
   static const card = Color(0xFFFFFFFF);
-  static const txt = Color(0xFF361324);
-  static const txt2 = Color(0xFF69505E);
-  static const line = Color(0xFFEDCBD7);
-  static const hover = Color(0xFFFFF0F5);
+  static const txt = Color(0xFF555C4C);
+  static const txt2 = Color(0xFF797B73);
+  static const line = Color(0xFFE5E1D8);
+  static const hover = Color(0xFFF3F1EB);
 
-  static const accent = Color(0xFFC41340);
-  static const accentDeep = Color(0xFF980D35);
-  static const like = Color(0xFFB52B43);
-  static const sage = Color(0xFF367859);
+  static const accent = Color(0xFF7C8069);
+  static const accentDeep = Color(0xFF60664F);
+  static const like = Color(0xFFB84A44);
+  static const sage = Color(0xFF4E8A6B);
 
   static const radiusSmall = 12.0;
   static const radiusMedium = 18.0;
   static const radiusLarge = 26.0;
   static List<BoxShadow> get shadow => const [
-    BoxShadow(color: Color(0x14C1526A), blurRadius: 30, offset: Offset(0, 10)),
-    BoxShadow(color: Color(0x0F23201F), blurRadius: 3, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x147C8069), blurRadius: 30, offset: Offset(0, 10)),
+    BoxShadow(color: Color(0x0F20261E), blurRadius: 3, offset: Offset(0, 1)),
   ];
   static List<BoxShadow> get shadowLarge => const [
-    BoxShadow(color: Color(0x29440E26), blurRadius: 70, offset: Offset(0, 24)),
+    BoxShadow(color: Color(0x293E4832), blurRadius: 70, offset: Offset(0, 24)),
   ];
-  static const String display = 'Playfair Display';
-  static const String body = 'DM Sans';
+  static const String display = 'Cormorant Garamond';
+  static const String body = 'Karla';
 }
 
 class WeddingType {
   const WeddingType._();
 
-  static const String serif = 'Playfair Display';
-  static const String sans = 'DM Sans';
+  static const String serif = 'Cormorant Garamond';
+  static const String sans = 'Karla';
   static const TextStyle heroTitle = TextStyle(
     fontFamily: serif,
     fontSize: 52,

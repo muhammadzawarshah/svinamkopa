@@ -325,7 +325,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
             style: _authText(size: 14),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: _authText(size: 13, color: const Color(0xFF9D818E)),
+              hintStyle: _authText(size: 13, color: const Color(0xFF85867E)),
               filled: true,
               fillColor: Colors.white,
               contentPadding: const EdgeInsets.symmetric(
@@ -403,7 +403,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
         selected: selected,
         button: true,
         child: Material(
-          color: selected ? const Color(0xFFFFF0F5) : Colors.white,
+          color: selected ? const Color(0xFFF3F1EB) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             key: ValueKey('auth-role-$value'),
@@ -427,7 +427,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: selected ? _authCherry : const Color(0xFFFFF2F6),
+                      color: selected ? _authCherry : const Color(0xFFF5F3ED),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
@@ -481,7 +481,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       style: FilledButton.styleFrom(
         backgroundColor: secondary ? Colors.white : _authCherry,
         foregroundColor: secondary ? _authCherry : Colors.white,
-        disabledBackgroundColor: const Color(0xFFE6B5C5),
+        disabledBackgroundColor: const Color(0xFFD6D8CC),
         disabledForegroundColor: _authWine,
         minimumSize: const Size.fromHeight(54),
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
@@ -491,7 +491,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
               : BorderSide.none,
         ),
         textStyle: const TextStyle(
-          fontFamily: 'DM Sans',
+          fontFamily: 'Karla',
           fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
@@ -625,7 +625,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xE6440E26), Color(0x66440E26)],
+              colors: [Color(0xE63E4832), Color(0x663E4832)],
             ),
           ),
         ),
@@ -661,7 +661,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
               ),
               const Icon(
                 Icons.favorite_border_rounded,
-                color: Color(0xFFFFB8CE),
+                color: Color(0xFFBFC4AE),
                 size: 20,
               ),
             ],
@@ -675,7 +675,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
             'YOUR MOMENTS, FOREVER',
             style: _authText(
               size: 9,
-              color: const Color(0xFFFFB8CE),
+              color: const Color(0xFFBFC4AE),
               weight: FontWeight.w600,
             ).copyWith(letterSpacing: 2.1),
           ),
@@ -703,7 +703,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       margin: const EdgeInsets.only(bottom: 18),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFEDF2),
+        color: const Color(0xFFF1EFE8),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: _authLine),
       ),
@@ -772,7 +772,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
     return Theme(
       data: ThemeData(
         useMaterial3: true,
-        fontFamily: 'DM Sans',
+        fontFamily: 'Karla',
         scaffoldBackgroundColor: _authIvory,
         colorScheme: ColorScheme.fromSeed(
           seedColor: _authCherry,
@@ -785,7 +785,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
             foregroundColor: _authCherry,
             minimumSize: const Size(48, 48),
             textStyle: const TextStyle(
-              fontFamily: 'DM Sans',
+              fontFamily: 'Karla',
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -828,7 +828,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                     width: 56,
                                     height: 56,
                                     decoration: const BoxDecoration(
-                                      color: Color(0xFFFFE5EE),
+                                      color: Color(0xFFECE9E0),
                                       shape: BoxShape.circle,
                                     ),
                                     child: const Icon(
@@ -854,7 +854,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                   ),
                                   key: ValueKey('auth-heading-${_step.name}'),
                                   style: const TextStyle(
-                                    fontFamily: 'Playfair Display',
+                                    fontFamily: 'Cormorant Garamond',
                                     fontWeight: FontWeight.w700,
                                     fontVariations: [
                                       FontVariation('wght', 700),
@@ -1056,19 +1056,19 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
   }
 }
 
-const _authCherry = Color(0xFFC41340);
-const _authWine = Color(0xFF440E26);
-const _authIvory = Color(0xFFFFFAFB);
-const _authInk = Color(0xFF361324);
-const _authMuted = Color(0xFF69505E);
-const _authLine = Color(0xFFEDCBD7);
+const _authCherry = Color(0xFF7C8069);
+const _authWine = Color(0xFF3E4832);
+const _authIvory = Color(0xFFFCFAF6);
+const _authInk = Color(0xFF555C4C);
+const _authMuted = Color(0xFF797B73);
+const _authLine = Color(0xFFE5E1D8);
 
 TextStyle _authText({
   double size = 14,
   Color color = _authInk,
   FontWeight weight = FontWeight.w400,
 }) => TextStyle(
-  fontFamily: 'DM Sans',
+  fontFamily: 'Karla',
   fontSize: size,
   height: 1.55,
   color: color,

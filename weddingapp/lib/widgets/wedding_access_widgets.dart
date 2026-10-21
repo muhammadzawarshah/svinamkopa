@@ -108,7 +108,7 @@ class WeddingAccessShell extends StatelessWidget {
                               gradient: LinearGradient(
                                 begin: Alignment.centerLeft,
                                 end: Alignment.centerRight,
-                                colors: [Color(0xEB440E26), Color(0x55440E26)],
+                                colors: [Color(0xEB3E4832), Color(0x553E4832)],
                               ),
                             ),
                           ),
@@ -119,7 +119,7 @@ class WeddingAccessShell extends StatelessWidget {
                             child: Text(
                               'EVERY GUEST. EVERY PERSPECTIVE.',
                               style: TextStyle(
-                                fontFamily: 'DM Sans',
+                                fontFamily: 'Karla',
                                 fontSize: 9,
                                 letterSpacing: 1.65,
                                 fontWeight: FontWeight.w600,
@@ -185,7 +185,7 @@ class WeddingAccessShell extends StatelessWidget {
                           const Text(
                             "YOU'RE INVITED",
                             style: TextStyle(
-                              fontFamily: 'DM Sans',
+                              fontFamily: 'Karla',
                               fontSize: 9,
                               letterSpacing: 2,
                               fontWeight: FontWeight.w600,
@@ -313,7 +313,7 @@ class _InvitationPinFieldState extends State<InvitationPinField> {
                                 color: widget.hasError || active
                                     ? HomeColors.rose
                                     : filled
-                                    ? const Color(0xFFD8A5B8)
+                                    ? const Color(0xFFC8CABD)
                                     : HomeColors.line,
                                 width: widget.hasError || active ? 1.5 : 1,
                               ),
@@ -321,12 +321,12 @@ class _InvitationPinFieldState extends State<InvitationPinField> {
                             child: Text(
                               filled ? value.text[index] : '\u00b7',
                               style: TextStyle(
-                                fontFamily: 'DM Sans',
+                                fontFamily: 'Karla',
                                 fontSize: 28,
                                 fontWeight: FontWeight.w600,
                                 color: filled
                                     ? HomeColors.ink
-                                    : const Color(0xFFC7A9B6),
+                                    : const Color(0xFFBFC3B0),
                               ),
                             ),
                           ),
@@ -423,13 +423,13 @@ class AccessButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: HomeColors.rose,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: const Color(0xFFE5ADBF),
+        disabledBackgroundColor: const Color(0xFFD4D6C8),
         disabledForegroundColor: Colors.white,
         minimumSize: const Size(48, 54),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         shape: const StadiumBorder(),
         textStyle: const TextStyle(
-          fontFamily: 'DM Sans',
+          fontFamily: 'Karla',
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),

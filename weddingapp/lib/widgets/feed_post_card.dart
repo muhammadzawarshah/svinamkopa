@@ -295,7 +295,7 @@ class FeedAvatar extends StatelessWidget {
     Color(0xFF8A6812),
     Color(0xFF9C5B34),
     Color(0xFF5C6B4A),
-    Color(0xFF7E4F5E),
+    Color(0xFF707366),
     Color(0xFF4E6470),
     Color(0xFF7A5C2E),
   ];
