@@ -59,10 +59,10 @@ export function TopBar({ monogram, activeSection = 'home', mobileTitle }: {
     <>
       <header className="top">
       <div className="fb-brand">
-        <span className="bmark">
+        <Link href="/website" className="bmark" aria-label={`${monogram} wedding home`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/memories-wedding-avatar.webp" alt={`${monogram} wedding emblem`} />
-        </span>
+          <img src="/brand/svinamkopa-logo.jpeg" alt={`${monogram} wedding emblem`} />
+        </Link>
         {mobileTitle && <h1 className="mobile-page-title">{mobileTitle}</h1>}
       </div>
 

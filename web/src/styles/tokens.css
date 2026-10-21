@@ -1,38 +1,28 @@
 /*
- * The single token file for the memories redesign (build-order step 2). Every
- * colour, font and shadow in the rebuilt components reads from here — no
+ * The single token file for the memories redesign (Western Sage & Warm Cream).
+ * Every colour, font and shadow in the rebuilt components reads from here — no
  * hardcoded hex in any component file.
  *
- * Scoped to `.mem-page`, not `:root`: the site-wide `:root` in globals.css
- * already defines `--line` (rgba(51,64,73,.14)) and `--gold` (#c79d47) for the
- * rest of the site, so declaring these names on `:root` would silently repaint
- * the hero, admin and every other page. `.mem-page` is the wrapping element of
- * the /memories route (app/memories/page.tsx), so these values are visible only
- * to markup nested under it and globals.css is left alone.
+ * Scoped to `.mem-page`: `.mem-page` is the wrapping element of the /memories
+ * and /gallery routes, so these values are visible to markup nested under it.
  */
 .mem-page {
-  --bg: #FDF7F5;
-  --card: #FFFFFF;
-  --txt: #23201F;
-  --txt2: #837977;
-  --line: #EFE1E2;
-  --hov: #FBEFF0;
-  --gold: #C1526A;
-  --gold-dk: #A8425A;
-  --like: #C0453F;
-  --sage: #4E8A6B;
-  --sh: 0 10px 30px rgba(193, 82, 106, .08), 0 1px 3px rgba(35, 32, 31, .06);
-  --sh-lg: 0 24px 70px rgba(193, 82, 106, .16);
+  --bg: #fcfaf6;
+  --card: #ffffff;
+  --txt: #555c4c;
+  --txt2: #797b73;
+  --line: #e5e1d8;
+  --hov: #f3f1eb;
+  --gold: #7c8069;
+  --gold-dk: #60664f;
+  --like: #b84a44;
+  --sage: #5c7358;
+  --sh: 0 10px 30px rgba(85, 92, 76, 0.08), 0 1px 3px rgba(85, 92, 76, 0.05);
+  --sh-lg: 0 24px 70px rgba(85, 92, 76, 0.14);
   --radius-sm: 12px;
   --radius-md: 18px;
   --radius-lg: 26px;
 
-  /* Fraunces 600 (display) and Plus Jakarta Sans 400/500/600 (body), loaded
-     self-hosted by next/font in app/memories/page.tsx — which is what
-     `--font-mem-display` / `--font-mem-body` resolve to. Referencing the
-     literal family names here would not work: this app loads no Google Fonts
-     <link>. Any weight used in a component must exist in the `weight` arrays
-     in that file. */
-  --font-display: var(--font-mem-display), Georgia, serif;
-  --font-body: var(--font-mem-body), system-ui, sans-serif;
+  --font-display: var(--font-serif), var(--font-mem-display), Georgia, serif;
+  --font-body: var(--font-karla), var(--font-mem-body), system-ui, sans-serif;
 }

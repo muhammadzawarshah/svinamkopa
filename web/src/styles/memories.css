@@ -30,17 +30,18 @@
 .mem-hero-eyebrow {
   font-family: var(--mem-body);
   font-size: var(--mem-step--1);
-  letter-spacing: 0.14em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--mem-ink-soft);
-  font-weight: 500;
+  font-weight: 600;
 }
 .mem-hero-title {
   font-family: var(--mem-display);
   font-size: var(--mem-step-3);
-  font-weight: 500;
+  font-weight: 400;
   margin: 12px 0 8px;
   color: var(--mem-ink);
+  letter-spacing: -0.025em;
 }
 .mem-hero-counts { font-size: var(--mem-step-0); color: var(--mem-ink-soft); margin: 0 0 22px; }
 .mem-hero-cta {
@@ -48,15 +49,17 @@
   align-items: center;
   gap: 9px;
   background: var(--mem-gold);
-  color: var(--mem-ink);
-  border: 0;
-  padding: 14px 22px;
+  color: #ffffff;
+  border: 1px solid var(--mem-gold);
+  padding: 13px 24px;
   font-size: var(--mem-step--1);
-  font-weight: 700;
-  border-radius: var(--mem-radius);
+  font-weight: 600;
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(96, 102, 79, 0.2);
   cursor: pointer;
+  transition: background-color 200ms ease, border-color 200ms ease;
 }
-.mem-hero-cta:hover { background: var(--mem-gold-deep); color: #fff; }
+.mem-hero-cta:hover { background: var(--mem-gold-deep); border-color: var(--mem-gold-deep); color: #fff; }
 
 /* ---------- Chapter rail ---------- */
 .mem-rail {
@@ -82,21 +85,21 @@
   align-items: center;
   gap: 6px;
   border: 1px solid var(--mem-hairline);
-  background: transparent;
+  background: #ffffff;
   color: var(--mem-ink-soft);
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: 999px;
   font-size: var(--mem-step--1);
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
-.mem-rail-pill span { color: inherit; opacity: 0.7; font-size: 0.85em; }
+.mem-rail-pill span { color: inherit; opacity: 0.75; font-size: 0.85em; }
 .mem-rail-pill.active {
   background: var(--mem-gold);
   border-color: var(--mem-gold);
-  color: var(--mem-ink);
-  font-weight: 700;
+  color: #ffffff;
+  font-weight: 600;
 }
 
 /* ---------- Chapters ---------- */
@@ -112,7 +115,7 @@
   align-items: baseline;
   gap: 18px;
   padding: 18px 0;
-  background: color-mix(in srgb, var(--mem-paper) 82%, transparent);
+  background: color-mix(in srgb, var(--mem-paper) 86%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
@@ -181,7 +184,7 @@
 .mem-tile-attribution { display: flex; align-items: center; gap: 7px; color: #fff; font-size: var(--mem-step--1); }
 .mem-tile-avatar {
   width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--mem-gold); color: var(--mem-ink); font-size: 10px; font-weight: 700; flex-shrink: 0;
+  background: var(--mem-gold); color: #ffffff; font-size: 10px; font-weight: 700; flex-shrink: 0;
 }
 
 .mem-tile-reaction { position: absolute; top: 8px; right: 8px; z-index: 2; }

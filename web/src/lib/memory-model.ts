@@ -74,11 +74,10 @@ export interface Comment {
 }
 
 /** Fixed six-colour array for avatar circles, indexed by `guest.colorSeed` —
- *  same person, same colour, every render. These six are part of the palette
- *  (build-order step 2) and are the one exception to "no hex outside
- *  tokens.css": they are indexed by an integer, which CSS cannot do. */
+ *  same person, same colour, every render. Harmonised with the Western Sage &
+ *  Warm Cream palette. */
 export const AVATAR_COLORS = [
-  '#8A6812', '#9C5B34', '#5C6B4A', '#7E4F5E', '#4E6470', '#7A5C2E',
+  '#7c8069', '#60664f', '#5c7358', '#837f66', '#697468', '#8b7e66',
 ] as const;
 
 export function avatarColorFor(colorSeed: number): string {

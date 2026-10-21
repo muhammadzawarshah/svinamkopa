@@ -1,23 +1,24 @@
 /*
- * Design tokens for the /memories album page only. A resold copy of this site
- * re-skins the whole page by changing the six colours and two font names below
- * — no component file should ever need to change for a rebrand.
+ * Design tokens for the /memories album page (Western Sage & Warm Cream).
+ * A resold copy of this site re-skins the whole page by changing the six
+ * colours and two font names below — no component file should ever need to
+ * change for a rebrand.
  */
 :root {
-  /* Surfaces — cool, so photos carry all the warmth */
-  --mem-ink:        #23201F;
-  --mem-ink-soft:   #4A4341;
-  --mem-mist:       #F7E4E5;
-  --mem-paper:      #FDF7F5;
-  --mem-hairline:   #EFE1E2;
+  /* Surfaces — warm paper & botanical stone */
+  --mem-ink:        #555c4c;
+  --mem-ink-soft:   #606853;
+  --mem-mist:       #f3f1eb;
+  --mem-paper:      #fcfaf6;
+  --mem-hairline:   #e5e1d8;
 
-  /* Accent — used only for the active chapter pill and the primary CTA */
-  --mem-gold:       #C1526A;
-  --mem-gold-deep:  #A8425A;
+  /* Accent — Western Sage for active chapter pills and primary CTAs */
+  --mem-gold:       #7c8069;
+  --mem-gold-deep:  #60664f;
 
-  /* Type — reuses the site's already-loaded fonts (no extra font downloads) */
+  /* Type — reuses the site's Cormorant Garamond & Karla fonts */
   --mem-display: var(--font-serif), Georgia, serif;
-  --mem-body:    var(--font-sans), system-ui, sans-serif;
+  --mem-body:    var(--font-karla), var(--font-sans), system-ui, sans-serif;
 
   /* Scale */
   --mem-step--1: 0.8125rem;

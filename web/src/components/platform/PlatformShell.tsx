@@ -71,7 +71,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
       <a className="studio-skip" href="#workspace-main">Skip to content</a>
       <div className="pf-shell">
         <header className="studio-topbar">
-          <Link href="/pricing" className="studio-brand"><span className="studio-brand-icon"><Heart size={21} /></span><span>Wedding Studio<small>Your moments, forever</small></span></Link>
+          <Link href="/pricing" className="studio-brand"><span className="studio-brand-icon"><BrandLogo height={42} /></span><span>Wedding Studio<small>Your moments, forever</small></span></Link>
           <div className="studio-context"><span />{isSuperAdmin ? 'Platform administration' : organizer ? 'Organiser workspace' : 'Your wedding workspace'}</div>
           <div className="studio-top-actions">
             <Link href="/pricing" className="studio-package-link">View packages <ArrowUpRight size={15} /></Link>
@@ -97,7 +97,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
       <div className="pf-shell">
         <nav className="pf-nav">
           <Link href="/pricing" className="pf-brand">
-            <span className="pf-brand-mark"><BrandLogo /></span>
+            <span className="pf-brand-mark"><BrandLogo height={40} /></span>
             {PRODUCT_NAME}
           </Link>
 

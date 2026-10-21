@@ -1,5 +1,5 @@
 /*
- * The Wedding Studio palette and type scale.
+ * The Wedding Studio palette and type scale (Western Sage & Warm Cream).
  *
  * One definition, shared by every surface the customer and the platform owner
  * use: the marketing page (`.lp`), the auth screens (`.au`), the organiser
@@ -7,12 +7,9 @@
  * screen (`.admin-page`). Adding a selector here is how a new surface opts in;
  * copying the values into a second file is how two surfaces drift apart.
  *
- * A light, warm room: white where reading happens, blush where the page takes
- * a breath, and one deep rose that every action is painted in.
- *
- * Deliberately not on `:root`. The wedding sites the guests see keep their own
- * gold-on-cream identity, and a global override would reach into screens that
- * never asked for it.
+ * A light, warm room: warm cream paper where reading happens, soft stone where
+ * the page takes a breath, and Western botanical sage that every action is
+ * painted in.
  */
 
 .lp,
@@ -20,45 +17,45 @@
 .ow,
 .pf,
 .admin-page {
-  /* -- colour ---------------------------------------------------------- */
-  --rose: #C1526A;
-  --rose-deep: #A8425A;
-  --rose-soft: #E9A9B4;
-  --rose-wash: rgba(193, 82, 106, .08);
+  /* -- colour (Western Sage & Warm Cream) ------------------------------- */
+  --rose: #7c8069;
+  --rose-deep: #60664f;
+  --rose-soft: #bfc4ae;
+  --rose-wash: rgba(124, 128, 105, 0.1);
 
-  --blush: #FBEFF0;
-  --blush-2: #FDF7F5;
-  --blush-3: #F7E4E5;
+  --blush: #f3f1eb;
+  --blush-2: #fcfaf6;
+  --blush-3: #e8e5dc;
 
-  --paper: #FFFFFF;
-  --surface: #FFFFFF;
-  --surface-2: #FBF7F6;
+  --paper: #fcfaf6;
+  --surface: #ffffff;
+  --surface-2: #f7f5ef;
 
-  --ink: #23201F;
-  --ink-2: #4A4341;
-  --muted: #837977;
+  --ink: #555c4c;
+  --ink-2: #606853;
+  --muted: #797b73;
 
-  --line: #EFE1E2;
-  --line-soft: #F6EBEC;
+  --line: #e5e1d8;
+  --line-soft: #efece4;
 
-  --green: #4E8A6B;
-  --green-wash: rgba(78, 138, 107, .12);
-  --red: #C0453F;
-  --red-wash: rgba(192, 69, 63, .1);
-  --amber: #A6741C;
+  --green: #4e8a6b;
+  --green-wash: rgba(78, 138, 107, 0.12);
+  --red: #b84a44;
+  --red-wash: rgba(184, 74, 68, 0.1);
+  --amber: #a6741c;
 
-  --shadow-sm: 0 1px 2px rgba(35, 32, 31, .05), 0 6px 18px rgba(193, 82, 106, .07);
-  --shadow-md: 0 2px 6px rgba(35, 32, 31, .06), 0 18px 44px rgba(193, 82, 106, .12);
-  --shadow-lg: 0 30px 70px rgba(35, 32, 31, .16);
+  --shadow-sm: 0 1px 2px rgba(85, 92, 76, 0.04), 0 6px 18px rgba(85, 92, 76, 0.06);
+  --shadow-md: 0 2px 6px rgba(85, 92, 76, 0.05), 0 18px 44px rgba(85, 92, 76, 0.1);
+  --shadow-lg: 0 30px 70px rgba(32, 38, 30, 0.15);
 
   --radius: 14px;
   --radius-sm: 10px;
 
   /* -- type ------------------------------------------------------------
-     Playfair comes from the root layout, so it is available on every surface;
-     Karla is loaded by the product layouts and falls back to the root copy. */
-  --display: var(--font-display), 'Playfair Display', Georgia, serif;
-  --body: var(--font-ow-body), var(--font-karla), Karla, ui-sans-serif, system-ui, sans-serif;
+     Cormorant Garamond comes from the root layout (`--font-serif`);
+     Karla is loaded by the root layout (`--font-karla`). */
+  --display: var(--font-serif), 'Cormorant Garamond', Georgia, serif;
+  --body: var(--font-karla), var(--font-ow-body), Karla, ui-sans-serif, system-ui, sans-serif;
   --mono: var(--font-ow-mono), ui-monospace, 'JetBrains Mono', monospace;
 
   /* -- the older names -------------------------------------------------
@@ -75,9 +72,9 @@
   --gold: var(--rose);
   --gold-dk: var(--rose-deep);
   --gold-bright: var(--rose-deep);
-  --gold-ink: #FFFFFF;
+  --gold-ink: #ffffff;
   --gold-wash: var(--rose-wash);
-  --gold-line: rgba(193, 82, 106, .34);
+  --gold-line: rgba(124, 128, 105, 0.34);
   --shadow: var(--shadow-sm);
 }
 
@@ -94,7 +91,7 @@
   color: var(--ink);
   font-family: var(--body);
   -webkit-font-smoothing: antialiased;
-  /* Native radios, checkboxes and range thumbs, in the product's rose rather
+  /* Native radios, checkboxes and range thumbs, in the product's sage rather
      than the browser's blue. */
   accent-color: var(--rose);
 }

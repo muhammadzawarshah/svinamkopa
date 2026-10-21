@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SiteHomeLink } from '@/components/SiteHomeLink';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useEffect, useState } from 'react';
 import {
   Bot,
@@ -84,7 +85,7 @@ export function AdminSidebar({ onLogout, canManageAccessCodes = false, can }: {
   return (
     <aside className={`admin-sidebar${menuOpen ? ' is-open' : ''}`}>
       <div className="admin-brand">
-        <span className="admin-brand-mark"><Heart size={20} /></span>
+        <span className="admin-brand-mark"><BrandLogo height={40} /></span>
         <span className="admin-brand-text">
           <strong>Wedding Studio</strong>
           <small>Wedding manager</small>
