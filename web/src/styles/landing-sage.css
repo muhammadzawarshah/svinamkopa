@@ -61,20 +61,173 @@
 .sage-home .lph-dash { min-height: 42px; padding: 11px 22px; font-size: 12px; white-space: nowrap; }
 .sage-home .lph-dash svg { width: 14px; height: 14px; }
 .sage-home .lph-menu-toggle { display: none; }
-/* The photograph fades gently into the warm paper background. */
-.sage-home .sage-hero { position: relative; isolation: isolate; background: #f7f5ef; }
-.sage-home .sage-hero-photo { position: absolute; z-index: -2; inset: 0; }
-.sage-home .sage-hero-photo img { object-fit: cover; object-position: center top; }
-.sage-home .sage-hero::after { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: linear-gradient(90deg,#f7f5ef 0%,#f7f5ef 30%,#f7f5efed 37%,#f7f5ef80 49%,transparent 66%); }
-.sage-home .sage-hero-inner { position: relative; min-height: 650px; display: flex; align-items: center; }
-.sage-home .sage-hero-copy { max-width: 470px; padding-block: 68px 72px; }
-.sage-home .sage-hero h1 { margin: 0; font-size: clamp(68px, 7.2vw, 99px); line-height: .86; letter-spacing: -.055em; }
-.sage-home .sage-hero .sage-eyebrow { margin-bottom: 26px; }
-.sage-home .sage-hero .sage-description { max-width: 325px; margin-top: 30px; font-size: 17px; }
-.sage-home .sage-actions { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
-.sage-home .sage-handwritten { position: absolute; right: 10px; bottom: 55px; color: #f9f4e9; font: italic 27px/1.1 var(--display); text-align: center; transform: rotate(-12deg); text-shadow: 0 1px 12px #292b21; }
-.sage-home .sage-handwritten svg { display: block; margin: 10px auto 0; width: 18px; height: 18px; stroke-width: 1; }
-.sage-home .sage-hero-leaves { right: -38px; top: -90px; width: 240px; transform: rotate(111deg); opacity: .55; z-index: 1; }
+/* Hero Section — Western Sage Editorial with Phone App Mockup */
+.sage-home .sage-hero {
+  position: relative;
+  isolation: isolate;
+  background: #fbf9f4;
+  overflow: hidden;
+  border-bottom: none;
+}
+.sage-home .sage-hero-inner {
+  position: relative;
+  z-index: 1;
+  min-height: 620px;
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: 20px;
+  padding-block: 30px 20px;
+}
+.sage-home .sage-hero-copy {
+  max-width: 640px;
+  z-index: 2;
+}
+.sage-home .sage-hero .sage-eyebrow {
+  margin: 0 0 18px;
+  color: #8c907b;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+.sage-home .sage-hero h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(54px, 5.2vw, 80px);
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  color: #444a3a;
+  font-weight: 400;
+}
+.sage-home .sage-hero h1 em {
+  font-style: italic;
+  font-family: var(--display);
+  color: #b08d81;
+  font-weight: 400;
+}
+.sage-home .sage-hero .sage-description {
+  max-width: 440px;
+  margin: 22px 0 32px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #6e7264;
+}
+.sage-home .sage-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.sage-home .sage-hero-video-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #555c4c;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.sage-home .sage-hero-video-link:hover {
+  color: #2b3024;
+}
+.sage-home .sage-play-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #c7baa9;
+  background: #ffffffa0;
+  display: grid;
+  place-items: center;
+  color: #b08d81;
+  transition: transform 0.2s, background 0.2s, border-color 0.2s;
+}
+.sage-home .sage-hero-video-link:hover .sage-play-circle {
+  transform: scale(1.08);
+  background: #ffffff;
+  border-color: #b08d81;
+}
+
+/* Phones photo — bleeds off the right edge and fades into the cream behind the copy. */
+.sage-home .sage-hero-scene {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 60%;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 26%), linear-gradient(0deg, transparent 0%, #000 16%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 26%), linear-gradient(0deg, transparent 0%, #000 16%);
+  mask-composite: intersect;
+}
+.sage-home .sage-hero-scene img {
+  object-fit: cover;
+  object-position: 42% 55%;
+}
+/* A cream wash on the right keeps the handwritten note legible over the flowers. */
+.sage-home .sage-hero-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 26% 52% at 94% 52%, #fbf9f4f0 0%, #fbf9f4b0 45%, transparent 100%);
+}
+.sage-home .sage-handwritten-note {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: 3.5%;
+  color: #b08d81;
+  font-size: clamp(26px, 2.6vw, 38px);
+  line-height: 1.12;
+  text-align: center;
+  transform: translateY(-50%) rotate(-6deg);
+}
+.sage-home .sage-handwritten-note svg {
+  display: block;
+  margin: 10px auto 0;
+  stroke-width: 1.3;
+  color: #ad8377;
+}
+
+/* Below this the phones reach the right edge and the note would sit on the screen. */
+@media (max-width: 1440px) {
+  .sage-home .sage-handwritten-note { display: none; }
+  .sage-home .sage-hero-scene::after { display: none; }
+}
+@media (max-width: 1100px) {
+  .sage-home .sage-hero-scene { width: 66%; }
+}
+@media (max-width: 960px) {
+  .sage-home .sage-hero-inner {
+    grid-template-columns: 1fr;
+    text-align: center;
+    min-height: 0;
+    padding-block: 40px 0;
+  }
+  .sage-home .sage-hero-copy {
+    max-width: 600px;
+    margin-inline: auto;
+  }
+  .sage-home .sage-hero .sage-description {
+    margin-inline: auto;
+  }
+  .sage-home .sage-actions {
+    justify-content: center;
+  }
+  /* Stacked: the photo sits under the copy and fades in from the top. */
+  .sage-home .sage-hero-scene {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    max-height: 560px;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 84%, transparent 100%);
+  }
+}
 .sage-home .sage-feature-band { background: #fcfaf6; border-bottom: 1px solid #eeebe3; }
 .sage-home .sage-features { list-style: none; display: grid; grid-template-columns: repeat(4,1fr); padding-block: 40px; }
 .sage-home .sage-features li { display: flex; align-items: center; gap: 19px; padding: 0 22px; }
@@ -179,7 +332,6 @@
   .sage-home .sage-footer-main { gap: 25px; }
   .sage-home .sage-footer-nav { gap: 8px 18px; }
   .sage-home .lp-nav-signin { display: none; }
-  .sage-home .sage-hero-inner { min-height: 600px; }
   .sage-home .sage-story-grid { gap: 55px; }
   .sage-home .sage-gallery-grid { gap: 35px; }
   .sage-home .sage-features li { gap: 12px; padding-inline: 15px; }
@@ -225,7 +377,7 @@
   .sage-home .sage-header-inner { padding: 6px 18px; gap: 12px; height: 72px; min-height: 72px; }
   .sage-home .lph-header-actions .lph-dash { font-size: 10px; min-height: 38px; padding: 10px 13px; gap: 6px; }
   .sage-home .lph-header-actions .lph-dash svg { display: none; }
-  .sage-home .sage-hero-inner { display: block; min-height: 740px; }
+  .sage-home .sage-hero-inner { display: block; min-height: 0; }
   .sage-home .sage-hero-photo { inset: 335px 0 0; }
   .sage-home .sage-hero-photo img { object-position: 78% 30%; }
   .sage-home .sage-hero::after { background: linear-gradient(180deg,#f7f5ef 0%,#f7f5ef 36%,#f7f5efc9 46%,transparent 65%); }

@@ -71,10 +71,10 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
       <a className="studio-skip" href="#workspace-main">Skip to content</a>
       <div className="pf-shell">
         <header className="studio-topbar">
-          <Link href="/pricing" className="studio-brand"><span className="studio-brand-icon"><BrandLogo height={42} /></span><span>Wedding Studio<small>Your moments, forever</small></span></Link>
+          <Link href="/" className="studio-brand"><span className="studio-brand-icon"><BrandLogo height={42} /></span><span>Wedding Studio<small>Your moments, forever</small></span></Link>
           <div className="studio-context"><span />{isSuperAdmin ? 'Platform administration' : organizer ? 'Organiser workspace' : 'Your wedding workspace'}</div>
           <div className="studio-top-actions">
-            <Link href="/pricing" className="studio-package-link">View packages <ArrowUpRight size={15} /></Link>
+            <Link href="/#packages" className="studio-package-link">View packages <ArrowUpRight size={15} /></Link>
             {ready && user && <><div className="studio-user"><span className="studio-avatar">{initials(user)}</span><span><strong>{user.fullName || 'My account'}</strong><small>{isSuperAdmin ? 'Administrator' : organizer ? 'Wedding organiser' : 'Wedding account'}</small></span></div><button type="button" className="studio-icon-button" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={18} /></button></>}
             {!isSuperAdmin && <button type="button" className="studio-icon-button studio-menu-toggle" aria-expanded={menuOpen} aria-controls="studio-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20}/> : <Menu size={20}/>}</button>}
           </div>
@@ -96,7 +96,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
     <div className="pf">
       <div className="pf-shell">
         <nav className="pf-nav">
-          <Link href="/pricing" className="pf-brand">
+          <Link href="/" className="pf-brand">
             <span className="pf-brand-mark"><BrandLogo height={40} /></span>
             {PRODUCT_NAME}
           </Link>
@@ -109,7 +109,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
           )}
 
           <div className="pf-nav-links">
-            <Link href="/pricing" className="pf-btn pf-btn-sm">Packages</Link>
+            <Link href="/#packages" className="pf-btn pf-btn-sm">Packages</Link>
             {/* Until the session has been read, render neither state — a flash
                 of "Sign in" for a signed-in customer looks like a logout. */}
             {ready && user && (

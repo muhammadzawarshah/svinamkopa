@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Camera, Heart, Lock, Smartphone } from 'lucide-react';
+import { Parisienne } from 'next/font/google';
+import { ArrowRight, Camera, Heart, Lock, Play, Smartphone } from 'lucide-react';
 import { LandingHeader } from '@/components/marketing/LandingHeader';
 import { LandingNavigation } from '@/components/marketing/LandingNavigation';
 import { PricingSection } from '@/components/marketing/PricingSection';
@@ -13,6 +14,8 @@ export const metadata = {
   title: 'Wedding Studio',
   description: 'A wedding website and a shared guest memories feed, in one private space.',
 };
+/** Handwritten face for the "Real Moments" note beside the hero phones. */
+const script = Parisienne({ subsets: ['latin'], weight: '400' });
 const API_URL = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
 const FEATURES = [
   { Icon: Camera, title: 'Every little moment', sub: 'Photos, videos & heartfelt wishes' },
@@ -91,7 +94,7 @@ export default async function PricingPage() {
     <div className="lp sage-home" id="top">
       <LandingHeader>
         <div className="sage-header-inner">
-          <Link href="/pricing" className="sage-brand" aria-label="Svinamkopa home">
+          <Link href="/" className="sage-brand" aria-label="Svinamkopa home">
               <Image className="sage-brand-logo" src="/brand/svinamkopa-logo.jpeg" alt="svinamkop&#257; lv" width={72} height={72} sizes="(max-width: 620px) 60px, 72px" priority />
             </Link>
           <LandingNavigation />
@@ -100,16 +103,33 @@ export default async function PricingPage() {
       </LandingHeader>
       <main>
         <section className="sage-hero" id="home" aria-labelledby="home-title">
-          <div className="sage-hero-photo"><Image src={photo('hero', '/marketing/landing/hero-sage-hd.webp')} alt="Bride and groom touching foreheads beside ivory roses in a sunlit courtyard" fill priority sizes="100vw" /></div>
-          <Botanical className="sage-hero-leaves" />
           <div className="sage-container sage-hero-inner">
             <div className="sage-hero-copy">
-              <p className="sage-eyebrow">Your wedding. Our passion.</p>
-              <h1 id="home-title">Your day.<br />Our beautiful<br />story.</h1>
+              <p className="sage-eyebrow">FOR WEDDINGS. FOR FOREVER.</p>
+              <h1 id="home-title">Your day.<br />Our <em>beautiful</em> story.</h1>
               <p className="sage-description">From the first hello to forever, collect the real moments, the little details and the big emotions &mdash; so you can relive them for a lifetime.</p>
-              <div className="sage-actions"><LandingHeroCta className="sage-button" /><a className="sage-text-link" href="#gallery">Explore gallery <ArrowRight /></a></div>
+              <div className="sage-actions">
+                <LandingHeroCta className="sage-button" />
+                <a className="sage-hero-video-link" href="#how">
+                  <span className="sage-play-circle"><Play size={13} fill="currentColor" /></span>
+                  <span>Watch how it works</span>
+                </a>
+              </div>
             </div>
-            <span className="sage-handwritten" aria-hidden="true">Real moments.<br />Real love.<Heart /></span>
+          </div>
+          {/* The phones photo runs to the page edge and melts into the cream on its left and bottom. */}
+          <div className="sage-hero-scene">
+            <Image
+              src="/marketing/landing/hero-phones.webp"
+              alt="The Wedding Memories app open on two phones, among roses and gold rings"
+              fill
+              sizes="(max-width: 960px) 100vw, 64vw"
+              priority
+            />
+            <div className={`sage-handwritten-note ${script.className}`} aria-hidden="true">
+              <span>Real<br />Moments<br />Always<br />With You</span>
+              <Heart size={18} />
+            </div>
           </div>
         </section>
         <section className="sage-feature-band" id="features" aria-label="Features">
@@ -169,7 +189,7 @@ export default async function PricingPage() {
       <footer className="sage-footer">
         <div className="sage-container">
           <div className="sage-footer-main">
-            <Link href="/pricing" className="sage-brand" aria-label="Svinamkopa home">
+            <Link href="/" className="sage-brand" aria-label="Svinamkopa home">
               <Image className="sage-brand-logo" src="/brand/svinamkopa-logo.jpeg" alt="svinamkop&#257; lv" width={96} height={96} sizes="96px" />
             </Link>
             <nav className="sage-footer-nav" aria-label="Footer">

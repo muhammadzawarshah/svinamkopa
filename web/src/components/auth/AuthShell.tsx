@@ -39,7 +39,7 @@ export function AuthShell({
       <aside className="au-panel" aria-hidden="true">
         <Image src={photo} alt="" fill priority sizes="(max-width: 900px) 1px, 48vw" />
         <div className="au-panel-inner">
-          <Link href="/pricing" className="au-brand" tabIndex={-1}>
+          <Link href="/" className="au-brand" tabIndex={-1}>
             <span className="au-seal">
               <Image
                 className="au-brand-logo"
@@ -65,7 +65,7 @@ export function AuthShell({
       <main className="au-side">
         <Botanical className="au-side-leaves" />
         <div className="au-topbar">
-          <Link href="/pricing" className="au-mobile-brand">
+          <Link href="/" className="au-mobile-brand">
             <span className="au-seal" aria-hidden="true">
               <Image
                 className="au-brand-logo"
@@ -78,7 +78,7 @@ export function AuthShell({
             </span>
             <span>{PRODUCT_NAME}</span>
           </Link>
-          <Link href="/pricing" className="au-back"><ArrowLeft aria-hidden="true" />Back to home</Link>
+          <Link href="/" className="au-back"><ArrowLeft aria-hidden="true" />Back to home</Link>
           <span className="au-safe"><LockKeyhole aria-hidden="true" />Private &amp; secure</span>
         </div>
         <div className="au-form">{children}</div>
