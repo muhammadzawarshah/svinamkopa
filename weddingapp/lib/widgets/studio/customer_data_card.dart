@@ -93,25 +93,20 @@ class _CustomerDataCardState extends State<CustomerDataCard> {
             ),
             const SizedBox(height: 12),
             if (data != null) ...[
-              Text(
-                '${storageSize(used)} stored${limit == null ? ' - storage allowance not set yet.' : ' of ${storageSize(limit)}'}',
-              ),
+              if (limit == null)
+                Text(
+                  '${storageSize(used)} stored - storage allowance not set yet.',
+                )
+              else
+                _StorageMeter(
+                  used: used,
+                  reserved: reserved,
+                  limit: limit,
+                  remaining: (data['remainingBytes'] as num?) ?? 0,
+                ),
               if (reserved > 0)
                 Text(
                   '${storageSize(reserved)} reserved for uploads in progress.',
-                ),
-              if (limit != null) ...[
-                const SizedBox(height: 10),
-                LinearProgressIndicator(
-                  value: limit == 0
-                      ? 1
-                      : ((used + reserved) / limit).clamp(0, 1).toDouble(),
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (data['remainingBytes'] == 0)
-                const Text(
-                  'Storage allowance reached. Existing data is safe; contact your administrator for more space.',
                 ),
               const SizedBox(height: 12),
               if (data['canDownload'] == true)
@@ -138,6 +133,76 @@ class _CustomerDataCardState extends State<CustomerDataCard> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Used of allowed, as a bar that turns amber from 80% and red when full —
+/// the same levels at which the owner is sent a notification.
+class _StorageMeter extends StatelessWidget {
+  const _StorageMeter({
+    required this.used,
+    required this.reserved,
+    required this.limit,
+    required this.remaining,
+  });
+
+  final num used;
+  final num reserved;
+  final num limit;
+  final num remaining;
+
+  @override
+  Widget build(BuildContext context) {
+    final share = limit == 0 ? 1.0 : ((used + reserved) / limit).clamp(0, 1);
+    final percent = (share * 100).floor();
+    final color = percent >= 100
+        ? const Color(0xFFB84A44)
+        : percent >= 80
+        ? const Color(0xFF956721)
+        : const Color(0xFF4E8A6B);
+    final message = percent >= 100
+        ? 'Your storage is full. Existing photos are safe, but new uploads are paused — upgrade your package for more space.'
+        : percent >= 80
+        ? 'Storage is filling up — ${storageSize(remaining)} left. Upgrade your package before guests run out of room.'
+        : '${storageSize(remaining)} left on your package.';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text('${storageSize(used)} of ${storageSize(limit)} used'),
+            ),
+            Text(
+              '$percent%',
+              style: TextStyle(
+                color: percent >= 80 ? color : null,
+                fontWeight: percent >= 80 ? FontWeight.w700 : null,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(
+            value: share.toDouble(),
+            minHeight: 9,
+            color: color,
+            backgroundColor: const Color(0xFFEFECE4),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          message,
+          style: TextStyle(
+            fontSize: 13,
+            color: percent >= 80 ? color : const Color(0xFF797B73),
+          ),
+        ),
+        const SizedBox(height: 4),
+      ],
     );
   }
 }

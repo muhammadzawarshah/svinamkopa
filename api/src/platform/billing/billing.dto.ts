@@ -13,6 +13,13 @@ export class StartCheckoutDto {
   @IsOptional() @IsUUID() tenantId?: string;
 }
 
+/** A price check before checkout. See StartCheckoutDto. */
+export class QuoteDto {
+  @IsEnum(PlanKey, { message: 'Unknown package' }) planKey!: PlanKey;
+  @IsEnum(BillingCycle, { message: 'Unknown billing cycle' }) billingCycle!: BillingCycle;
+  @IsOptional() @IsUUID() tenantId?: string;
+}
+
 export class CapturePayPalDto {
   @IsString() @Length(1, 64) orderId!: string;
   /** The wedding the approved order belongs to. See StartCheckoutDto. */

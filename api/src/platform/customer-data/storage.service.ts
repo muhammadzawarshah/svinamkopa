@@ -2,11 +2,15 @@ import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/com
 import { DataSource } from 'typeorm';
 import { unlink } from 'fs/promises';
 import { SubscriptionsService } from '../billing/subscriptions.service';
+import { AlertsService } from '../notifications/alerts.service';
 import { localMedia, mediaUrls, readWeddingData } from './data-files';
 
 @Injectable()
 export class StorageService {
-  constructor(private readonly db: DataSource, private readonly subscriptions: SubscriptionsService) {}
+  constructor(private readonly db: DataSource, private readonly subscriptions: SubscriptionsService, private readonly alerts: AlertsService) {}
+
+  /** Storage warnings go out as uploads happen, not just on the hourly sweep. Never fails the upload. */
+  private warnIfFilling(tenantId: string) { void this.alerts.checkStorage(tenantId).catch(() => undefined); }
 
   /** Backfill old files once, including site images and voice recordings. Existing data is never deleted to fit a new limit. */
   private async initialize(tenantId: string) {
@@ -46,6 +50,7 @@ export class StorageService {
       await manager.query(`INSERT INTO tenant_storage_files ("tenantId",key,bytes,"expiresAt") VALUES ($1,$2,$3,$4)
         ON CONFLICT ("tenantId",key) DO UPDATE SET bytes=EXCLUDED.bytes,"expiresAt"=EXCLUDED."expiresAt"`,[tenantId,key,bytes,temporary?new Date(Date.now()+86400000):null]);
     });
+    this.warnIfFilling(tenantId);
   }
   async registerFile(tenantId: string,file: Express.Multer.File) {
     if (!file) throw new BadRequestException('Choose a file to upload');
@@ -62,6 +67,7 @@ export class StorageService {
       await manager.query('INSERT INTO tenant_storage_files ("tenantId",key,bytes) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING',[tenantId,url,size]);
       await manager.query('DELETE FROM tenant_storage_files WHERE "tenantId"=$1 AND key=$2',[tenantId,key]);
     });
+    this.warnIfFilling(tenantId);
   }
   async assertReferences(tenantId: string,value: unknown) {
     await this.initialize(tenantId);

@@ -357,6 +357,82 @@ class PlatformApi {
     );
   }
 
+  /// What a purchase costs today: the package price, less credit for the
+  /// unused part of a package still running. Throws with the server's reason
+  /// when the switch is refused (already on it, or worth less than what is left).
+  Future<Quote> quote({
+    required String planKey,
+    required String billingCycle,
+    String? tenantId,
+  }) async {
+    final query = Uri(
+      queryParameters: {
+        'planKey': planKey,
+        'billingCycle': billingCycle,
+        'tenantId': ?tenantId,
+      },
+    ).query;
+    final data =
+        await _send('GET', '/billing/quote?$query') as Map<String, dynamic>;
+    return Quote.fromJson(data);
+  }
+
+  // --- notifications --------------------------------------------------------
+
+  /// The signed-in user's inbox, newest first, with the unread count.
+  Future<NotificationInbox> notifications() async {
+    final data =
+        await _send('GET', '/platform/notifications') as Map<String, dynamic>;
+    return NotificationInbox.fromJson(data);
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    await _send('POST', '/platform/notifications/$id/read');
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    await _send('POST', '/platform/notifications/read-all');
+  }
+
+  /// Tells the server which phone to push to for the signed-in user.
+  Future<void> registerDevice(String token, String platform) async {
+    await _send(
+      'POST',
+      '/platform/notifications/devices',
+      body: {'token': token, 'platform': platform},
+    );
+  }
+
+  Future<void> removeDevice(String token) async {
+    await _send(
+      'POST',
+      '/platform/notifications/devices/remove',
+      body: {'token': token},
+    );
+  }
+
+  /// Super-admin: send an announcement. Returns how many people received it.
+  Future<int> sendAnnouncement({
+    required String title,
+    required String body,
+    required String audience,
+    String? target,
+  }) async {
+    final data =
+        await _send(
+              'POST',
+              '/platform/notifications/admin/send',
+              body: {
+                'title': title,
+                'body': body,
+                'audience': audience,
+                'target': ?target,
+              },
+            )
+            as Map<String, dynamic>;
+    return (data['recipients'] as num?)?.toInt() ?? 0;
+  }
+
   Future<List<Payment>> payments({String? tenantId}) async {
     final path = tenantId == null
         ? '/billing/payments'
@@ -558,6 +634,83 @@ class CheckoutSession {
   final String redirectUrl;
   final int amount;
   final String currency;
+}
+
+/// A price before checkout, in minor units (cents).
+class Quote {
+  const Quote({
+    required this.price,
+    required this.credit,
+    required this.amount,
+    required this.currency,
+  });
+
+  factory Quote.fromJson(Map<String, dynamic> json) => Quote(
+    price: (json['price'] as num?)?.toInt() ?? 0,
+    credit: (json['credit'] as num?)?.toInt() ?? 0,
+    amount: (json['amount'] as num?)?.toInt() ?? 0,
+    currency: (json['currency'] ?? 'EUR').toString(),
+  );
+
+  final int price;
+
+  /// Unused value of the package still running, taken off [price].
+  final int credit;
+
+  /// What is charged today.
+  final int amount;
+  final String currency;
+}
+
+class AppNotification {
+  const AppNotification({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.body,
+    required this.createdAt,
+    required this.read,
+  });
+
+  factory AppNotification.fromJson(Map<String, dynamic> json) =>
+      AppNotification(
+        id: (json['id'] ?? '').toString(),
+        type: (json['type'] ?? 'announcement').toString(),
+        title: (json['title'] ?? '').toString(),
+        body: (json['body'] ?? '').toString(),
+        createdAt:
+            DateTime.tryParse(
+              (json['createdAt'] ?? '').toString(),
+            )?.toLocal() ??
+            DateTime.now(),
+        read: json['readAt'] != null,
+      );
+
+  final String id;
+
+  /// `storage`, `expiry`, `billing` or `announcement`.
+  final String type;
+  final String title;
+  final String body;
+  final DateTime createdAt;
+  final bool read;
+}
+
+class NotificationInbox {
+  const NotificationInbox({required this.items, required this.unread});
+
+  factory NotificationInbox.fromJson(Map<String, dynamic> json) =>
+      NotificationInbox(
+        items: (json['items'] as List<dynamic>? ?? const [])
+            .map(
+              (item) => AppNotification.fromJson(item as Map<String, dynamic>),
+            )
+            .toList(),
+        unread: (json['unread'] as num?)?.toInt() ?? 0,
+      );
+
+  final List<AppNotification> items;
+  final int unread;
 }
 
 class CheckoutOutcome {

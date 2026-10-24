@@ -44,6 +44,22 @@ export type Entitlement = {
   daysRemaining: number | null;
 };
 
+export type NotificationAudience = 'all' | 'couples' | 'organizers' | 'email';
+
+/** One announcement the super-admin sent, with how many recipients opened it. */
+export type NotificationBatch = {
+  id: string;
+  title: string;
+  body: string;
+  audience: string;
+  recipientCount: number;
+  readCount: number;
+  createdAt: string;
+};
+
+/** What a purchase costs today, in minor units, after credit for a running package. */
+export type Quote = { price: number; credit: number; amount: number; currency: string };
+
 export type Payment = {
   id: string;
   provider: PaymentProvider;
@@ -363,8 +379,25 @@ export const platformApi = {
       '/billing/checkout',
       { method: 'POST', body: JSON.stringify(body) },
     ),
+  quote: (planKey: PlanKey, billingCycle: BillingCycle, tenantId?: string) =>
+    request<Quote>(
+      `/billing/quote?${new URLSearchParams({ planKey, billingCycle, ...(tenantId ? { tenantId } : {}) })}`,
+    ),
   capturePayPal: (orderId: string, tenantId?: string) =>
     request<Entitlement>('/billing/paypal/capture', { method: 'POST', body: JSON.stringify({ orderId, tenantId }) }),
+  confirmCheckout: (subscriptionId: string, tenantId?: string) =>
+    request<{ status: string; planKey: PlanKey; billingCycle: BillingCycle; entitlement: Entitlement }>(
+      '/billing/confirm',
+      { method: 'POST', body: JSON.stringify({ subscriptionId, tenantId }) },
+    ),
+  // --- notifications ----------------------------------------------------------
+  sendNotification: (body: { title: string; body: string; audience: NotificationAudience; target?: string }) =>
+    request<{ batchId: string; recipients: number; pushConfigured: boolean }>('/platform/notifications/admin/send', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  notificationBatches: () =>
+    request<{ batches: NotificationBatch[]; pushConfigured: boolean }>('/platform/notifications/admin/batches'),
   myPayments: (tenantId?: string) =>
     request<Payment[]>(`/billing/payments${tenantId ? `?tenantId=${encodeURIComponent(tenantId)}` : ''}`),
   cancelSubscription: (tenantId?: string) =>

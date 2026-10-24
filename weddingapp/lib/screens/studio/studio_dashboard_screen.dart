@@ -4,11 +4,13 @@ import 'package:flutter/services.dart';
 import '../../config/app_config.dart';
 import '../../config/studio_session.dart';
 import '../../services/platform_api.dart';
+import '../../services/push_service.dart';
 import '../../widgets/studio/customer_data_card.dart';
 import '../../widgets/studio/admin_policy_panel.dart';
 import '../../widgets/studio/studio_home_widgets.dart';
 import '../../widgets/studio/studio_widgets.dart';
 import '../login_screen.dart';
+import 'notifications_screen.dart';
 import 'studio_checkout_screen.dart';
 import 'studio_landing_screen.dart';
 import '../../widgets/animated_emoji.dart';
@@ -32,6 +34,9 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
   List<Wedding> _weddings = const [];
   List<Payment> _payments = const [];
   String _cycle = 'yearly';
+
+  /// A paid customer's package list stays folded until they ask to change.
+  bool _showPlans = false;
   String? _error;
   bool _loading = true;
 
@@ -42,6 +47,9 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
   void initState() {
     super.initState();
     _load();
+    // Asks for notification permission once the customer is in, not on the
+    // storefront — and registers this phone for their storage and package alerts.
+    PushService.instance.start();
   }
 
   Future<void> _load() async {
@@ -56,6 +64,8 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       final payments = await PlatformApi.instance.payments().catchError(
         (_) => const <Payment>[],
       );
+
+      PushService.instance.refreshUnread();
 
       if (!mounted) return;
       setState(() {
@@ -83,6 +93,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
   /// opened straight onto this screen, and popping the only route on the stack
   /// leaves them looking at nothing.
   Future<void> _signOut() async {
+    await PushService.instance.stop();
     await StudioSession.clear();
     if (!mounted) return;
     Navigator.pushAndRemoveUntil(
@@ -90,6 +101,15 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       MaterialPageRoute(builder: (_) => const StudioLandingScreen()),
       (route) => false,
     );
+  }
+
+  Future<void> _openNotifications() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+    );
+    // A storage or expiry notice usually leads to a package change.
+    if (mounted) _load();
   }
 
   /// Steps across into the wedding this account owns.
@@ -213,6 +233,21 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
               ),
             ),
             actions: [
+              ValueListenableBuilder<int>(
+                valueListenable: PushService.instance.unread,
+                builder: (context, unread, _) => IconButton(
+                  tooltip: unread > 0
+                      ? 'Notifications, $unread unread'
+                      : 'Notifications',
+                  onPressed: _openNotifications,
+                  icon: Badge(
+                    isLabelVisible: unread > 0,
+                    label: Text(unread > 99 ? '99+' : '$unread'),
+                    backgroundColor: HomeColors.red,
+                    child: const Icon(Icons.notifications_none_rounded),
+                  ),
+                ),
+              ),
               PopupMenuButton<String>(
                 tooltip: 'Account menu',
                 icon: const Icon(Icons.more_horiz_rounded),
@@ -372,6 +407,8 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     final account = _account;
     final entitlement = account?.entitlement;
     final user = account?.user;
+    final hasPaidPackage =
+        entitlement != null && entitlement.isActive && !entitlement.isTrial;
 
     return [
       _packageCard(entitlement),
@@ -391,18 +428,36 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
           ),
         ),
       ],
-      const SizedBox(height: 30),
-      _plansSection(
-        title: entitlement?.isTrial ?? true
-            ? 'Choose your package'
-            : 'Change your package',
-        currentPlan: (entitlement?.isTrial ?? true)
-            ? null
-            : entitlement?.planKey,
-      ),
-      if (entitlement != null &&
-          entitlement.isActive &&
-          !entitlement.isTrial) ...[
+      // A paid package is shown in the card above; the catalogue stays folded
+      // away until the customer asks to change, and returns once it runs out.
+      if (!hasPaidPackage) ...[
+        const SizedBox(height: 30),
+        _plansSection(title: 'Choose your package', currentPlan: null),
+      ],
+      if (hasPaidPackage) ...[
+        const SizedBox(height: 18),
+        HomeButton(
+          label: _showPlans ? 'Hide packages' : 'Change package',
+          icon: _showPlans
+              ? Icons.expand_less_rounded
+              : Icons.swap_horiz_rounded,
+          ghost: true,
+          expand: true,
+          onPressed: () => setState(() => _showPlans = !_showPlans),
+        ),
+        if (_showPlans) ...[
+          const SizedBox(height: 24),
+          _plansSection(
+            title: 'Change your package',
+            // Same package on another cycle (monthly → yearly) is a valid switch.
+            currentPlan: _cycle == entitlement.billingCycle
+                ? entitlement.planKey
+                : null,
+            ctaLabel: 'Switch to this package',
+          ),
+        ],
+      ],
+      if (hasPaidPackage && entitlement.status == 'active') ...[
         const SizedBox(height: 18),
         Center(
           child: TextButton(

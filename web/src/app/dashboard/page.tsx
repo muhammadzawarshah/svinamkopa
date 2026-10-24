@@ -54,6 +54,8 @@ export default function DashboardPage() {
   /** Which admin sections the organiser opened up. `null` means all of them. */
   const [permissions, setPermissions] = useState<string[] | null>(null);
   const [busyPlan, setBusyPlan] = useState<PlanKey | null>(null);
+  /** A paid customer's package list stays folded away until they ask to change. */
+  const [showPlans, setShowPlans] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -114,6 +116,9 @@ export default function DashboardPage() {
   }
 
   const features = entitlement?.features ?? [];
+  // Paid and still running — a cancelled package stays usable to period end.
+  const hasPaidPackage =
+    !!entitlement && !entitlement.isTrial && (entitlement.status === 'active' || entitlement.status === 'cancelled');
   // Links carry ?tenant= so the site loads this workspace's content even when
   // the app is not deployed on the customer's own domain yet.
   const siteLink = (path: string) => (tenant ? `${path}?tenant=${encodeURIComponent(tenant.slug)}` : path);
@@ -197,6 +202,50 @@ export default function DashboardPage() {
             them if you need something switched on.
           </p>
         </div>
+      ) : hasPaidPackage ? (
+        // Once a package is paid for, the catalogue only gets in the way. It
+        // comes back by itself when the package expires.
+        <div className="pf-card" id="billing" style={{ marginTop: 24 }}>
+          <h2 className="pf-card-title" style={{ fontSize: 19 }}>
+            Your package · {entitlement?.planKey ? PLAN_NAMES[entitlement.planKey] : ''}
+          </h2>
+          <p className="pf-card-sub" style={{ marginBottom: 0 }}>
+            {planSummary(entitlement)}
+            {entitlement?.billingCycle ? ` · ${entitlement.billingCycle} billing` : ''}
+          </p>
+          <p style={{ marginTop: 16, marginBottom: 0, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="pf-btn pf-btn-sm pf-btn-primary"
+              aria-expanded={showPlans}
+              onClick={() => setShowPlans((open) => !open)}
+            >
+              {showPlans ? 'Hide packages' : 'Change package'}
+            </button>
+            {entitlement?.status === 'active' && (
+              <button type="button" className="pf-btn pf-btn-sm pf-btn-danger" onClick={cancel}>
+                Cancel my package
+              </button>
+            )}
+          </p>
+          {showPlans && (
+            <div style={{ marginTop: 20 }}>
+              <p className="pf-muted">
+                The new package starts as soon as it is paid, at the new rate.
+              </p>
+              <BillingCycleSwitch cycle={cycle} onChange={setCycle} />
+              <PlanCards
+                plans={plans}
+                cycle={cycle}
+                // Same package on another cycle (monthly → yearly) is a valid switch.
+                currentPlan={cycle === entitlement?.billingCycle ? entitlement.planKey : null}
+                ctaLabel="Switch to this package"
+                onChoose={buy}
+                busyPlan={busyPlan}
+              />
+            </div>
+          )}
+        </div>
       ) : (
         <>
           <h2 className="pf-section-title" id="billing">Find your perfect package</h2>
@@ -212,13 +261,6 @@ export default function DashboardPage() {
             onChoose={buy}
             busyPlan={busyPlan}
           />
-          {entitlement?.status === 'active' && !entitlement.isTrial && (
-            <p style={{ marginTop: 16 }}>
-              <button type="button" className="pf-btn pf-btn-sm pf-btn-danger" onClick={cancel}>
-                Cancel my package
-              </button>
-            </p>
-          )}
         </>
       )}
 

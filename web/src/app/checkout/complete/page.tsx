@@ -12,14 +12,15 @@ type State = 'working' | 'done' | 'pending' | 'failed';
  * Where both providers send the buyer back to.
  *
  * PayPal needs the capture to happen here — that call is what moves the money.
- * Stripe does not: its webhook has already (or will shortly) confirm the
- * payment server-side, so this page only reports what the server says. Landing
+ * Stripe does not: the server confirms it from the webhook or by asking Stripe
+ * for the session, so this page only reports what the server says. Landing
  * here is never itself treated as proof of payment.
  */
 function Complete() {
   const params = useSearchParams();
   const provider = params.get('provider');
   const paypalOrderId = params.get('token');
+  const subscriptionId = params.get('subscription');
 
   const [state, setState] = useState<State>('working');
   const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
@@ -42,17 +43,23 @@ function Complete() {
           return;
         }
 
-        // Stripe: poll briefly, because the webhook and the browser redirect
-        // race each other and the webhook usually wins by a moment. An
-        // organiser's purchase is read from the wedding it was for — `me` only
-        // ever describes the account's own workspace, which they do not have.
+        // Stripe: ask the server to confirm. It checks the session with Stripe
+        // itself, so this works even before (or without) the webhook; a few
+        // retries cover a payment Stripe is still settling.
         for (let attempt = 0; attempt < 5; attempt += 1) {
-          const current = weddingId
-            ? (await platformApi.wedding(weddingId)).entitlement
-            : (await platformApi.me()).entitlement;
+          const result = subscriptionId
+            ? await platformApi.confirmCheckout(subscriptionId, weddingId)
+            : null;
+          // An organiser's purchase is read from the wedding it was for — `me`
+          // only ever describes the account's own workspace.
+          const current = result
+            ? result.entitlement
+            : weddingId
+              ? (await platformApi.wedding(weddingId)).entitlement
+              : (await platformApi.me()).entitlement;
           if (cancelled) return;
           setEntitlement(current);
-          if (current && current.status === 'active' && !current.isTrial) {
+          if (result?.status === 'paid' || (current && current.status === 'active' && !current.isTrial)) {
             sessionStorage.removeItem('checkout-wedding');
             setState('done');
             return;
@@ -71,7 +78,7 @@ function Complete() {
     return () => {
       cancelled = true;
     };
-  }, [paypalOrderId, provider]);
+  }, [paypalOrderId, provider, subscriptionId]);
 
   return (
     <div className="pf-auth" style={{ maxWidth: 560, textAlign: 'center' }}>

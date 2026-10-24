@@ -12,15 +12,13 @@ import 'guest_session.dart';
 ///      backend on the LAN without rebuilding.
 ///   2. A compile-time define:
 ///        flutter run --dart-define=API_BASE_URL=http://192.168.1.20:4000/api
-///   3. The built-in default (Android emulator -> host machine on 10.0.2.2).
+///   3. The built-in default: the live server ([productionBaseUrl]) in a
+///      release build; in debug, the developer's machine, reached as 10.0.2.2
+///      from the Android emulator and as localhost from the iOS simulator.
 ///
-/// **Every release build must pass the define.** The built-in default is an
-/// emulator's loopback to the developer's own machine, which resolves to
-/// nothing on a customer's phone — and this app is now somebody's only way in,
-/// so a build that ships without it does not merely lose the demo data, it has
-/// no storefront, no packages and no way to sign in:
+/// To run a debug build against the live server:
 ///
-///     flutter build apk --dart-define=API_BASE_URL=https://api.example.com/api
+///     flutter run --dart-define=API_BASE_URL=https://svinamkopa.lv/api
 ///
 /// A phone that lands on an unreachable backend anyway is not left guessing:
 /// the storefront says it cannot reach the server and offers the settings
@@ -28,10 +26,25 @@ import 'guest_session.dart';
 class AppConfig {
   AppConfig._();
 
-  static const String _defaultBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:4000/api',
-  );
+  static const String _definedBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  /// The live Wedding Studio API that svinamkopa.lv serves.
+  static const String productionBaseUrl = 'https://svinamkopa.lv/api';
+
+  /// `10.0.2.2` is how the Android emulator reaches the developer's machine;
+  /// the iOS simulator and desktop builds share the Mac's network and reach
+  /// it as `localhost`. Using the Android address everywhere left the iPhone
+  /// simulator unable to reach a perfectly healthy local server.
+  static String get _defaultBaseUrl {
+    if (_definedBaseUrl.isNotEmpty) return _definedBaseUrl;
+    // A release build without the define still reaches the live platform
+    // rather than a loopback address that means nothing on a customer's phone.
+    if (kReleaseMode) return productionBaseUrl;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:4000/api';
+    }
+    return 'http://localhost:4000/api';
+  }
 
   static const String _prefsKey = 'api_base_url';
   static const String _tenantKey = 'tenant_slug';

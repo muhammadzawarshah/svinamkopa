@@ -59,6 +59,11 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
   List<Wedding> _weddings = const [];
   String? _weddingId;
 
+  /// Today's price after credit for a package still running. When the server
+  /// refuses the switch, [_quoteError] says why and the pay buttons go away.
+  Quote? _quote;
+  String? _quoteError;
+
   bool get _isOrganizer => StudioSession.user?.isOrganizer ?? false;
 
   @override
@@ -83,6 +88,29 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
     }
   }
 
+  Future<void> _loadQuote() async {
+    try {
+      final quote = await PlatformApi.instance.quote(
+        planKey: widget.plan.key,
+        billingCycle: widget.cycle,
+        tenantId: _weddingId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _quote = quote;
+        _quoteError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _quote = null;
+        _quoteError = error is StudioException
+            ? error.message
+            : 'The price could not be checked. Please try again.';
+      });
+    }
+  }
+
   Future<void> _load() async {
     try {
       final providers = await PlatformApi.instance.paymentProviders();
@@ -95,6 +123,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
         _weddingId = weddings.isNotEmpty ? weddings.first.id : null;
         _loading = false;
       });
+      await _loadQuote();
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -272,7 +301,8 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
   }
 
   Widget _summary() {
-    final price = widget.plan.priceFor(widget.cycle);
+    final quote = _quote;
+    final price = quote?.amount ?? widget.plan.priceFor(widget.cycle);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -332,6 +362,24 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
               );
             },
           ),
+          if (quote != null && quote.credit > 0) ...[
+            const SizedBox(height: 16),
+            const Divider(color: StudioColors.lineSoft, height: 1),
+            const SizedBox(height: 12),
+            _priceLine(
+              '${widget.plan.name} price',
+              formatMoney(quote.price, quote.currency),
+            ),
+            _priceLine(
+              'Credit for unused time on your current package',
+              '−${formatMoney(quote.credit, quote.currency)}',
+            ),
+            _priceLine(
+              'To pay today',
+              formatMoney(quote.amount, quote.currency),
+              strong: true,
+            ),
+          ],
           if (widget.plan.highlights.isNotEmpty) ...[
             const SizedBox(height: 16),
             const Divider(color: StudioColors.lineSoft, height: 1),
@@ -411,6 +459,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
             onChanged: (value) {
               if (_stage != _Stage.choosing) return;
               setState(() => _weddingId = value);
+              _loadQuote();
             },
             child: Column(
               children: _weddings
@@ -443,7 +492,37 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
     );
   }
 
+  Widget _priceLine(String label, String value, {bool strong = false}) {
+    final style = TextStyle(
+      fontSize: 14,
+      fontWeight: strong ? FontWeight.w700 : FontWeight.w400,
+      color: strong ? StudioColors.ink : StudioColors.muted,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(label, style: style)),
+          const SizedBox(width: 12),
+          Text(value, style: style),
+        ],
+      ),
+    );
+  }
+
   Widget _payButtons() {
+    if (_quoteError != null) {
+      return Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: StudioColors.blush,
+          borderRadius: BorderRadius.circular(StudioTheme.radius),
+          border: Border.all(color: StudioColors.line),
+        ),
+        child: Text(_quoteError!, style: StudioTheme.body),
+      );
+    }
     if (_providers.none) {
       return Container(
         padding: const EdgeInsets.all(18),

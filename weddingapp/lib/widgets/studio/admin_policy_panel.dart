@@ -155,10 +155,140 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
     }
   }
 
+    /// Super-admin announcement: lands in every recipient's inbox, and on their
+  /// phone's lock screen when push is configured.
+  Future<void> _compose() async {
+    final title = TextEditingController();
+    final body = TextEditingController();
+    final email = TextEditingController();
+    var audience = 'all';
+    // Outside the builder, which reruns on every setSheet.
+    var busy = false;
+    String? error;
+    final sent = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheet) {
+          Future<void> send() async {
+            setSheet(() {
+              busy = true;
+              error = null;
+            });
+            try {
+              final count = await PlatformApi.instance.sendAnnouncement(
+                title: title.text.trim(),
+                body: body.text.trim(),
+                audience: audience,
+                target: audience == 'email' ? email.text.trim() : null,
+              );
+              if (sheetContext.mounted) Navigator.pop(sheetContext, count);
+            } catch (e) {
+              setSheet(() {
+                busy = false;
+                error = e.toString();
+              });
+            }
+          }
+
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              20,
+              20,
+              20 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Send a notification',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 14),
+                DropdownButtonFormField<String>(
+                  initialValue: audience,
+                  decoration: const InputDecoration(labelText: 'Send to'),
+                  items: const [
+                    DropdownMenuItem(value: 'all', child: Text('Everyone')),
+                    DropdownMenuItem(
+                      value: 'couples',
+                      child: Text('Couples only'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'organizers',
+                      child: Text('Wedding organisers only'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'email',
+                      child: Text('One account (by email)'),
+                    ),
+                  ],
+                  onChanged: (value) =>
+                      setSheet(() => audience = value ?? 'all'),
+                ),
+                if (audience == 'email')
+                  TextField(
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Account email',
+                    ),
+                  ),
+                TextField(
+                  controller: title,
+                  maxLength: 80,
+                  decoration: const InputDecoration(labelText: 'Title'),
+                ),
+                TextField(
+                  controller: body,
+                  maxLength: 500,
+                  minLines: 3,
+                  maxLines: 6,
+                  decoration: const InputDecoration(labelText: 'Message'),
+                ),
+                if (error != null)
+                  Text(
+                    error!,
+                    style: TextStyle(
+                      color: Theme.of(sheetContext).colorScheme.error,
+                    ),
+                  ),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  onPressed: busy ? null : send,
+                  icon: const Icon(Icons.send_rounded),
+                  label: Text(busy ? 'Sending...' : 'Send now'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    title.dispose();
+    body.dispose();
+    email.dispose();
+    if (sent != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Sent to $sent ${sent == 1 ? 'person' : 'people'}.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
+      FilledButton.icon(
+        onPressed: _compose,
+        icon: const Icon(Icons.campaign_outlined),
+        label: const Text('Send a notification'),
+      ),
+      const SizedBox(height: 20),
       Row(
         children: [
           const Expanded(

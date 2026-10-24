@@ -5,7 +5,7 @@ import { PlatformAuthGuard } from '../auth/platform-auth.guard';
 import { CurrentUser, type PlatformPrincipal } from '../auth/platform-user.decorator';
 import { MembershipService } from '../tenancy/membership.service';
 import { BillingService } from './billing.service';
-import { CapturePayPalDto, ConfirmCheckoutDto, StartCheckoutDto } from './billing.dto';
+import { CapturePayPalDto, ConfirmCheckoutDto, QuoteDto, StartCheckoutDto } from './billing.dto';
 import { SubscriptionsService } from './subscriptions.service';
 
 @Controller('billing')
@@ -37,6 +37,21 @@ export class BillingController {
   @Get('providers')
   providers() {
     return this.billing.availableProviders();
+  }
+
+  /**
+   * The price to show before paying: the package's price, the credit for a
+   * package still running, and what is left to charge.
+   */
+  @UseGuards(PlatformAuthGuard)
+  @Get('quote')
+  async quote(@CurrentUser() user: PlatformPrincipal, @Query() query: QuoteDto) {
+    const { price, credit, amount, currency } = await this.billing.quote(
+      await this.billableTenant(user, query.tenantId),
+      query.planKey,
+      query.billingCycle,
+    );
+    return { price, credit, amount, currency };
   }
 
   /** Starts a purchase and returns the hosted checkout URL to redirect to. */

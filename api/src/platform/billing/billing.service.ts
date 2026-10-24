@@ -9,6 +9,9 @@ import { PayPalProvider } from './paypal.provider';
 import { StripeProvider } from './stripe.provider';
 import { SubscriptionsService } from './subscriptions.service';
 
+/** Smallest charge, in minor units, worth sending to a card network. */
+const MIN_CHARGE = 50;
+
 @Injectable()
 export class BillingService implements OnModuleInit {
   private readonly logger = new Logger(BillingService.name);
@@ -59,6 +62,54 @@ export class BillingService implements OnModuleInit {
   }
 
   /**
+   * What a purchase costs right now, after crediting a package still running.
+   *
+   * Switching mid-period (monthly → yearly, Memories → Complete) credits the
+   * unused share of what the current package is worth, so the customer never
+   * pays twice for the same days. The new package starts the moment it is
+   * paid, which is why the credit is time-based rather than a flat refund.
+   *
+   * A lifetime package never runs out, so its full value carries over only to
+   * another lifetime package; it buys nothing on a period plan.
+   */
+  async quote(tenantId: string, planKey: PlanKey, billingCycle: BillingCycle) {
+    const plan = await this.plans.byKey(planKey);
+    if (!plan.active) throw new BadRequestException('That package is no longer on sale');
+
+    const price = this.plans.priceFor(plan, billingCycle);
+    if (price <= 0) {
+      throw new BadRequestException(`${plan.name} is not available on a ${billingCycle} plan`);
+    }
+
+    const current = await this.subscriptions.effective(tenantId);
+    let credit = 0;
+    if (current && !current.isTrial && SubscriptionsService.usable(current) && current.amount > 0) {
+      if (current.planKey === planKey && current.billingCycle === billingCycle) {
+        throw new BadRequestException('You already have this package');
+      }
+      if (current.billingCycle === BillingCycle.Lifetime) {
+        credit = billingCycle === BillingCycle.Lifetime ? current.amount : 0;
+      } else if (current.startedAt && current.expiresAt) {
+        const start = new Date(current.startedAt).getTime();
+        const end = new Date(current.expiresAt).getTime();
+        const remaining = Math.min(1, Math.max(0, (end - Date.now()) / (end - start || 1)));
+        credit = Math.floor(current.amount * remaining);
+      }
+      if (current.currency !== plan.currency) credit = 0;
+    }
+
+    const amount = price - credit;
+    // Card networks will not take a charge below roughly half a unit, and a
+    // switch worth less than what is left is a downgrade better made at renewal.
+    if (amount < MIN_CHARGE) {
+      throw new BadRequestException(
+        'Your current package still covers more than this one costs. You can switch when it ends.',
+      );
+    }
+    return { plan, price, credit, amount, currency: plan.currency };
+  }
+
+  /**
    * Starts a purchase: a pending subscription, a pending payment, and a hosted
    * checkout at the chosen provider. Nothing is unlocked here — access is
    * granted only when the provider confirms the money, in `confirm()`.
@@ -70,20 +121,16 @@ export class BillingService implements OnModuleInit {
     billingCycle: BillingCycle;
     provider: PaymentProvider;
   }) {
-    const plan = await this.plans.byKey(input.planKey);
-    if (!plan.active) throw new BadRequestException('That package is no longer on sale');
+    const { plan, price, credit, amount } = await this.quote(input.tenantId, input.planKey, input.billingCycle);
 
-    const amount = this.plans.priceFor(plan, input.billingCycle);
-    if (amount <= 0) {
-      throw new BadRequestException(`${plan.name} is not available on a ${input.billingCycle} plan`);
-    }
-
+    // The subscription records the package's full value — that is what a later
+    // switch credits against — while the payment records what was charged.
     const subscription = await this.subscriptions.createPending({
       tenantId: input.tenantId,
       planKey: plan.key,
       billingCycle: input.billingCycle,
       provider: input.provider,
-      amount,
+      amount: price,
       currency: plan.currency,
     });
 
@@ -92,12 +139,15 @@ export class BillingService implements OnModuleInit {
     const commission = await this.commissionFor(input.tenantId, amount);
 
     const label = `${plan.name} — ${input.billingCycle}`;
+    const description = credit > 0
+      ? `${plan.tagline ? `${plan.tagline} ` : ''}Includes ${(credit / 100).toFixed(2)} ${plan.currency} credit from your current package.`
+      : plan.tagline ?? '';
     const returnUrl = `${this.appUrl}/checkout/complete?subscription=${subscription.id}`;
     const cancelUrl = `${this.appUrl}/checkout/cancelled?subscription=${subscription.id}`;
 
     const { reference, redirectUrl } =
       input.provider === PaymentProvider.Stripe
-        ? await this.startStripe({ plan: label, description: plan.tagline ?? '', amount, currency: plan.currency, subscription, email: input.email, returnUrl, cancelUrl })
+        ? await this.startStripe({ plan: label, description, amount, currency: plan.currency, subscription, email: input.email, returnUrl, cancelUrl })
         : await this.startPayPal({ plan: label, amount, currency: plan.currency, subscription, returnUrl, cancelUrl });
 
     await this.payments.save(
@@ -116,7 +166,7 @@ export class BillingService implements OnModuleInit {
       }),
     );
 
-    return { subscriptionId: subscription.id, provider: input.provider, redirectUrl, amount, currency: plan.currency };
+    return { subscriptionId: subscription.id, provider: input.provider, redirectUrl, amount, price, credit, currency: plan.currency };
   }
 
   /**
@@ -232,7 +282,12 @@ export class BillingService implements OnModuleInit {
     const session = event.data?.object;
     if (!session?.id) return { received: true };
 
-    if (event.type === 'checkout.session.completed' && session.payment_status === 'paid') {
+    // A card is paid on `completed`; a delayed method (SEPA, bank debit) is
+    // `completed` but unpaid first and only settles with `async_payment_succeeded`.
+    const settled =
+      (event.type === 'checkout.session.completed' && session.payment_status === 'paid') ||
+      event.type === 'checkout.session.async_payment_succeeded';
+    if (settled) {
       await this.confirm(session.id, { payerEmail: session.customer_details?.email ?? null });
     } else if (event.type === 'checkout.session.async_payment_failed' || event.type === 'checkout.session.expired') {
       await this.markFailed(session.id);
@@ -267,7 +322,8 @@ export class BillingService implements OnModuleInit {
    * to itself, so `/checkout/complete` — where a PayPal order is captured
    * today — is never opened. The app names the subscription it started and
    * this does the rest: captures the PayPal order if one is still waiting,
-   * and for Stripe simply reports what the webhook has already recorded.
+   * and for Stripe asks Stripe for the session in case the webhook has not
+   * landed yet. The web return page calls it too, for the same reason.
    *
    * A capture that PayPal refuses (the buyer closed the page, or came back
    * before approving) is reported as still pending rather than thrown: the
@@ -290,6 +346,19 @@ export class BillingService implements OnModuleInit {
         });
       } catch (error) {
         this.logger.warn(`PayPal capture from app for ${payment.providerRef}: ${String(error)}`);
+      }
+    }
+
+    if (payment.status !== PaymentStatus.Paid && payment.provider === PaymentProvider.Stripe) {
+      try {
+        const session = await this.stripe.retrieveCheckoutSession(payment.providerRef);
+        // The session must be the one this subscription opened — the
+        // reference is set server-side at creation, never by the buyer.
+        if (session?.paymentStatus === 'paid' && session.reference === subscriptionId) {
+          await this.confirm(payment.providerRef, { payerEmail: session.payerEmail ?? null });
+        }
+      } catch (error) {
+        this.logger.warn(`Stripe session lookup for ${payment.providerRef}: ${String(error)}`);
       }
     }
 

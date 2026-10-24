@@ -7,8 +7,8 @@ const STRIPE_API = 'https://api.stripe.com/v1';
 /**
  * A deliberately small Stripe client built on `fetch`.
  *
- * The product needs exactly two calls (create a Checkout Session, verify a
- * webhook), and the official SDK is a large dependency with its own release
+ * The product needs three calls (create and read a Checkout Session, verify
+ * a webhook), and the official SDK is a large dependency with its own release
  * cadence. Both endpoints are stable, form-encoded, and easy to get right.
  */
 @Injectable()
@@ -79,6 +79,40 @@ export class StripeProvider {
       throw new ServiceUnavailableException(payload.error?.message ?? 'Stripe checkout could not be started');
     }
     return { id: payload.id, url: payload.url };
+  }
+
+  /**
+   * Reads a Checkout Session straight from Stripe.
+   *
+   * The webhook is the normal confirmation, but it can arrive late, be
+   * misconfigured, or never reach a development machine at all. Asking Stripe
+   * directly is just as authoritative — the answer comes from Stripe over our
+   * secret key, not from the browser — so a buyer who has paid is never left
+   * waiting on a webhook to switch their package on.
+   */
+  async retrieveCheckoutSession(sessionId: string): Promise<{
+    id: string;
+    paymentStatus?: string;
+    reference?: string;
+    payerEmail?: string;
+  } | null> {
+    const response = await fetch(`${STRIPE_API}/checkout/sessions/${encodeURIComponent(sessionId)}`, {
+      headers: { Authorization: `Bearer ${this.secretKey()}` },
+    });
+    if (!response.ok) return null;
+    const payload = (await response.json().catch(() => ({}))) as {
+      id?: string;
+      payment_status?: string;
+      client_reference_id?: string;
+      customer_details?: { email?: string };
+    };
+    if (!payload.id) return null;
+    return {
+      id: payload.id,
+      paymentStatus: payload.payment_status,
+      reference: payload.client_reference_id,
+      payerEmail: payload.customer_details?.email,
+    };
   }
 
   /**

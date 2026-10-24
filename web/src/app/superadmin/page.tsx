@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Users,
   AlertTriangle,
+  Bell,
 } from 'lucide-react';
 import { PlatformShell } from '@/components/platform/PlatformShell';
 import { AccountsPanel } from '@/components/platform/AccountsPanel';
@@ -20,6 +21,7 @@ import { LoginsPanel } from '@/components/platform/LoginsPanel';
 import { WeddingDateAlerts } from '@/components/platform/WeddingDateAlerts';
 import { PackagesPanel } from '@/components/platform/PackagesPanel';
 import { PaymentsPanel } from '@/components/platform/PaymentsPanel';
+import { NotificationsPanel } from '@/components/platform/NotificationsPanel';
 import { formatMoney } from '@/lib/money';
 import { platformApi, type Account, type PlatformOverview } from '@/lib/platform-api';
 import { readPlatformUser } from '@/lib/platform-session';
@@ -32,6 +34,7 @@ const MAIN_TABS = [
   { key: 'organizers', label: 'Organisers',         icon: Briefcase },
   { key: 'payments',   label: 'Payments',           icon: CreditCard },
   { key: 'logins',     label: 'Sign-in activity',   icon: ShieldCheck },
+  { key: 'notifications', label: 'Notifications',   icon: Bell },
 ] as const;
 
 const CONFIG_TABS = [
@@ -50,6 +53,7 @@ const SECTION_META: Record<TabKey, { eyebrow: string; title: string; desc: strin
   organizers: { eyebrow: 'Manage',        title: 'Organisers',          desc: 'Wedding-agency accounts and the weddings they run.' },
   payments:   { eyebrow: 'Manage',        title: 'Payments',            desc: 'Every transaction across the platform, successful or not.' },
   logins:     { eyebrow: 'Manage',        title: 'Sign-in activity',    desc: 'Every authentication attempt — watch for repeated failures.' },
+  notifications: { eyebrow: 'Manage',     title: 'Notifications',       desc: 'Send an announcement to customers\' apps and inboxes.' },
   packages:   { eyebrow: 'Configuration', title: 'Packages & rates',    desc: 'Set public prices. Changes go live on save; existing customers keep their agreed rate.' },
   images:     { eyebrow: 'Configuration', title: 'Website images',      desc: 'The photographs shown on /pricing. Replace without a deploy.' },
 };
@@ -194,6 +198,7 @@ export default function SuperAdminPage() {
             {tab === 'organizers' && <OrganizersPanel />}
             {tab === 'payments'   && <PaymentsPanel onNavigate={(t) => setTab(t as TabKey)} />}
             {tab === 'logins'     && <LoginsPanel />}
+            {tab === 'notifications' && <NotificationsPanel />}
             {tab === 'packages'   && <PackagesPanel />}
             {tab === 'images'     && <SiteImagesPanel />}
           </div>

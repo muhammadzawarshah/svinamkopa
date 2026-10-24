@@ -866,3 +866,17 @@
 
 /* A select small enough to live inside a table cell. */
 .pf-input-sm { padding: 5px 9px; font-size: 13px; }
+
+/* Upgrade credit breakdown on the checkout page. */
+.pf-checkout-credit { display: grid; gap: 6px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--pf-line); font-size: 14px; color: var(--pf-muted); }
+.pf-checkout-credit strong { color: var(--pf-text); }
+
+/* Storage meter: sage while there is room, amber from 80%, red when full. */
+.pf-storage-meter { --pf-warn: #b07a2a; display: grid; gap: 8px; margin: 6px 0 14px; }
+.pf-storage-meter .pf-spread { font-size: 14px; }
+.pf-storage-bar { height: 10px; border-radius: 999px; background: var(--pf-panel-2); overflow: hidden; }
+.pf-storage-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--pf-good); transition: width .3s ease; }
+.pf-storage-meter.is-warn .pf-storage-bar > span { background: var(--pf-warn); }
+.pf-storage-meter.is-full .pf-storage-bar > span { background: var(--pf-bad); }
+.pf-storage-meter.is-warn .pf-storage-percent { color: var(--pf-warn); font-weight: 600; }
+.pf-storage-meter.is-full .pf-storage-percent { color: var(--pf-bad); font-weight: 600; }

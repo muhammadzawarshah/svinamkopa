@@ -56,6 +56,10 @@ dependencies:
   # details are never typed into this app, which is what keeps the purchase
   # flow out of PCI scope and lets the providers show their own 3-D Secure.
   url_launcher: ^6.3.2
+  # Push notifications (storage, package expiry, announcements). Switched on
+  # only when the Firebase keys are passed as --dart-define; see PushService.
+  firebase_core: ^5.1.0
+  firebase_messaging: ^17.0.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

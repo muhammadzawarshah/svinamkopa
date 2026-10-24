@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { CYCLES, priceFor } from '@/components/platform/PlanCards';
 import { PlatformShell } from '@/components/platform/PlatformShell';
 import { formatMoney } from '@/lib/money';
-import { platformApi, type BillingCycle, type PaymentProvider, type Plan, type PlanKey } from '@/lib/platform-api';
+import { platformApi, type BillingCycle, type PaymentProvider, type Plan, type PlanKey, type Quote } from '@/lib/platform-api';
 import { readPlatformToken } from '@/lib/platform-session';
 
 const PLAN_KEYS: PlanKey[] = ['memories', 'website', 'complete'];
@@ -29,6 +29,8 @@ function Checkout() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<PaymentProvider | null>(null);
   const [loading, setLoading] = useState(true);
+  /** Price after credit for a package still running; null until loaded. */
+  const [quote, setQuote] = useState<Quote | null>(null);
 
   const cycle: BillingCycle = CYCLE_KEYS.includes(cycleParam as BillingCycle)
     ? (cycleParam as BillingCycle)
@@ -44,10 +46,20 @@ function Checkout() {
       router.replace('/pricing');
       return;
     }
-    Promise.all([platformApi.plans(), platformApi.paymentProviders().catch(() => ({ stripe: false, paypal: false }))])
-      .then(([plans, available]) => {
+    Promise.all([
+      platformApi.plans(),
+      platformApi.paymentProviders().catch(() => ({ stripe: false, paypal: false })),
+      // A refused quote (already on this package, or a downgrade worth less
+      // than what is left) is shown in place of the pay buttons.
+      platformApi.quote(planKey as PlanKey, cycle, weddingId ?? undefined).catch((quoteError: unknown) => {
+        setError(quoteError instanceof Error ? quoteError.message : 'This package cannot be bought right now');
+        return null;
+      }),
+    ])
+      .then(([plans, available, priced]) => {
         setPlan(plans.find((candidate) => candidate.key === planKey) ?? null);
         setProviders(available);
+        setQuote(priced);
       })
       .catch(() => setError('Checkout could not be prepared. Please try again.'))
       .finally(() => setLoading(false));
@@ -80,9 +92,11 @@ function Checkout() {
   if (loading) return <p className="pf-empty">Preparing checkout…</p>;
   if (!plan) return <p className="pf-empty">That package is not available.</p>;
 
-  const amount = priceFor(plan, cycle);
+  const amount = quote?.amount ?? priceFor(plan, cycle);
+  const credit = quote?.credit ?? 0;
   const cycleLabel = CYCLES.find((option) => option.key === cycle);
   const noProviders = !providers.stripe && !providers.paypal;
+  const blocked = !quote;
 
   return (
     <div className="pf-auth" style={{ maxWidth: 520 }}>
@@ -100,6 +114,14 @@ function Checkout() {
           </div>
         </div>
 
+        {credit > 0 && quote && (
+          <div className="pf-checkout-credit">
+            <div className="pf-spread"><span>{plan.name} price</span><span>{formatMoney(quote.price, quote.currency)}</span></div>
+            <div className="pf-spread"><span>Credit for unused time on your current package</span><span>−{formatMoney(credit, quote.currency)}</span></div>
+            <div className="pf-spread"><strong>To pay today</strong><strong>{formatMoney(amount, quote.currency)}</strong></div>
+          </div>
+        )}
+
         <ul className="pf-features" style={{ marginBottom: 6 }}>
           {(plan.highlights ?? []).slice(0, 4).map((highlight) => <li key={highlight}>{highlight}</li>)}
         </ul>
@@ -109,12 +131,12 @@ function Checkout() {
 
       <div className="pf-grid" style={{ marginTop: 18 }}>
         {providers.stripe && (
-          <button type="button" className="pf-btn pf-btn-primary pf-btn-block" disabled={busy !== null} onClick={() => pay('stripe')}>
+          <button type="button" className="pf-btn pf-btn-primary pf-btn-block" disabled={busy !== null || blocked} onClick={() => pay('stripe')}>
             {busy === 'stripe' ? 'Opening Stripe…' : 'Pay by card'}
           </button>
         )}
         {providers.paypal && (
-          <button type="button" className="pf-btn pf-btn-block" disabled={busy !== null} onClick={() => pay('paypal')}>
+          <button type="button" className="pf-btn pf-btn-block" disabled={busy !== null || blocked} onClick={() => pay('paypal')}>
             {busy === 'paypal' ? 'Opening PayPal…' : 'Pay with PayPal'}
           </button>
         )}
