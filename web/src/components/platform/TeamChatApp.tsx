@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Check, CheckCheck, LockKeyhole, MessageCircle, Search, Send, Users } from 'lucide-react';
+import { TeamChatTasks } from './TeamChatTasks';
 import { PlatformShell } from './PlatformShell';
 import { platformApi, type TeamChatContact, type TeamChatMessage } from '@/lib/platform-api';
 import { isOrganizer, PLATFORM_SESSION_EVENT, readPlatformToken, readPlatformUser, type PlatformUser } from '@/lib/platform-session';
@@ -92,6 +93,7 @@ function ChatWorkspace({ user, initialPeer }: { user: PlatformUser; initialPeer:
 }
 
 function Conversation({ user, peer, onBack, onActivity }: { user: PlatformUser; peer: TeamChatContact; onBack: () => void; onActivity: () => void }) {
+  const [tab, setTab] = useState<'messages' | 'tasks'>('messages');
   const [messages, setMessages] = useState<TeamChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasMore, setHasMore] = useState(false);
@@ -101,6 +103,7 @@ function Conversation({ user, peer, onBack, onActivity }: { user: PlatformUser; 
   const [error, setError] = useState('');
   const [refreshError, setRefreshError] = useState('');
   const viewport = useRef<HTMLDivElement>(null);
+  const composerInput = useRef<HTMLTextAreaElement>(null);
   const stickToBottom = useRef(true);
   const preserveScroll = useRef<{ height: number; top: number } | null>(null);
   const sendingRef = useRef(false);
@@ -122,7 +125,7 @@ function Conversation({ user, peer, onBack, onActivity }: { user: PlatformUser; 
         if (first) { setHasMore(page.hasMore); first = false; }
         setLoading(false); setRefreshError('');
         const incoming = [...page.messages].reverse().find(message => message.recipientId === user.id && !message.readAt);
-        if (incoming && incoming.id !== lastReadId) {
+        if (tab === 'messages' && incoming && incoming.id !== lastReadId) {
           await platformApi.readChatMessages(peer.id, incoming.id, controller.signal);
           if (!controller.signal.aborted) { lastReadId = incoming.id; onActivity(); }
         }
@@ -134,7 +137,7 @@ function Conversation({ user, peer, onBack, onActivity }: { user: PlatformUser; 
     const timer = window.setInterval(poll, 3000);
     document.addEventListener('visibilitychange', poll);
     return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener('visibilitychange', poll); };
-  }, [peer.id, user.id, onActivity]);
+  }, [peer.id, user.id, onActivity, tab]);
 
   useLayoutEffect(() => {
     const element = viewport.current;
@@ -142,6 +145,13 @@ function Conversation({ user, peer, onBack, onActivity }: { user: PlatformUser; 
     if (preserveScroll.current) { element.scrollTop = preserveScroll.current.top + element.scrollHeight - preserveScroll.current.height; preserveScroll.current = null; }
     else if (stickToBottom.current) element.scrollTop = element.scrollHeight;
   }, [messages.length, loading]);
+
+  useLayoutEffect(() => {
+    const input = composerInput.current;
+    if (!input || tab !== 'messages') return;
+    input.style.height = '0px';
+    input.style.height = `${Math.min(input.scrollHeight, 128)}px`;
+  }, [draft, tab]);
 
   async function older() {
     if (!messages.length || olderBusy) return;
@@ -171,6 +181,9 @@ function Conversation({ user, peer, onBack, onActivity }: { user: PlatformUser; 
   }
   return <div className="tc-thread">
     <header className="tc-thread-head"><button type="button" className="tc-back" onClick={onBack} aria-label="Back to conversations"><ArrowLeft size={20} /></button><span className="tc-avatar">{initials(peer.fullName || peer.email)}</span><div><h2>{peer.fullName || peer.email}</h2><p>{roleLabel(peer)}</p></div><LockKeyhole size={15} className="tc-thread-lock" aria-label="Private conversation" /></header>
+    <div className="tc-tabs" role="tablist" aria-label="Conversation view"><button type="button" role="tab" aria-selected={tab === 'messages'} onClick={() => setTab('messages')}>Messages</button><button type="button" role="tab" aria-selected={tab === 'tasks'} onClick={() => setTab('tasks')}>Tasks</button></div>
+    {tab === 'tasks' && <TeamChatTasks peerId={peer.id} owner={user.role === 'organizer_owner'} />}
+    <div className="tc-chat-content" hidden={tab !== 'messages'}>
     {refreshError && <p className="tc-refresh-error" role="status">{refreshError}. Retrying automatically.</p>}
     <div className="tc-message-scroll" ref={viewport} onScroll={() => { const element = viewport.current; if (element) stickToBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100; }}>
       {hasMore && <button type="button" className="tc-older" onClick={() => void older()} disabled={olderBusy}>{olderBusy ? 'Loading?' : 'Load earlier messages'}</button>}
@@ -185,8 +198,13 @@ function Conversation({ user, peer, onBack, onActivity }: { user: PlatformUser; 
     </div>
     <form className="tc-composer" onSubmit={send}>
       {error && <p className="pf-error" role="alert">{error}</p>}
-      <div className="tc-compose-row"><textarea aria-label={`Message ${peer.fullName || peer.email}`} placeholder="Write a message?" rows={2} maxLength={4000} value={draft} disabled={sending} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); } }} /><button type="submit" disabled={sending || !draft.trim()} aria-label={sending ? 'Sending message' : 'Send message'}><Send size={18} /><span>{sending ? 'Sending?' : 'Send'}</span></button></div>
-      <div className="tc-composer-note"><span>Enter to send ? Shift + Enter for a new line</span><span>{draft.length}/4,000</span></div>
+      <div className="tc-compose-row">
+        <textarea ref={composerInput} aria-label={`Message ${peer.fullName || peer.email}`} aria-describedby="tc-keyboard-help" placeholder="Message..." rows={1} maxLength={4000} value={draft} disabled={sending} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); } }} />
+        {draft.length > 3500 && <span className="tc-draft-count">{4000 - draft.length}</span>}
+        <button type="submit" disabled={sending || !draft.trim()} aria-label={sending ? 'Sending message' : 'Send message'} title="Send message"><Send size={19} strokeWidth={1.8} /></button>
+      </div>
+      <span id="tc-keyboard-help" className="tc-sr-only">Enter to send. Shift + Enter for a new line.</span>
     </form>
+    </div>
   </div>;
 }

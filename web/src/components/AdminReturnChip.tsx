@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import '@/styles/owner-shortcuts.css';
 import { usePathname } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
-import { Facebook, Images, Instagram, LayoutDashboard, MessageCircle, SlidersHorizontal } from 'lucide-react';
+import { Images, LayoutDashboard, SlidersHorizontal } from 'lucide-react';
 import { platformHomePath, subscribeToPlatformSession } from '@/lib/platform-session';
 import { withTenant } from '@/lib/site-home';
 import { readAdminSession, subscribeToSuperAdminSession } from '@/lib/super-admin-session';
@@ -36,21 +37,13 @@ export function AdminReturnChip() {
   const onMemories = pathname === '/memories' || pathname.startsWith('/memories/');
 
   return (
-    <div className="admin-return">
-      <nav className="admin-return-links">
+    <div className="wedding-owner-shortcuts">
+      <nav aria-label="Wedding owner shortcuts">
         <Link href={withTenant('/admin')}><SlidersHorizontal size={15} />Site setup</Link>
         {!onMemories && <Link href={withTenant('/memories')}><Images size={15} />Memories</Link>}
         {productHome && <Link href={productHome}><LayoutDashboard size={15} />Dashboard</Link>}
       </nav>
 
-      <p className="admin-return-made">Made with ♥ for beautiful memories</p>
-
-      {/* Marks, not links: this wedding has no accounts of its own to point at. */}
-      <span className="admin-return-social" aria-hidden="true">
-        <a><Facebook size={16} /></a>
-        <a><Instagram size={16} /></a>
-        <a><MessageCircle size={16} /></a>
-      </span>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Heart, LockKeyhole } from 'lucide-react';
 
-const PRODUCT_NAME = 'Wedding Studio';
+const PRODUCT_NAME = 'Svinamkopa';
 
 function Botanical({ className = '' }: { className?: string }) {
   return (

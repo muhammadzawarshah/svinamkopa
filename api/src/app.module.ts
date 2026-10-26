@@ -206,6 +206,7 @@ export class AppModule implements OnApplicationBootstrap {
     await this.dataSource.query('ALTER TABLE IF EXISTS tenant_invites ADD COLUMN IF NOT EXISTS "jobRole" varchar');
     await this.dataSource.query('ALTER TABLE IF EXISTS organizations ADD COLUMN IF NOT EXISTS "logoUrl" varchar');
     await this.dataSource.query('ALTER TABLE IF EXISTS wedding_config ADD COLUMN IF NOT EXISTS "logoUrl" varchar');
+    await this.dataSource.query('ALTER TABLE IF EXISTS wedding_config ADD COLUMN IF NOT EXISTS "siteCustomization" jsonb');
 
     // AI knowledge notes — ensure the table exists in production, where TypeORM
     // synchronize is off (this table was added after the initial schema).

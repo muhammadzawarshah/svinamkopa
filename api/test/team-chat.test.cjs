@@ -162,3 +162,66 @@ test('messages reject blanks, oversized text, invalid IDs and expired sessions',
   const text = 'A line\nAnother line <script>text only</script>';
   assert.equal((await send(ownerA, staffA[0], text)).body.body, text);
 });
+
+
+test('organizer assigns separate permanent tasks to each role and members only see their own', async () => {
+  for (const staff of staffA) {
+    const created = await request(ownerA, `/${staff.id}/tasks`, 'POST', { title: `Task for ${staff.jobRole}`, clientTaskId: randomUUID() });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.assigneeId, staff.id);
+    assert.equal(created.body.organizerId, ownerA.id);
+    assert.equal(created.body.completedAt, null);
+    const rows = await request(staff, `/${ownerA.id}/tasks`);
+    assert.equal(rows.status, 200);
+    assert.ok(rows.body.every(task => task.assigneeId === staff.id));
+    assert.ok(rows.body.some(task => task.id === created.body.id));
+    assert.equal((await request(staff, `/${staffA.find(other => other.id !== staff.id).id}/tasks`)).status, 404);
+  }
+});
+
+test('only the assignee can complete a task and completion retries retain the timestamp', async () => {
+  const created = (await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { title: 'Confirm the seating plan', clientTaskId: randomUUID() })).body;
+  assert.equal((await request(ownerA, `/${staffA[0].id}/tasks/${created.id}/complete`, 'POST')).status, 403);
+  assert.equal((await request(staffA[1], `/${ownerA.id}/tasks/${created.id}/complete`, 'POST')).status, 404);
+  const done = await request(staffA[0], `/${ownerA.id}/tasks/${created.id}/complete`, 'POST');
+  assert.equal(done.status, 201); assert.ok(done.body.completedAt);
+  const again = await request(staffA[0], `/${ownerA.id}/tasks/${created.id}/complete`, 'POST');
+  assert.equal(again.body.completedAt, done.body.completedAt);
+  const rows = (await request(ownerA, `/${staffA[0].id}/tasks`)).body;
+  assert.equal(rows.find(task => task.id === created.id).completedAt, done.body.completedAt);
+  for (const actor of [ownerA, staffA[0]]) {
+    const peer = actor.id === ownerA.id ? staffA[0] : ownerA;
+    for (const method of ['DELETE', 'PATCH']) assert.equal((await request(actor, `/${peer.id}/tasks/${created.id}`, method, { title: 'Erased', completedAt: null })).status, 404);
+  }
+  assert.equal((await request(staffA[0], `/${ownerA.id}/tasks`)).body.find(task => task.id === created.id).title, 'Confirm the seating plan');
+});
+
+test('task retries are duplicate-safe and references cannot target another member or title', async () => {
+  const payload = { title: 'One task only', clientTaskId: randomUUID() };
+  const results = await Promise.all([request(ownerA, `/${staffA[0].id}/tasks`, 'POST', payload), request(ownerA, `/${staffA[0].id}/tasks`, 'POST', payload)]);
+  assert.ok(results.every(row => row.status === 201));
+  assert.equal(results[0].body.id, results[1].body.id);
+  assert.equal((await request(ownerA, `/${staffA[1].id}/tasks`, 'POST', payload)).status, 409);
+  assert.equal((await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { ...payload, title: 'Changed' })).status, 409);
+});
+
+test('task assignment rejects staff, outsiders, forged assignees and invalid inputs', async () => {
+  const payload = { title: 'Assigned safely', clientTaskId: randomUUID() };
+  assert.equal((await request(staffA[0], `/${ownerA.id}/tasks`, 'POST', payload)).status, 403);
+  assert.equal((await request(ownerA, `/${staffB.id}/tasks`, 'POST', payload)).status, 404);
+  assert.equal((await request(couple, `/${ownerA.id}/tasks`)).status, 403);
+  assert.equal((await request(null, `/${ownerA.id}/tasks`)).status, 401);
+  for (const title of ['', '   ', 'x'.repeat(501)]) assert.equal((await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { ...payload, title })).status, 400);
+  assert.equal((await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { ...payload, clientTaskId: 'invalid' })).status, 400);
+  const saved = await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { ...payload, assigneeId: staffB.id, organizerId: ownerB.id, organizationId: orgB.id, completedAt: new Date().toISOString() });
+  assert.equal(saved.status, 201); assert.equal(saved.body.assigneeId, staffA[0].id); assert.equal(saved.body.organizationId, orgA.id); assert.equal(saved.body.completedAt, null);
+});
+
+test('deactivated members lose access to retained tasks', async () => {
+  const staff = await account(orgA.id, PlatformRole.OrganizerStaff);
+  await request(ownerA, `/${staff.id}/tasks`, 'POST', { title: 'Retain this record', clientTaskId: randomUUID() });
+  await db.getRepository(PlatformUserEntity).update(staff.id, { active: false });
+  assert.equal((await request(staff, `/${ownerA.id}/tasks`)).status, 401);
+  assert.equal((await request(ownerA, `/${staff.id}/tasks`)).status, 404);
+  assert.equal((await db.query('SELECT count(*)::int AS count FROM team_tasks WHERE "assigneeId"=$1', [staff.id]))[0].count, 1);
+});

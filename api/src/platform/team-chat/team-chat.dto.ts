@@ -8,6 +8,13 @@ export class SendTeamMessageDto {
   body!: string;
   @IsUUID('4') clientMessageId!: string;
 }
+export class CreateTeamTaskDto {
+  @IsString()
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
+  @Length(1, 500)
+  title!: string;
+  @IsUUID('4') clientTaskId!: string;
+}
 export class TeamMessagePageDto {
   @IsOptional() @IsUUID() before?: string;
 }

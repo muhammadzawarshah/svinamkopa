@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { Cormorant_Garamond, Fraunces, Karla, Montserrat, Playfair_Display } from 'next/font/google';
 import { WeddingLogoProvider } from '@/components/brand/WeddingLogo';
+import { SubscriberNavigationGuard } from '@/components/platform/SubscriberNavigationGuard';
 import { AccessGate } from '@/components/AccessGate';
 import { LanguageProvider } from '@/components/LanguageProvider';
 import { LANG_COOKIE, isLang, type Lang } from '@/lib/i18n';
@@ -36,13 +37,15 @@ export const metadata: Metadata = {
   description: 'Wedding websites and shared guest memories, for every couple.',
 };
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const cookieLang = (await cookies()).get(LANG_COOKIE)?.value;
+  const cookieStore = await cookies();
+  const cookieLang = cookieStore.get(LANG_COOKIE)?.value;
+  const initialRole = cookieStore.get('platform-role')?.value;
   const lang: Lang = isLang(cookieLang) ? cookieLang : 'en';
   return (
     <html lang={lang}>
       <body className={`${serif.variable} ${sans.variable} ${fraunces.variable} ${karla.variable} ${playfair.variable}`}>
         <LanguageProvider initial={lang}>
-          <WeddingLogoProvider><AccessGate>{children}</AccessGate></WeddingLogoProvider>
+          <WeddingLogoProvider><SubscriberNavigationGuard initialRole={initialRole}><AccessGate>{children}</AccessGate></SubscriberNavigationGuard></WeddingLogoProvider>
         </LanguageProvider>
       </body>
     </html>

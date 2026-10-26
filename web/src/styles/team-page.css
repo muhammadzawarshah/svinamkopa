@@ -1,0 +1,74 @@
+.ot-page { width:100%; }
+.ot-back { display:inline-flex; align-items:center; gap:7px; color:#85907b; font-size:11px; margin-bottom:24px; }
+.ot-header { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:30px; }
+.ot-eyebrow { margin:0 0 9px; color:#8c957f; text-transform:uppercase; letter-spacing:1.8px; font-size:9px; font-weight:600; }
+.pf .ot-header h1 { margin:0; font-family:var(--body),Arial,sans-serif; font-size:30px; line-height:1.15; letter-spacing:-.8px; font-weight:600; }
+.ot-description { margin:10px 0 0; color:#899080; font-size:12px; line-height:1.6; }
+.ot-header-meta { display:flex; align-items:center; gap:12px; padding-bottom:3px; }
+.ot-header-meta > span { display:inline-flex; align-items:center; gap:7px; padding:8px 11px; border:1px solid #e4e8dc; border-radius:9px; background:#fffefa; color:#758267; font-size:11px; white-space:nowrap; }
+.ot-layout { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:22px; align-items:start; }
+.ot-directory-column { display:grid; gap:18px; min-width:0; }
+.ot-panel { border:1px solid #e2e6dc; border-radius:18px; background:white; box-shadow:0 4px 18px #35432d03; min-width:0; }
+.ot-directory { overflow:hidden; }
+.ot-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:21px 20px; border-bottom:1px solid #edf0e8; }
+.pf .ot-panel h2 { font-family:var(--body),Arial,sans-serif; font-weight:600; font-size:14px; margin:0; color:#4e5d43; }
+.ot-panel-heading p { margin:6px 0 0; color:#9ba28f; font-size:10px; line-height:1.5; }
+.ot-count { display:grid; place-items:center; min-width:26px; height:26px; padding:0 6px; border-radius:8px; background:#f0f4e9; color:#6d805b; font-size:11px; font-weight:600; }
+.ot-table { width:100%; table-layout:fixed; border-collapse:collapse; text-align:left; }
+.ot-table th { color:#9ba38e; font-size:8px; text-transform:uppercase; font-weight:500; letter-spacing:1px; padding:13px 14px; background:#fcfdf9; border-bottom:1px solid #edf0e8; }
+.ot-table th:first-child { width:34%; padding-left:20px; }
+.ot-table th:nth-child(2) { width:27%; }
+.ot-table th:nth-child(3) { width:27%; }
+.ot-table th:last-child { width:12%; }
+.ot-table td { padding:18px 14px; border-bottom:1px solid #edf0e8; vertical-align:middle; font-size:11px; }
+.ot-table td:first-child { padding-left:20px; }
+.ot-table td:last-child { padding-left:0; padding-right:14px; }
+.ot-table tr:last-child td { border-bottom:0; }
+.ot-table tbody tr:hover { background:#fcfdf9; }
+.ot-person { display:flex; align-items:center; gap:10px; min-width:0; }
+.ot-avatar { display:grid; place-items:center; flex:none; width:35px; height:35px; border:1px solid #e0e8d8; border-radius:11px; background:#eff4e8; color:#71865e; font-size:10px; font-weight:600; }
+.ot-avatar.is-owner { color:#f1f6e8; background:#465d3d; border-color:#465d3d; }
+.ot-person-copy { display:flex; min-width:0; flex-direction:column; gap:5px; }
+.ot-person-copy strong { font-weight:600; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#4e5c44; }
+.ot-person-copy > span { color:#8d9782; font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ot-owner-badge { display:inline-flex; align-items:center; gap:5px; border:1px solid #dfe8d5; background:#f1f6ea; color:#6a8255; border-radius:7px; padding:7px 8px; font-size:9px; white-space:nowrap; }
+.pf.pf-workspace .ot-page .ot-role-select { width:100%; min-width:0; min-height:35px; padding:7px 24px 7px 9px; font-size:11px; border-color:#e5e9df; border-radius:8px; background-color:#fafcf7; color:#75816a; }
+.ot-access { display:flex; flex-direction:column; gap:7px; min-width:0; }
+.ot-all-weddings { display:flex; align-items:center; gap:5px; color:#6c815c; font-size:10px; }
+.ot-unassigned { color:#8f9b82; font-size:11px; }
+.ot-last-login { display:flex; align-items:center; gap:4px; color:#9fa894; font-size:9px; }
+.ot-wedding-link { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; color:#6c815c; }
+.ot-wedding-link small { margin-left:5px; color:#a6ad9a; font-size:8px; }
+.ot-actions { display:flex; align-items:center; justify-content:flex-end; gap:3px; }
+.pf .ot-icon-action { display:inline-grid; place-items:center; flex:none; width:28px; height:30px; padding:0; border:0; border-radius:8px; background:transparent; color:#91a080; cursor:pointer; }
+.pf .ot-icon-action:hover { background:#edf3e5; color:#587146; }
+.pf .ot-remove { color:#b4b8ac; }
+.pf .ot-remove:hover { background:#fcf1ed; color:#b97967; }
+.ot-invite-column { display:grid; gap:18px; position:sticky; top:104px; min-width:0; }
+.ot-invite-form { padding:24px; }
+.ot-invite-mark { display:grid; place-items:center; width:46px; height:46px; margin-bottom:20px; border:1px solid #e2e9d8; border-radius:15px; background:#f0f5e9; color:#789361; }
+.pf .ot-invite-form h2 { font-size:19px; font-weight:500; letter-spacing:-.4px; }
+.ot-invite-description { color:#87957a; font-size:12px; line-height:1.8; margin:10px 0 24px; }
+.ot-invite-form .pf-field { margin:0 0 17px; }
+.ot-invite-form .pf-label { font-size:10px; font-weight:500; color:#7b896b; margin-bottom:7px; }
+.pf.pf-workspace .ot-page .ot-invite-form :is(input,select) { min-height:40px; font-size:11px; border-radius:9px; border-color:#e2e7da; background:#fdfefa; }
+.ot-email-field { position:relative; }
+.ot-email-field > svg { position:absolute; left:11px; top:13px; color:#a1ae93; }
+.pf.pf-workspace .ot-page .ot-email-field input { padding-left:34px; }
+.pf.pf-workspace .ot-page .ot-invite-submit { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; margin-top:5px; min-height:42px; font-size:11px; border-radius:10px; background:#587146; border-color:#587146; box-shadow:none; }
+.ot-invite-footnote { display:flex; justify-content:center; align-items:center; gap:5px; font-size:9px; color:#a5ae99; margin:15px 0 0; }
+.ot-access-note { display:flex; align-items:flex-start; gap:10px; padding:2px 8px; color:#a2ae94; }
+.ot-access-note > svg { flex:none; margin-top:2px; }
+.ot-access-note h3 { margin:0 0 7px; font-size:11px; color:#839473; font-weight:500; }
+.ot-access-note p { margin:0; color:#a2aa97; font-size:10px; line-height:1.8; }
+.ot-pending { padding:20px; }
+.ot-pending-heading { display:flex; gap:9px; align-items:center; color:#9b956d; }
+.ot-pending-heading h2 { flex:1; }
+.ot-pending-heading > span { font-size:10px; }
+.ot-invite-row { display:flex; justify-content:space-between; align-items:center; gap:12px; border-top:1px solid #edf0e8; margin-top:15px; padding-top:15px; }
+.ot-invite-row strong { display:block; color:#6c7a5f; font-size:11px; overflow-wrap:anywhere; }
+.ot-invite-row div > span,.ot-invite-row small { font-size:9px; color:#a1a88f; }
+.ot-empty { display:grid; justify-items:center; gap:8px; padding:40px; color:#9aa88e; font-size:12px; }
+.ot-sr-only { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+@media(max-width:1250px) { .ot-layout { grid-template-columns:minmax(0,1fr); } .ot-invite-column { grid-template-columns:minmax(0,1fr) minmax(0,1fr); position:static; align-items:start; } .ot-access-note { padding:20px 12px; } }
+@media(max-width:650px) { .ot-header { align-items:flex-start; flex-direction:column; gap:16px; margin-bottom:24px; } .pf .ot-header h1 { font-size:32px; } .ot-description { font-size:11px; } .ot-table thead { display:none; } .ot-table,.ot-table tbody,.ot-table tr,.ot-table td { display:block; width:100%; } .ot-table tr { display:grid; grid-template-columns:minmax(0,1fr) auto; padding:18px; gap:12px; border-bottom:1px solid #edf0e8; } .ot-table tr:last-child { border-bottom:0; } .ot-table td,.ot-table td:first-child,.ot-table td:last-child { border:0; padding:0; } .ot-table td:first-child { grid-column:1; grid-row:1; } .ot-table td:nth-child(2) { grid-column:1; grid-row:2; } .ot-table td:nth-child(3) { grid-column:1/-1; grid-row:3; padding-top:4px; } .ot-table td:last-child { grid-column:2; grid-row:1; align-self:center; } .pf.pf-workspace .ot-page .ot-role-select { width:auto; max-width:100%; min-width:175px; font-size:11px; } .ot-person-copy strong { font-size:12px; } .ot-person-copy > span { font-size:10px; } .ot-invite-column { grid-template-columns:1fr; } .ot-access-note { padding:0 6px; } .ot-invite-row { align-items:flex-start; flex-direction:column; gap:7px; } .ot-panel-heading { padding:18px; } }

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, Pencil } from 'lucide-react';
 import { SectionChecklist } from '@/components/platform/AccessPicker';
 import { BillingCycleSwitch, PlanCards } from '@/components/platform/PlanCards';
+import { WeddingSetupStatus } from './WeddingSetupStatus';
 import { CustomerDataPanel } from '@/components/platform/CustomerDataPanel';
 import { PlatformShell } from '@/components/platform/PlatformShell';
 import {
@@ -222,60 +223,15 @@ export function WeddingDetailApp({ weddingId }: { weddingId: string }) {
             />
           )}
 
-          {setup && (
-            <>
-              <hr className="ow-rule" />
-              <div
-                className="ow-progress-track"
-                role="progressbar"
-                aria-valuenow={setup.ready}
-                aria-valuemin={0}
-                aria-valuemax={setup.total}
-                aria-label="Wedding site setup progress"
-              >
-                <div className="ow-progress-fill" style={{ width: `${(setup.ready / setup.total) * 100}%` }} />
-              </div>
-              <p className="ow-progress-text">
-                <strong>{setup.ready} of {setup.total} sections ready.</strong>{' '}
-                {setup.ready === setup.total
-                  ? 'Everything guests need is in place.'
-                  : `Still to add: ${setup.sections.filter((s) => !s.ready).map((s) => s.label).join(', ')}.`}
-              </p>
-            </>
-          )}
+
         </header>
+        {setup && <WeddingSetupStatus setup={setup} slug={wedding.slug} features={detail.entitlement?.features ?? []} permissions={detail.permissions} />}
         <CustomerDataPanel tenantId={id} />
 
         {error && <p className="ow-error">{error}</p>}
 
         <div className="ow-grid">
           <div className="ow-col">
-            <section className="ow-card">
-              <h2 className="ow-h">Set up the site</h2>
-              <p className="ow-sub">
-                Opens with the account you are already signed in as — no second password.
-              </p>
-              <p style={{ margin: '18px 0 0' }}>
-                <a className="ow-btn" href={sitePath('/admin')}>
-                  Open site setup <span className="ow-arrow" aria-hidden="true">→</span>
-                </a>
-              </p>
-
-              {setup && (
-                <>
-                  <hr className="ow-dashed" />
-                  <div className="ow-chips">
-                    {setup.sections.map((section) => (
-                      <span key={section.key} className={`ow-chip${section.ready ? ' is-ready' : ''}`}>
-                        <span className="ow-dot" aria-hidden="true" />
-                        {section.label}
-                      </span>
-                    ))}
-                  </div>
-                </>
-              )}
-            </section>
-
             <section className="ow-card">
               <h2 className="ow-h">Who can sign in</h2>
               <div className="ow-tablewrap"><table className="ow-table">

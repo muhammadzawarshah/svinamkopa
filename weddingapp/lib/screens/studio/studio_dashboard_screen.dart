@@ -41,6 +41,9 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
   String? _error;
   bool _loading = true;
 
+  bool get _isOrganizerOwner =>
+      (_account?.user ?? StudioSession.user)?.role == 'organizer_owner';
+
   bool get _isOrganizer =>
       _account?.user.isOrganizer ?? StudioSession.user?.isOrganizer ?? false;
 
@@ -740,20 +743,23 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
             const SizedBox(height: 4),
             Text(
               _weddings.isEmpty
-                  ? 'No weddings yet. Create one, then buy its package.'
+                  ? (_isOrganizerOwner
+                        ? 'No weddings yet. Create one, then buy its package.'
+                        : 'Your organizer has not assigned you a wedding yet.')
                   : '${_weddings.length} ${_weddings.length == 1 ? 'wedding' : 'weddings'}, '
                         'each with its own site, code and package.',
               style: HomeTheme.body,
             ),
             const SizedBox(height: 16),
             ..._weddings.map(_organizerWeddingRow),
-            HomeButton(
-              label: 'Add a wedding',
-              icon: Icons.add_rounded,
-              ghost: true,
-              expand: true,
-              onPressed: _createWedding,
-            ),
+            if (_isOrganizerOwner)
+              HomeButton(
+                label: 'Add a wedding',
+                icon: Icons.add_rounded,
+                ghost: true,
+                expand: true,
+                onPressed: _createWedding,
+              ),
           ],
         ),
       ),
@@ -831,6 +837,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
   }
 
   Future<void> _createWedding() async {
+    if (!_isOrganizerOwner) return;
     final bride = TextEditingController();
     final groom = TextEditingController();
 

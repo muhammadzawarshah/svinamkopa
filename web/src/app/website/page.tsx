@@ -1,3 +1,4 @@
+import { OnPageEditor } from '@/components/OnPageEditor';
 import '@/styles/tokens.css';
 import '@/styles/wedding-home.css';
 import '@/styles/feed.css';
@@ -62,7 +63,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const canUpload = cookieStore.get('wedding_attending')?.value !== '0';
 
   return (
-    <main id="top">
+    <main id="top" data-wedding-edit-page="website">
+      <OnPageEditor page="website" tenant={tenant} />
       <LiveBanner overview={overview} />
       <Hero overview={overview} paymentMethods={paymentMethods} lang={lang} />
       <ActionBand overview={overview} paymentMethods={paymentMethods} lang={lang} />

@@ -37,6 +37,7 @@ export type PlatformUser = {
   email: string;
   fullName: string;
   role: PlatformRole;
+  jobRole?: string | null;
   tenantId: string | null;
   organizationId: string | null;
 };

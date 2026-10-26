@@ -564,8 +564,21 @@ class _TeamConversationScreenState extends _ChatState<TeamConversationScreen> {
                   ),
                 ],
               ),
-        actions: const [
-          Padding(
+        actions: [
+          if (sessionActive && _api is TeamTaskApi)
+            IconButton(
+              tooltip: 'Tasks',
+              icon: const Icon(Icons.checklist_rounded),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => TeamTasksScreen(
+                    peer: widget.peer,
+                    api: _api as TeamTaskApi,
+                  ),
+                ),
+              ),
+            ),
+          const Padding(
             padding: EdgeInsets.all(18),
             child: Icon(
               Icons.lock_outline_rounded,
@@ -982,3 +995,232 @@ String _time(BuildContext context, DateTime date) =>
 String _chatError(Object error) => error is StudioException
     ? error.message
     : 'Could not reach your team messages. Please try again.';
+
+class TeamTasksScreen extends StatefulWidget {
+  const TeamTasksScreen({super.key, required this.peer, required this.api});
+  final TeamChatContact peer;
+  final TeamTaskApi api;
+  @override
+  State<TeamTasksScreen> createState() => _TeamTasksScreenState();
+}
+
+class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
+  final _draft = TextEditingController();
+  List<TeamTask> _tasks = [];
+  bool _loading = true, _fetching = false, _busy = false;
+  int _version = 0;
+  String? _error;
+  ({String title, String id})? _retry;
+  bool get _owner => StudioSession.user?.role == 'organizer_owner';
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load(force: true));
+    pollEvery(const Duration(seconds: 3));
+  }
+
+  @override
+  Future<void> refreshChat() => _load();
+  Future<void> _load({bool force = false}) async {
+    if (_fetching || !sessionActive || (!force && !mayPoll)) return;
+    _fetching = true;
+    final version = _version;
+    try {
+      final rows = await widget.api.chatTasks(widget.peer.id);
+      if (!mounted || !sessionActive || version != _version) return;
+      setState(() {
+        _tasks = rows;
+        _loading = false;
+      });
+    } catch (error) {
+      if (mounted && sessionActive) {
+        setState(() {
+          _error = _chatError(error);
+          _loading = false;
+          if (error is StudioException &&
+              [403, 404].contains(error.statusCode)) {
+            _tasks = [];
+          }
+        });
+      }
+    } finally {
+      _fetching = false;
+    }
+  }
+
+  Future<void> _create() async {
+    final title = _draft.text.trim();
+    if (_busy || title.isEmpty || !sessionActive) return;
+    final attempt = _retry?.title == title
+        ? _retry!
+        : (title: title, id: newTeamMessageId());
+    _retry = attempt;
+    _version++;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final task = await widget.api.createChatTask(
+        widget.peer.id,
+        title: title,
+        clientTaskId: attempt.id,
+      );
+      if (!mounted || !sessionActive) return;
+      _version++;
+      setState(() {
+        _tasks = [task, ..._tasks.where((row) => row.id != task.id)];
+        _draft.clear();
+        _retry = null;
+      });
+    } catch (error) {
+      if (mounted && sessionActive) setState(() => _error = _chatError(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _complete(TeamTask task) async {
+    if (_busy || task.completedAt != null || !sessionActive) return;
+    _version++;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final updated = await widget.api.completeChatTask(
+        widget.peer.id,
+        task.id,
+      );
+      if (!mounted || !sessionActive) return;
+      _version++;
+      setState(
+        () => _tasks = _tasks
+            .map((row) => row.id == updated.id ? updated : row)
+            .toList(),
+      );
+    } catch (error) {
+      if (mounted && sessionActive) setState(() => _error = _chatError(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _draft.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: HomeTheme.themeData,
+    child: Scaffold(
+      backgroundColor: HomeColors.surface2,
+      appBar: AppBar(title: const Text('Tasks')),
+      body: !sessionActive
+          ? sessionRequired()
+          : SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: ListView(
+                    padding: const EdgeInsets.only(bottom: 24),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.peer.displayName,
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '${_tasks.where((task) => task.completedAt != null).length}/${_tasks.length} completed',
+                              style: HomeTheme.body,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              _owner
+                                  ? 'Assign tasks to this member. Only they can tick them when finished.'
+                                  : 'Tick each task when you have finished it.',
+                              style: HomeTheme.small,
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Tasks stay on record and cannot be deleted.',
+                              style: HomeTheme.small,
+                            ),
+                            if (_owner) ...[
+                              const SizedBox(height: 16),
+                              TextField(
+                                controller: _draft,
+                                enabled: !_busy,
+                                maxLength: 500,
+                                minLines: 1,
+                                maxLines: 3,
+                                decoration: const InputDecoration(
+                                  labelText: 'New task',
+                                  hintText: 'What needs to be done?',
+                                ),
+                              ),
+                              FilledButton(
+                                onPressed: _busy ? null : _create,
+                                child: const Text('Assign task'),
+                              ),
+                            ],
+                            if (_error != null)
+                              Text(
+                                _error!,
+                                style: const TextStyle(color: Colors.red),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (_loading)
+                        const Center(child: CircularProgressIndicator())
+                      else if (_tasks.isEmpty)
+                        const Center(child: Text('No tasks assigned yet.'))
+                      else
+                        ..._tasks.map(
+                          (task) => Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Card(
+                              child: CheckboxListTile(
+                                value: task.completedAt != null,
+                                onChanged:
+                                    _owner || _busy || task.completedAt != null
+                                    ? null
+                                    : (_) => _complete(task),
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                title: Text(
+                                  task.title,
+                                  style: TextStyle(
+                                    decoration: task.completedAt != null
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  task.completedAt == null
+                                      ? 'To do'
+                                      : 'Completed ${MaterialLocalizations.of(context).formatMediumDate(task.completedAt!.toLocal())}',
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+    ),
+  );
+}

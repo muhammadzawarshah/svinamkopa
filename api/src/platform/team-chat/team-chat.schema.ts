@@ -1,6 +1,14 @@
 import { DataSource } from 'typeorm';
 
 export async function ensureTeamChatSchema(db: DataSource) {
+  await db.query(`CREATE TABLE IF NOT EXISTS team_tasks (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    "organizationId" uuid NOT NULL, "organizerId" uuid NOT NULL, "assigneeId" uuid NOT NULL,
+    "clientTaskId" uuid NOT NULL, title text NOT NULL,
+    "createdAt" timestamptz NOT NULL DEFAULT now(), "completedAt" timestamptz
+  )`);
+  await db.query('CREATE UNIQUE INDEX IF NOT EXISTS team_tasks_retry_idx ON team_tasks ("organizerId", "clientTaskId")');
+  await db.query('CREATE INDEX IF NOT EXISTS team_tasks_member_idx ON team_tasks ("organizationId", "organizerId", "assigneeId", "createdAt", id)');
   await db.query(`CREATE TABLE IF NOT EXISTS team_messages (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "organizationId" uuid NOT NULL, "senderId" uuid NOT NULL, "recipientId" uuid NOT NULL,

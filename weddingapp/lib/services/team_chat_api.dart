@@ -11,3 +11,13 @@ abstract interface class TeamChatApi {
   });
   Future<void> readChatMessages(String peerId, String throughId);
 }
+
+abstract interface class TeamTaskApi {
+  Future<List<TeamTask>> chatTasks(String peerId);
+  Future<TeamTask> createChatTask(
+    String peerId, {
+    required String title,
+    required String clientTaskId,
+  });
+  Future<TeamTask> completeChatTask(String peerId, String taskId);
+}

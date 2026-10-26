@@ -1,3 +1,4 @@
+import { OnPageEditor } from '@/components/OnPageEditor';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { LANG_COOKIE, isLang, type Lang } from '@/lib/i18n';
@@ -85,7 +86,8 @@ export default async function MemoriesFeedPage({ searchParams }: { searchParams:
   const coverUrl = overview.memoriesCoverUrl || posts[0]?.memories[0]?.fileUrl || undefined;
 
   return (
-    <div className={`mem-page feed-page ${fraunces.variable} ${plusJakartaSans.variable}`}>
+    <div className={`mem-page feed-page ${fraunces.variable} ${plusJakartaSans.variable}`} data-wedding-edit-page="memories">
+      <OnPageEditor page="memories" tenant={tenant} />
       <FeedApp
         initialPosts={posts}
         initialTotal={feed?.total ?? posts.length}

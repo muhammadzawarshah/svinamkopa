@@ -66,7 +66,7 @@ export function LegalDocument({
                 priority
               />
             </span>
-            <span>Wedding Studio<small>Your wedding. Our passion.</small></span>
+            <span>Svinamkopa<small>Your wedding. Our passion.</small></span>
           </SiteHomeLink>
           <nav aria-label="Policies" className="policy-tabs">
             <Link href="/terms-and-conditions" aria-current={!community ? 'page' : undefined}>Terms &amp; Conditions</Link>
@@ -115,7 +115,7 @@ export function LegalDocument({
 
       <footer className="policy-footer">
         <div className="policy-wrap policy-footer-inner">
-          <span>Wedding Studio <span className="policy-footer-dot">&middot;</span> Your moments. Forever.</span>
+          <span>Svinamkopa <span className="policy-footer-dot">&middot;</span> Your moments. Forever.</span>
           <nav aria-label="Policy footer"><Link href="/terms-and-conditions">Terms</Link><Link href="/community-guidelines">Community Guidelines</Link><SiteHomeLink>Return to home <ArrowUp aria-hidden="true" /></SiteHomeLink></nav>
         </div>
       </footer>

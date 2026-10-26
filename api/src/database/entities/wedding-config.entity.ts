@@ -1,3 +1,4 @@
+import type { SiteDesign } from '../../platform/customization/customization.types';
 ﻿import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('wedding_config')
@@ -10,6 +11,7 @@ export class WeddingConfigEntity {
    */
   @Index()
   @Column({ type: 'uuid', nullable: true }) tenantId?: string | null;
+  @Column({ type: 'jsonb', nullable: true }) siteCustomization?: SiteDesign | null;
   @Column({ type: 'varchar', nullable: true }) logoUrl?: string | null;
   @Column({ default: 'Aija' }) brideName!: string;
   @Column({ default: 'Abhi' }) groomName!: string;

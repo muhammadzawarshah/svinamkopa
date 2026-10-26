@@ -17,7 +17,7 @@ export function mediaUrls(value: unknown): Set<string> {
       if (item.startsWith('/uploads/')) item.split(',').filter(url=>url.startsWith('/uploads/')).forEach(url=>urls.add(url));
       else if (item.startsWith('[')) { try { visit(JSON.parse(item), true); } catch {} }
     } else if (Array.isArray(item)) item.forEach(v => visit(v, media));
-    else if (item && typeof item === 'object') Object.entries(item).forEach(([k,v]) => visit(v, MEDIA_KEYS.has(k)));
+    else if (item && typeof item === 'object') Object.entries(item).forEach(([k,v]) => visit(v, MEDIA_KEYS.has(k) || (media && /^i_[a-f0-9]{8}$/.test(k))));
   };
   visit(value); return urls;
 }

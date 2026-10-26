@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { ArrowLeft, CalendarDays, Clock3, Mail, MessageCircle, Send, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import '@/styles/team-page.css';
 import { STAFF_JOB_ROLES, staffJobRoleLabel, type StaffJobRole } from '@/lib/staff-job-roles';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -68,91 +70,34 @@ export default function TeamPage() {
 
   return (
     <PlatformShell>
-      <div className="pf-dashboard">
-        <p style={{ marginTop: 26 }}>
-          <Link href="/organizer" className="pf-btn pf-btn-sm">← My weddings</Link>
-        </p>
-        <div className="pf-spread pf-dashboard-heading" style={{ margin: '10px 0 6px' }}>
-          <div>
-            <span className="pf-eyebrow">Your business</span>
-            <h1 className="pf-title" style={{ fontSize: 34, margin: '8px 0 0' }}>Team</h1>
+      <div className="ot-page">
+        <Link href="/organizer" className="ot-back"><ArrowLeft size={14} />My weddings</Link>
+        <header className="ot-header">
+          <div><p className="ot-eyebrow">Your people, together</p><h1>Team members</h1><p className="ot-description">The people behind every well-planned celebration.</p></div>
+          <div className="ot-header-meta"><span><Users size={14} />{team?.members.length ?? 0} members</span>{(team?.invites.length ?? 0) > 0 && <span><Mail size={14} />{team?.invites.length} pending</span>}</div>
+        </header>
+        {error && <p className="pf-error" role="alert">{error}</p>}
+        <div className="ot-layout">
+          <div className="ot-directory-column">
+            <section className="ot-panel ot-directory" aria-label="Team members">
+              <div className="ot-panel-heading"><div><h2>Member directory</h2><p>Roles, wedding access and conversations in one place.</p></div><span className="ot-count">{team?.members.length ?? 0}</span></div>
+              <table className="ot-table">
+                <thead><tr><th>Member</th><th>Team role</th><th>Wedding access</th><th><span className="ot-sr-only">Actions</span></th></tr></thead>
+                <tbody>{(team?.members ?? []).map(member => <tr key={member.id}>
+                  <td data-label="Member"><div className="ot-person"><span className={`ot-avatar${member.role === 'organizer_owner' ? ' is-owner' : ''}`}>{(member.fullName || member.email).trim().split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase()}</span><span className="ot-person-copy"><strong title={member.fullName}>{member.fullName || member.email}</strong><span title={member.email}>{member.email}</span></span></div></td>
+                  <td data-label="Team role">{member.role === 'organizer_owner' ? <span className="ot-owner-badge"><ShieldCheck size={13} />Organizer owner</span> : <select className="pf-select ot-role-select" aria-label={`Team role for ${member.fullName || member.email}`} value={member.jobRole ?? 'other'} disabled={updatingRole !== null} onChange={event => void updateRole(member.id, event.target.value as StaffJobRole)}>{STAFF_JOB_ROLES.map(role => <option key={role.value} value={role.value}>{role.label}</option>)}</select>}</td>
+                  <td data-label="Wedding access"><div className="ot-access">{member.role === 'organizer_owner' ? <span className="ot-all-weddings"><CalendarDays size={12} />All weddings</span> : member.weddings.length ? member.weddings.map(wedding => <Link key={wedding.id} href={`/organizer/weddings/${wedding.id}`} className="ot-wedding-link" title={`${wedding.name} - ${wedding.access}`}>{wedding.name}<small>{wedding.access}</small></Link>) : <span className="ot-unassigned">Not assigned yet</span>}<small className="ot-last-login"><Clock3 size={10}/>{member.lastLoginAt ? `Signed in ${new Date(member.lastLoginAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Not signed in yet'}</small></div></td>
+                  <td data-label="Actions"><div className="ot-actions">{member.role !== 'organizer_owner' && member.active && <Link href={`/organizer/messages?member=${encodeURIComponent(member.id)}`} className="ot-icon-action" aria-label={`Message ${member.fullName || member.email}`} title={`Message ${member.fullName || member.email}`}><MessageCircle size={16}/></Link>}{member.role !== 'organizer_owner' && <button type="button" className="ot-icon-action ot-remove" onClick={() => remove(member.id, member.fullName)} aria-label={`Remove ${member.fullName || member.email}`} title={`Remove ${member.fullName || member.email}`}><Trash2 size={15}/></button>}</div></td>
+                </tr>)}</tbody>
+              </table>
+              {!team?.members.length && <div className="ot-empty"><Users size={24}/><p>Your team members will appear here.</p></div>}
+            </section>
+            {(team?.invites.length ?? 0) > 0 && <section className="ot-panel ot-pending" aria-label="Pending invitations"><div className="ot-pending-heading"><Mail size={17}/><h2>Pending invitations</h2><span>{team?.invites.length}</span></div>{team?.invites.map(invite => <div key={invite.id} className="ot-invite-row"><div><strong>{invite.email}</strong><span>{staffJobRoleLabel(invite.jobRole)}</span></div><small>Expires {new Date(invite.expiresAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}</small></div>)}</section>}
           </div>
-        </div>
-        {error && <p className="pf-error">{error}</p>}
-
-        <div className="pf-table-wrap" style={{ marginTop: 20 }}>
-          <table className="pf-table">
-            <thead>
-              <tr><th>Who</th><th>Role</th><th>Working on</th><th>Last signed in</th><th /></tr>
-            </thead>
-            <tbody>
-              {(team?.members ?? []).map((member) => (
-                <tr key={member.id}>
-                  <td>
-                    {member.fullName}
-                    <br />
-                    <span className="pf-muted">{member.email}</span>
-                  </td>
-                  <td>{member.role === 'organizer_owner' ? 'Owner' : (
-                    <select className="pf-select" aria-label={`Team role for ${member.fullName || member.email}`}
-                      value={member.jobRole ?? 'other'} disabled={updatingRole !== null}
-                      onChange={event => void updateRole(member.id, event.target.value as StaffJobRole)}>
-                      {STAFF_JOB_ROLES.map(role => <option key={role.value} value={role.value}>{role.label}</option>)}
-                    </select>
-                  )}</td>
-                  <td>
-                    {member.role === 'organizer_owner' ? (
-                      <span className="pf-muted">Every wedding</span>
-                    ) : member.weddings.length ? (
-                      member.weddings.map((wedding) => (
-                        <div key={wedding.id}>
-                          <Link href={`/organizer/weddings/${wedding.id}`}>{wedding.name}</Link>
-                          <span className="pf-muted"> · {wedding.access}</span>
-                        </div>
-                      ))
-                    ) : (
-                      <span className="pf-muted">Not on a wedding yet</span>
-                    )}
-                  </td>
-                  <td>{member.lastLoginAt ? new Date(member.lastLoginAt).toLocaleDateString() : 'Never'}</td>
-                  <td>
-                    {member.role !== 'organizer_owner' && member.active && <Link href={`/organizer/messages?member=${encodeURIComponent(member.id)}`} className="pf-btn pf-btn-sm" style={{ marginRight: 8 }}>Message</Link>}
-                    {member.role !== 'organizer_owner' && (
-                      <button
-                        type="button"
-                        className="pf-btn pf-btn-sm pf-btn-danger"
-                        onClick={() => remove(member.id, member.fullName)}
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {(team?.invites.length ?? 0) > 0 && (
-          <div className="pf-card" style={{ marginTop: 18 }}>
-            <h3 className="pf-card-title" style={{ fontSize: 17 }}>Waiting to be accepted</h3>
-            {team?.invites.map((invite) => (
-              <p key={invite.id} style={{ margin: '8px 0 0' }}>
-                {invite.email} <span className="pf-badge">{staffJobRoleLabel(invite.jobRole)}</span>
-                <span className="pf-muted"> — expires {new Date(invite.expiresAt).toLocaleDateString()}</span>
-              </p>
-            ))}
-          </div>
-        )}
-
-        <InviteStaffForm onInvited={load} />
-
-        <div className="pf-card" style={{ marginTop: 18 }}>
-          <h3 className="pf-card-title" style={{ fontSize: 17 }}>Putting someone on a wedding</h3>
-          <p className="pf-card-sub" style={{ marginBottom: 0 }}>
-            Open the wedding and invite them there with the same email. They only ever see the
-            weddings you put them on, and only the sections you tick.
-          </p>
+          <aside className="ot-invite-column" aria-label="Invite and access information">
+            <InviteStaffForm onInvited={load} />
+            <div className="ot-access-note"><ShieldCheck size={17}/><div><h3>You control their access</h3><p>After they join, open a wedding and invite them with the same email. They only see the weddings and sections you assign.</p></div></div>
+          </aside>
         </div>
       </div>
     </PlatformShell>
@@ -195,32 +140,17 @@ function InviteStaffForm({ onInvited }: { onInvited: () => Promise<void> }) {
   }
 
   return (
-    <form className="pf-card pf-form" onSubmit={submit} style={{ marginTop: 18 }}>
-      <h3 className="pf-card-title" style={{ fontSize: 17 }}>Invite a team member</h3>
-      <p className="pf-card-sub">
-        They get their own login. They see nothing until you put them on a wedding, and they
-        never see your billing.
-      </p>
-      <div className="pf-field">
-        <label className="pf-label" htmlFor="staffEmail">Their email</label>
-        <input id="staffEmail" type="email" className="pf-input" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      </div>
-      <div className="pf-field">
-        <label className="pf-label" htmlFor="staffJobRole">Team role</label>
-        <select id="staffJobRole" className="pf-select" value={jobRole} onChange={event => setJobRole(event.target.value as StaffJobRole)} required disabled={busy}>
-          <option value="" disabled>Choose their role</option>
-          {STAFF_JOB_ROLES.map(role => <option key={role.value} value={role.value}>{role.label}</option>)}
-        </select>
-      </div>
-      {error && <p className="pf-error">{error}</p>}
-      {message && <p className="pf-ok">{message}</p>}
-      {inviteUrl && (
-        <div className="pf-field">
-          <span className="pf-label">Invitation link</span>
-          <input className="pf-input" readOnly value={inviteUrl} onFocus={(event) => event.target.select()} />
-        </div>
-      )}
-      <button className="pf-btn pf-btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send invitation'}</button>
+    <form className="ot-panel ot-invite-form" onSubmit={submit}>
+      <span className="ot-invite-mark"><UserPlus size={23} strokeWidth={1.6}/></span>
+      <h2>Grow your team</h2>
+      <p className="ot-invite-description">Invite someone to help bring your weddings to life.</p>
+      <div className="pf-field"><label className="pf-label" htmlFor="staffEmail">Email address</label><div className="ot-email-field"><Mail size={15} aria-hidden="true"/><input id="staffEmail" type="email" className="pf-input" placeholder="name@example.com" value={email} onChange={event => setEmail(event.target.value)} required /></div></div>
+      <div className="pf-field"><label className="pf-label" htmlFor="staffJobRole">Team role</label><select id="staffJobRole" className="pf-select" value={jobRole} onChange={event => setJobRole(event.target.value as StaffJobRole)} required disabled={busy}><option value="" disabled>Choose their role</option>{STAFF_JOB_ROLES.map(role => <option key={role.value} value={role.value}>{role.label}</option>)}</select></div>
+      {error && <p className="pf-error" role="alert">{error}</p>}
+      {message && <p className="pf-ok" role="status">{message}</p>}
+      {inviteUrl && <div className="pf-field"><label className="pf-label" htmlFor="staffInviteLink">Invitation link</label><input id="staffInviteLink" className="pf-input" readOnly value={inviteUrl} onFocus={event => event.target.select()} /></div>}
+      <button className="pf-btn pf-btn-primary ot-invite-submit" disabled={busy}><Send size={15}/>{busy ? 'Sending...' : 'Send invitation'}</button>
+      <p className="ot-invite-footnote"><ShieldCheck size={12}/>Wedding access is assigned separately.</p>
     </form>
   );
 }

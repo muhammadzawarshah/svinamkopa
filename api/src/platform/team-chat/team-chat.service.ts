@@ -4,12 +4,14 @@ import { Repository } from 'typeorm';
 import { OrganizationEntity, PlatformUserEntity } from '../entities';
 import type { PlatformPrincipal } from '../auth/platform-user.decorator';
 import { PlatformRole, TenantStatus } from '../platform.enums';
-import { SendTeamMessageDto } from './team-chat.dto';
+import { TeamTaskEntity } from './team-task.entity';
+import { CreateTeamTaskDto, SendTeamMessageDto } from './team-chat.dto';
 import { TeamMessageEntity } from './team-message.entity';
 
 @Injectable()
 export class TeamChatService {
   constructor(
+    @InjectRepository(TeamTaskEntity) private readonly tasks: Repository<TeamTaskEntity>,
     @InjectRepository(TeamMessageEntity) private readonly messages: Repository<TeamMessageEntity>,
     @InjectRepository(OrganizationEntity) private readonly organizations: Repository<OrganizationEntity>,
     @InjectRepository(PlatformUserEntity) private readonly users: Repository<PlatformUserEntity>,
@@ -105,6 +107,35 @@ export class TeamChatService {
       .where('"organizationId" = :organizationId AND "senderId" = :peerId AND "recipientId" = :actorId', { organizationId: organization.id, peerId, actorId: actor.id })
       .andWhere('"readAt" IS NULL AND ("createdAt", id) <= (SELECT "createdAt", id FROM team_messages WHERE id = :throughId)', { throughId: through.id }).execute();
     return { read: true };
+  }
+
+  async taskList(user: PlatformPrincipal, peerId: string) {
+    const { organization, actor, peer } = await this.conversation(user, peerId);
+    const organizerId = actor.role === PlatformRole.OrganizerOwner ? actor.id : peer.id;
+    const assigneeId = actor.role === PlatformRole.OrganizerStaff ? actor.id : peer.id;
+    return this.tasks.find({ where: { organizationId: organization.id, organizerId, assigneeId }, order: { createdAt: 'DESC', id: 'DESC' } });
+  }
+
+  async createTask(user: PlatformPrincipal, peerId: string, dto: CreateTeamTaskDto) {
+    const { organization, actor } = await this.conversation(user, peerId);
+    if (actor.role !== PlatformRole.OrganizerOwner) throw new ForbiddenException('Only the organizer can assign tasks');
+    const title = dto.title.trim();
+    if (!title || title.length > 500) throw new BadRequestException('Write a task of up to 500 characters');
+    await this.tasks.createQueryBuilder().insert().values({ organizationId: organization.id, organizerId: actor.id, assigneeId: peerId, clientTaskId: dto.clientTaskId, title }).orIgnore().execute();
+    const task = await this.tasks.findOneByOrFail({ organizerId: actor.id, clientTaskId: dto.clientTaskId });
+    if (task.organizationId !== organization.id || task.assigneeId !== peerId || task.title !== title) throw new ConflictException('This task reference has already been used');
+    return task;
+  }
+
+  async completeTask(user: PlatformPrincipal, peerId: string, taskId: string) {
+    const { organization, actor, peer } = await this.conversation(user, peerId);
+    if (actor.role !== PlatformRole.OrganizerStaff) throw new ForbiddenException('Only the assigned member can complete this task');
+    const where = { id: taskId, organizationId: organization.id, organizerId: peer.id, assigneeId: actor.id };
+    const task = await this.tasks.findOneBy(where);
+    if (!task) throw new NotFoundException('This task is not available');
+    // Completion is permanent and retries preserve the original completion time.
+    await this.tasks.createQueryBuilder().update().set({ completedAt: () => 'now()' }).where(where).andWhere('"completedAt" IS NULL').execute();
+    return this.tasks.findOneByOrFail(where);
   }
 
   private publicMessage(message: TeamMessageEntity) {

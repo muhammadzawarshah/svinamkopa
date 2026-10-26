@@ -21,7 +21,7 @@ import '../config/studio_session.dart';
 ///
 /// Mirrors `web/src/lib/platform-api.ts` endpoint for endpoint, so the app and
 /// the website cannot drift into selling two different things.
-class PlatformApi implements TeamChatApi {
+class PlatformApi implements TeamChatApi, TeamTaskApi {
   PlatformApi._({http.Client? client}) : _client = client ?? http.Client();
 
   @visibleForTesting
@@ -512,6 +512,42 @@ class PlatformApi implements TeamChatApi {
       body: {'throughId': throughId},
     );
   }
+
+  @override
+  Future<List<TeamTask>> chatTasks(String peerId) async =>
+      (await _send(
+                'GET',
+                '/platform/team-chat/${Uri.encodeComponent(peerId)}/tasks',
+              )
+              as List<dynamic>)
+          .map((row) => TeamTask.fromJson(row as Map<String, dynamic>))
+          .toList();
+
+  @override
+  Future<TeamTask> createChatTask(
+    String peerId, {
+    required String title,
+    required String clientTaskId,
+  }) async => TeamTask.fromJson(
+    await _send(
+          'POST',
+          '/platform/team-chat/${Uri.encodeComponent(peerId)}/tasks',
+          body: {'title': title, 'clientTaskId': clientTaskId},
+        )
+        as Map<String, dynamic>,
+  );
+
+  @override
+  Future<TeamTask> completeChatTask(
+    String peerId,
+    String taskId,
+  ) async => TeamTask.fromJson(
+    await _send(
+          'POST',
+          '/platform/team-chat/${Uri.encodeComponent(peerId)}/tasks/${Uri.encodeComponent(taskId)}/complete',
+        )
+        as Map<String, dynamic>,
+  );
 
   // --- an organiser's weddings ---------------------------------------------
 

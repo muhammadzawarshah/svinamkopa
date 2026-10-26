@@ -36,7 +36,7 @@ export function SiteHeader() {
     <header className="site-header">
       <SiteHomeLink className="brand">
         <WeddingLogo className="site-brand-logo" size={56} />
-        <span>Wedding Studio</span>
+        <span>Svinamkopa</span>
       </SiteHomeLink>
       <nav className={open ? 'nav open' : 'nav'}>
         {links.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{t(label)}</a>)}

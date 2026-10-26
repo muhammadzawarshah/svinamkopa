@@ -128,3 +128,22 @@ String newTeamMessageId() {
       .join();
   return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
 }
+
+class TeamTask {
+  const TeamTask({
+    required this.id,
+    required this.title,
+    required this.assigneeId,
+    this.completedAt,
+  });
+  final String id, title, assigneeId;
+  final DateTime? completedAt;
+  factory TeamTask.fromJson(Map<String, dynamic> json) => TeamTask(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    assigneeId: json['assigneeId'] as String,
+    completedAt: json['completedAt'] == null
+        ? null
+        : DateTime.parse(json['completedAt'] as String),
+  );
+}

@@ -1,0 +1,65 @@
+'use client';
+
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { platformApi, type TeamTask } from '@/lib/platform-api';
+
+export function TeamChatTasks({ peerId, owner }: { peerId: string; owner: boolean }) {
+  const [tasks, setTasks] = useState<TeamTask[]>([]);
+  const [title, setTitle] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const alive = useRef(true);
+  const locked = useRef(false);
+  const version = useRef(0);
+  const retry = useRef<{ title: string; id: string } | null>(null);
+  useEffect(() => {
+    alive.current = true;
+    const controller = new AbortController();
+    let fetching = false;
+    const poll = async () => {
+      if (fetching || document.visibilityState === 'hidden') return;
+      fetching = true;
+      const snapshot = version.current;
+      try {
+        const rows = await platformApi.chatTasks(peerId, controller.signal);
+        if (!controller.signal.aborted && snapshot === version.current) { setTasks(rows); setLoading(false); }
+      } catch (e) { if (!controller.signal.aborted) { setError(e instanceof Error ? e.message : 'Could not load tasks'); setLoading(false); } }
+      finally { fetching = false; }
+    };
+    void poll();
+    const timer = window.setInterval(poll, 3000);
+    document.addEventListener('visibilitychange', poll);
+    return () => { alive.current = false; controller.abort(); window.clearInterval(timer); document.removeEventListener('visibilitychange', poll); };
+  }, [peerId]);
+  async function create(event: FormEvent) {
+    event.preventDefault();
+    const text = title.trim();
+    if (!text || locked.current) return;
+    locked.current = true; setBusy(true); setError(''); version.current++;
+    const attempt = retry.current?.title === text ? retry.current : { title: text, id: crypto.randomUUID() };
+    retry.current = attempt;
+    try {
+      const task = await platformApi.createChatTask(peerId, attempt.title, attempt.id);
+      if (alive.current) { version.current++; setTasks(previous => [task, ...previous.filter(row => row.id !== task.id)]); setTitle(''); retry.current = null; }
+    } catch (e) { if (alive.current) setError(e instanceof Error ? e.message : 'Could not assign task'); }
+    finally { locked.current = false; if (alive.current) setBusy(false); }
+  }
+  async function complete(task: TeamTask) {
+    if (locked.current || task.completedAt) return;
+    locked.current = true; setBusy(true); setError(''); version.current++;
+    try {
+      const updated = await platformApi.completeChatTask(peerId, task.id);
+      if (alive.current) { version.current++; setTasks(previous => previous.map(row => row.id === updated.id ? updated : row)); }
+    } catch (e) { if (alive.current) setError(e instanceof Error ? e.message : 'Could not complete task'); }
+    finally { locked.current = false; if (alive.current) setBusy(false); }
+  }
+  const completed = tasks.filter(task => task.completedAt).length;
+  return <section className="tc-tasks" aria-label="Assigned tasks">
+    <div className="tc-tasks-heading"><h3>Assigned tasks</h3><span>{completed}/{tasks.length} completed</span></div>
+    <p className="tc-task-note">{owner ? 'Assign tasks to this team member. They can tick each one when finished.' : 'Tick a task when you have finished it.'} Tasks stay on record and cannot be deleted.</p>
+    {owner && <form className="tc-task-form" onSubmit={create}><textarea aria-label="New task" placeholder="What needs to be done?" maxLength={500} rows={2} value={title} onChange={event => setTitle(event.target.value)} disabled={busy} /><button type="submit" className="pf-btn pf-btn-primary" disabled={busy || !title.trim()}>Assign task</button></form>}
+    {error && <p className="pf-error" role="alert">{error}</p>}
+    {loading ? <p role="status">Loading tasks...</p> : !tasks.length ? <p className="tc-task-note">No tasks assigned yet.</p> : <ul className="tc-task-list">{tasks.map(task => <li key={task.id} className={task.completedAt ? 'is-complete' : ''}><input type="checkbox" aria-label={`Complete task: ${task.title}`} checked={!!task.completedAt} disabled={owner || busy || !!task.completedAt} onChange={() => void complete(task)} /><div><p>{task.title}</p><small>{task.completedAt ? `Completed ${new Date(task.completedAt).toLocaleString()}` : 'To do'}</small></div></li>)}</ul>}
+  </section>;
+}

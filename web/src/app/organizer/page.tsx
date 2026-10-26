@@ -1,20 +1,22 @@
 'use client';
 
 import Link from 'next/link';
+import { isWeddingSetupComplete } from '@/lib/wedding-setup';
 import { weddingCalendarDate } from '@/lib/wedding-date';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { CalendarDays, CheckCircle2, CircleDashed, ChevronRight, ClipboardList, Clock3, Timer } from 'lucide-react';
 import { OrganizerBrandingPanel } from '@/components/platform/OrganizerBrandingPanel';
 import { PlatformShell } from '@/components/platform/PlatformShell';
 import { platformApi, type Wedding } from '@/lib/platform-api';
-import { isOrganizer, readPlatformToken, readPlatformUser, type PlatformOrganization } from '@/lib/platform-session';
+import { isOrganizer, readPlatformToken, readPlatformUser, type PlatformOrganization, type PlatformUser } from '@/lib/platform-session';
 
-type Filter = 'upcoming' | 'needs-setup' | 'past' | 'all';
+type Filter = 'upcoming' | 'needs-setup' | 'completed' | 'past' | 'all';
 
 const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: 'upcoming', label: 'Upcoming' },
-  { key: 'needs-setup', label: 'Needs setup' },
+  { key: 'needs-setup', label: 'Pending setup' },
+  { key: 'completed', label: 'Completed setup' },
   { key: 'past', label: 'Past' },
   { key: 'all', label: 'All' },
 ];
@@ -59,7 +61,7 @@ function trialDaysLeft(wedding: Wedding): number | null {
  * whether a couple has handed their link out, and inventing it from an
  * unrelated field would put a claim on screen we cannot stand behind.
  */
-function statusOf(wedding: Wedding): { label: string; tone: string } {
+function statusOf(wedding: Wedding): { label: string; tone: string; detail?: string } {
   if (wedding.status === 'suspended') return { label: 'Archived', tone: '' };
   const plan = wedding.plan;
   if (!plan) return { label: 'No package', tone: '' };
@@ -67,8 +69,9 @@ function statusOf(wedding: Wedding): { label: string; tone: string } {
   const trial = trialDaysLeft(wedding);
   if (trial !== null) {
     return {
-      label: `Trial · ${trial} ${trial === 1 ? 'day' : 'days'}`,
-      tone: trial <= 3 ? 'is-urgent' : 'is-trial',
+      label: trial > 0 ? 'Free trial' : 'Trial ended',
+      detail: trial > 0 ? `${trial} ${trial === 1 ? 'day' : 'days'} left` : 'Choose a package',
+      tone: trial > 0 ? 'is-trial' : 'is-urgent',
     };
   }
   if (plan.status === 'cancelled') return { label: 'Cancelled', tone: '' };
@@ -94,6 +97,8 @@ function CoupleNames({ name }: { name: string }) {
  */
 export default function OrganizerPage() {
   const router = useRouter();
+  const [user, setUser] = useState<PlatformUser | null>(null);
+  const canCreate = user?.role === 'organizer_owner';
   const [organization, setOrganization] = useState<PlatformOrganization | null>(null);
   const [weddings, setWeddings] = useState<Wedding[]>([]);
   const [filter, setFilter] = useState<Filter>('upcoming');
@@ -103,6 +108,7 @@ export default function OrganizerPage() {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    setUser(readPlatformUser());
     const [org, list] = await Promise.all([platformApi.organization(), platformApi.weddings()]);
     setOrganization(org);
     setWeddings(list);
@@ -180,7 +186,8 @@ export default function OrganizerPage() {
       const time = dateOf(wedding);
       switch (filter) {
         case 'upcoming': return !archived && time !== null && time >= today;
-        case 'needs-setup': return !archived && !!wedding.setup && wedding.setup.ready < wedding.setup.total;
+        case 'needs-setup': return !archived && !!wedding.setup && !isWeddingSetupComplete(wedding.setup);
+        case 'completed': return !archived && isWeddingSetupComplete(wedding.setup);
         case 'past': return !archived && time !== null && time < today;
         case 'all': return true;
       }
@@ -198,30 +205,30 @@ export default function OrganizerPage() {
       <div className="ow">
         <header className="ow-head">
           <div>
-            <p className="ow-eyebrow">Organizer</p>
-            <h1 className="ow-title">My weddings</h1>
+            <p className="ow-eyebrow">{canCreate ? 'Organizer' : 'Team workspace'}</p>
+            <h1 className="ow-title">{canCreate ? 'My weddings' : 'Assigned weddings'}</h1>
             <p className="ow-summary">
               {weddings.length === 0
-                ? `${organization?.name ?? 'Your business'} has no weddings yet.`
+                ? canCreate ? `${organization?.name ?? 'Your business'} has no weddings yet.` : 'Your organizer has not assigned you a wedding yet.'
                 : `${weddings.length} ${weddings.length === 1 ? 'wedding' : 'weddings'}.${needSetupSentence}`}
             </p>
           </div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             {/* Managing the team is the owner's job; the API returns 403 for staff. */}
-            {readPlatformUser()?.role === 'organizer_owner' && (
+            {canCreate && (
               <Link href="/organizer/team" className="ow-btn ow-btn-quiet">Team</Link>
             )}
-            <button type="button" className="ow-btn" onClick={() => setShowForm((open) => !open)}>
+            {canCreate && <button type="button" className="ow-btn" onClick={() => setShowForm((open) => !open)}>
               {showForm ? 'Close' : '+ New wedding'}
-            </button>
+            </button>}
           </div>
         </header>
 
         {error && <p className="ow-error">{error}</p>}
 
-        {organization && readPlatformUser()?.role === 'organizer_owner' && <OrganizerBrandingPanel key={organization.id} initialLogo={organization.logoUrl} />}
+        {organization && canCreate && <OrganizerBrandingPanel key={organization.id} initialLogo={organization.logoUrl} />}
 
-        {showForm && (
+        {canCreate && showForm && (
           <NewWeddingForm
             onCreated={(wedding) => {
               setShowForm(false);
@@ -233,34 +240,33 @@ export default function OrganizerPage() {
         {weddings.length === 0 ? (
           !showForm && (
             <div className="ow-empty">
-              <h2 className="ow-h">Add your first wedding</h2>
-              <p>
-                You get a working site straight away on a 2-day trial: its own guest code, its own
-                web address, and a dashboard you open with the password you already use. Choose the
-                package that client needs whenever you are ready.
-              </p>
-              <button type="button" className="ow-btn" onClick={() => setShowForm(true)}>+ New wedding</button>
+              <h2 className="ow-h">{canCreate ? 'Add your first wedding' : 'No weddings assigned yet'}</h2>
+              {canCreate ? <><p>You get a private wedding site on a 2-day trial. Add the couple, then choose their package.</p><button type="button" className="ow-btn" onClick={() => setShowForm(true)}>+ New wedding</button></> : <p>Your organizer creates weddings and assigns them to you. Assigned weddings will appear here.</p>}
             </div>
           )
         ) : (
           <>
-            <div className="ow-stats">
-              <div className="ow-stat">
-                <p className="ow-eyebrow">Upcoming</p>
-                <p className="ow-stat-value">{stats.upcoming}</p>
-              </div>
-              <div className="ow-stat">
-                <p className="ow-eyebrow">Need setup</p>
-                <p className="ow-stat-value is-gold">{stats.needSetup}</p>
-              </div>
-              <div className="ow-stat">
-                <p className="ow-eyebrow">Trial ending soon</p>
-                <p className="ow-stat-value is-red">{stats.trialSoon}</p>
-              </div>
-              <div className="ow-stat">
-                <p className="ow-eyebrow">Next wedding</p>
-                <p className="ow-stat-value">{stats.nextIn}</p>
-              </div>
+            <div className="ow-stats" aria-label="Wedding overview">
+              <article className="ow-stat ow-stat-upcoming">
+                <span className="ow-stat-icon"><CalendarDays size={22} strokeWidth={1.7} aria-hidden="true" /></span>
+                <div className="ow-stat-main"><p className="ow-stat-value">{stats.upcoming}</p><h2 className="ow-stat-label">Upcoming weddings</h2></div>
+                <p className="ow-stat-caption">Your wedding calendar</p>
+              </article>
+              <article className="ow-stat ow-stat-pending">
+                <span className="ow-stat-icon"><ClipboardList size={22} strokeWidth={1.7} aria-hidden="true" /></span>
+                <div className="ow-stat-main"><p className="ow-stat-value">{stats.needSetup}</p><h2 className="ow-stat-label">Pending setup</h2></div>
+                <p className="ow-stat-caption">Wedding details to finish</p>
+              </article>
+              <article className="ow-stat ow-stat-trial">
+                <span className="ow-stat-icon"><Timer size={22} strokeWidth={1.7} aria-hidden="true" /></span>
+                <div className="ow-stat-main"><p className="ow-stat-value">{stats.trialSoon}</p><h2 className="ow-stat-label">Trials ending soon</h2></div>
+                <p className="ow-stat-caption">{stats.trialSoon ? 'Within the next 7 days' : 'No trials ending this week'}</p>
+              </article>
+              <article className="ow-stat ow-stat-next">
+                <span className="ow-stat-icon"><Clock3 size={22} strokeWidth={1.7} aria-hidden="true" /></span>
+                <div className="ow-stat-main"><p className="ow-stat-value">{stats.nextIn}</p><h2 className="ow-stat-label">Next wedding</h2></div>
+                <p className="ow-stat-caption">{soonestId ? 'Until the next celebration' : 'No upcoming date'}</p>
+              </article>
             </div>
 
             <div className="ow-toolbar">
@@ -300,9 +306,9 @@ export default function OrganizerPage() {
               </div>
             )}
 
-            <button type="button" className="ow-addtile" onClick={() => setShowForm(true)}>
+            {canCreate && <button type="button" className="ow-addtile" onClick={() => setShowForm(true)}>
               + Add another wedding
-            </button>
+            </button>}
           </>
         )}
       </div>
@@ -316,7 +322,7 @@ function WeddingRow({ wedding, isSoonest }: { wedding: Wedding; isSoonest: boole
   const date = time === null ? null : new Date(time);
   const status = statusOf(wedding);
   const setup = wedding.setup;
-  const done = !!setup && setup.ready === setup.total;
+  const done = isWeddingSetupComplete(setup);
 
   return (
     <Link
@@ -341,19 +347,12 @@ function WeddingRow({ wedding, isSoonest }: { wedding: Wedding; isSoonest: boole
           bar stuck at zero, which would read as "nothing done". */}
       {setup ? (
         <span className="ow-setup">
-          <span className="ow-setup-track">
-            <span
-              className={`ow-setup-fill${done ? ' is-done' : ''}`}
-              style={{ width: `${(setup.ready / setup.total) * 100}%` }}
-            />
-          </span>
-          <span className="ow-setup-count">{setup.ready}/{setup.total}</span>
+          <span className={`ow-setup-label${done ? ' is-complete' : ''}`}>{done ? <CheckCircle2 size={13}/> : <CircleDashed size={13}/>}<strong>{done ? 'Setup complete' : 'Pending setup'}</strong></span>
+          <span className="ow-setup-progress"><span className="ow-setup-track"><span className={`ow-setup-fill${done ? ' is-done' : ''}`} style={{ width: `${setup.total ? setup.ready / setup.total * 100 : 0}%` }} /></span><span className="ow-setup-count">{setup.ready}/{setup.total}</span></span>
         </span>
-      ) : (
-        <span />
-      )}
+      ) : <span className="ow-setup-label">Setup not available</span>}
 
-      <span><span className={`ow-status ${status.tone}`}>{status.label}</span></span>
+      <span><span className={`ow-status ${status.tone}`}>{status.detail ? <span className="ow-status-clock"><Clock3 size={17} strokeWidth={1.8} aria-hidden="true" /></span> : <span className="ow-status-dot" aria-hidden="true" />}<span className="ow-status-copy"><strong>{status.label}</strong>{status.detail && <small>{status.detail}</small>}</span></span></span>
       <ChevronRight size={17} className="ow-chev" aria-hidden="true" />
     </Link>
   );
@@ -375,6 +374,7 @@ function NewWeddingForm({ onCreated }: { onCreated: (wedding: Wedding) => void }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (readPlatformUser()?.role !== 'organizer_owner') return;
     setError('');
     setBusy(true);
     try {

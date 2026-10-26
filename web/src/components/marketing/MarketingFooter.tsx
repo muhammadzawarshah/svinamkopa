@@ -12,21 +12,21 @@ export function MarketingFooter() {
         <div className="story-footer-topline"><span>A little planning. A lifetime of memories.</span><Heart size={15} aria-hidden="true" /></div>
         <div className="story-footer-grid">
           <div className="story-footer-intro">
-            <Link href="/" className="story-footer-brand" aria-label="Wedding Studio home">
+            <Link href="/" className="story-footer-brand" aria-label="Svinamkopa home">
               <span className="story-footer-logo"><Image src="/brand/svinamkopa-logo.jpeg" alt="Svinamkopa" width={60} height={60} sizes="60px" /></span>
-              <span>Wedding Studio<small>Your story, beautifully together.</small></span>
+              <span>Svinamkopa<small>Your story, beautifully together.</small></span>
             </Link>
             <h2 className="story-footer-title" id="platform-footer-title">Your moments.<br /><em>Forever together.</em></h2>
             <p className="story-footer-description">A beautiful home for your wedding day and every little memory that makes it yours.</p>
           </div>
-          <nav className="story-footer-nav" aria-label="Explore Wedding Studio">
+          <nav className="story-footer-nav" aria-label="Explore Svinamkopa">
             <h3>Explore</h3>
             <a href="#story">Our story <ArrowUpRight aria-hidden="true" /></a>
             <a href="#gallery">The gallery <ArrowUpRight aria-hidden="true" /></a>
             <a href="#packages">Our packages <ArrowUpRight aria-hidden="true" /></a>
             <a href="#how">How it works <ArrowUpRight aria-hidden="true" /></a>
           </nav>
-          <nav className="story-footer-nav" aria-label="Your Wedding Studio account">
+          <nav className="story-footer-nav" aria-label="Your Svinamkopa account">
             <h3>Your space</h3>
             <Link href="/signup">Create your wedding <ArrowUpRight aria-hidden="true" /></Link>
             <FooterSessionLink />
@@ -40,7 +40,7 @@ export function MarketingFooter() {
         </div>
         <div className="story-footer-signoff"><span>Made with love, for your kind of forever.</span><a href="#home">Back to top <ArrowUp size={15} aria-hidden="true" /></a></div>
         <div className="story-footer-bottom">
-          <p>&copy; {new Date().getFullYear()} Wedding Studio. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} Svinamkopa. All rights reserved.</p>
           <nav aria-label="Legal information"><Link href="/terms-and-conditions">Terms &amp; conditions</Link><Link href="/community-guidelines">Community guidelines</Link></nav>
         </div>
       </div>

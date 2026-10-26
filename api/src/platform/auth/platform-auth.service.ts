@@ -441,6 +441,7 @@ export class PlatformAuthService {
       email: user.email,
       fullName: user.fullName,
       role: user.role,
+      jobRole: user.jobRole ?? null,
       tenantId: user.tenantId ?? null,
       organizationId: user.organizationId ?? null,
       createdAt: user.createdAt,

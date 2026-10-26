@@ -249,6 +249,7 @@ export type TeamChatContact = {
   id: string; fullName: string; email: string; role: 'organizer_owner' | 'organizer_staff'; jobRole: StaffJobRole;
   unreadCount: number; lastMessage: Pick<TeamChatMessage, 'id' | 'body' | 'createdAt' | 'senderId' | 'readAt'> | null;
 };
+export type TeamTask = { id: string; organizerId: string; assigneeId: string; title: string; createdAt: string; completedAt: string | null };
 export type TeamChatHistory = { messages: TeamChatMessage[]; hasMore: boolean };
 
 export type Team = {
@@ -415,6 +416,9 @@ export const platformApi = {
   cancelSubscription: (tenantId?: string) =>
     request<Entitlement>('/billing/cancel', { method: 'POST', body: JSON.stringify({ tenantId }) }),
 
+  chatTasks: (peerId: string, signal?: AbortSignal) => request<TeamTask[]>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks`, { signal }),
+  createChatTask: (peerId: string, title: string, clientTaskId: string) => request<TeamTask>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks`, { method: 'POST', body: JSON.stringify({ title, clientTaskId }) }),
+  completeChatTask: (peerId: string, taskId: string) => request<TeamTask>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks/${encodeURIComponent(taskId)}/complete`, { method: 'POST' }),
   chatContacts: (signal?: AbortSignal) => request<TeamChatContact[]>('/platform/team-chat/contacts', { signal }),
   chatMessages: (peerId: string, before?: string, signal?: AbortSignal) =>
     request<TeamChatHistory>(`/platform/team-chat/${encodeURIComponent(peerId)}/messages${before ? `?before=${encodeURIComponent(before)}` : ''}`, { signal }),

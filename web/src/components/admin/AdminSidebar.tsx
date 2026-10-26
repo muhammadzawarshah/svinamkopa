@@ -87,7 +87,7 @@ export function AdminSidebar({ onLogout, canManageAccessCodes = false, can }: {
       <div className="admin-brand">
         <span className="admin-brand-mark"><BrandLogo height={40} /></span>
         <span className="admin-brand-text">
-          <strong>Wedding Studio</strong>
+          <strong>Svinamkopa</strong>
           <small>Wedding manager</small>
         </span>
       </div>
