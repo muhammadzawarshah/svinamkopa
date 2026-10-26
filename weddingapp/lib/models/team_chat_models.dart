@@ -134,16 +134,28 @@ class TeamTask {
     required this.id,
     required this.title,
     required this.assigneeId,
+    this.tenantId,
+    this.weddingName,
     this.completedAt,
   });
   final String id, title, assigneeId;
+  final String? tenantId, weddingName;
   final DateTime? completedAt;
   factory TeamTask.fromJson(Map<String, dynamic> json) => TeamTask(
     id: json['id'] as String,
     title: json['title'] as String,
     assigneeId: json['assigneeId'] as String,
+    tenantId: json['tenantId'] as String?,
+    weddingName: json['weddingName'] as String?,
     completedAt: json['completedAt'] == null
         ? null
         : DateTime.parse(json['completedAt'] as String),
   );
+}
+
+class TaskWedding {
+  const TaskWedding({required this.id, required this.name});
+  final String id, name;
+  factory TaskWedding.fromJson(Map<String, dynamic> json) =>
+      TaskWedding(id: json['id'] as String, name: json['name'] as String);
 }

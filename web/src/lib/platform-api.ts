@@ -249,7 +249,9 @@ export type TeamChatContact = {
   id: string; fullName: string; email: string; role: 'organizer_owner' | 'organizer_staff'; jobRole: StaffJobRole;
   unreadCount: number; lastMessage: Pick<TeamChatMessage, 'id' | 'body' | 'createdAt' | 'senderId' | 'readAt'> | null;
 };
-export type TeamTask = { id: string; organizerId: string; assigneeId: string; title: string; createdAt: string; completedAt: string | null };
+export type TaskWedding = { id: string; name: string };
+export type InboxNotification = { id: string; tenantId: string | null; type: string; title: string; body: string; createdAt: string; readAt: string | null };
+export type TeamTask = { tenantId: string | null; weddingName: string | null; id: string; organizerId: string; assigneeId: string; title: string; createdAt: string; completedAt: string | null };
 export type TeamChatHistory = { messages: TeamChatMessage[]; hasMore: boolean };
 
 export type Team = {
@@ -403,6 +405,10 @@ export const platformApi = {
       '/billing/confirm',
       { method: 'POST', body: JSON.stringify({ subscriptionId, tenantId }) },
     ),
+  notifications: (signal?: AbortSignal) => request<{ items: InboxNotification[]; unread: number }>('/platform/notifications', { signal }),
+  readNotification: (id: string) => request('/platform/notifications/' + encodeURIComponent(id) + '/read', { method: 'POST' }),
+  readAllNotifications: () => request('/platform/notifications/read-all', { method: 'POST' }),
+  taskWeddings: (signal?: AbortSignal) => request<TaskWedding[]>('/platform/team-chat/task-weddings', { signal }),
   // --- notifications ----------------------------------------------------------
   sendNotification: (body: { title: string; body: string; audience: NotificationAudience; target?: string }) =>
     request<{ batchId: string; recipients: number; pushConfigured: boolean }>('/platform/notifications/admin/send', {
@@ -417,7 +423,7 @@ export const platformApi = {
     request<Entitlement>('/billing/cancel', { method: 'POST', body: JSON.stringify({ tenantId }) }),
 
   chatTasks: (peerId: string, signal?: AbortSignal) => request<TeamTask[]>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks`, { signal }),
-  createChatTask: (peerId: string, title: string, clientTaskId: string) => request<TeamTask>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks`, { method: 'POST', body: JSON.stringify({ title, clientTaskId }) }),
+  createChatTask: (peerId: string, title: string, clientTaskId: string, tenantId: string) => request<TeamTask>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks`, { method: 'POST', body: JSON.stringify({ title, clientTaskId, tenantId }) }),
   completeChatTask: (peerId: string, taskId: string) => request<TeamTask>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks/${encodeURIComponent(taskId)}/complete`, { method: 'POST' }),
   chatContacts: (signal?: AbortSignal) => request<TeamChatContact[]>('/platform/team-chat/contacts', { signal }),
   chatMessages: (peerId: string, before?: string, signal?: AbortSignal) =>

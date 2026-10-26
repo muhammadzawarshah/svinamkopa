@@ -9,6 +9,7 @@ export class SendTeamMessageDto {
   @IsUUID('4') clientMessageId!: string;
 }
 export class CreateTeamTaskDto {
+  @IsUUID('4') tenantId!: string;
   @IsString()
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
   @Length(1, 500)

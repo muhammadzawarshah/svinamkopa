@@ -524,15 +524,26 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
           .toList();
 
   @override
+  Future<List<TaskWedding>> taskWeddings() async =>
+      (await _send('GET', '/platform/team-chat/task-weddings') as List)
+          .map((row) => TaskWedding.fromJson(row as Map<String, dynamic>))
+          .toList();
+
+  @override
   Future<TeamTask> createChatTask(
     String peerId, {
     required String title,
     required String clientTaskId,
+    required String tenantId,
   }) async => TeamTask.fromJson(
     await _send(
           'POST',
           '/platform/team-chat/${Uri.encodeComponent(peerId)}/tasks',
-          body: {'title': title, 'clientTaskId': clientTaskId},
+          body: {
+            'title': title,
+            'clientTaskId': clientTaskId,
+            'tenantId': tenantId,
+          },
         )
         as Map<String, dynamic>,
   );

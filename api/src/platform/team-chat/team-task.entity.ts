@@ -9,6 +9,8 @@ export class TeamTaskEntity {
   @Column({ type: 'uuid' }) organizerId!: string;
   @Column({ type: 'uuid' }) assigneeId!: string;
   @Column({ type: 'uuid' }) clientTaskId!: string;
+  @Column({ type: 'uuid', nullable: true }) tenantId!: string | null;
+  @Column({ type: 'text', nullable: true }) weddingName!: string | null;
   @Column({ type: 'text' }) title!: string;
   @CreateDateColumn({ type: 'timestamptz' }) createdAt!: Date;
   @Column({ type: 'timestamptz', nullable: true }) completedAt!: Date | null;

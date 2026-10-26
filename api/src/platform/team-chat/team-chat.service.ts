@@ -1,16 +1,20 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { OrganizationEntity, PlatformUserEntity } from '../entities';
+import { OrganizationEntity, PlatformUserEntity, TenantEntity } from '../entities';
 import type { PlatformPrincipal } from '../auth/platform-user.decorator';
 import { PlatformRole, TenantStatus } from '../platform.enums';
+import { NotificationsService, type NotificationInput } from '../notifications/notifications.service';
 import { TeamTaskEntity } from './team-task.entity';
 import { CreateTeamTaskDto, SendTeamMessageDto } from './team-chat.dto';
 import { TeamMessageEntity } from './team-message.entity';
 
 @Injectable()
 export class TeamChatService {
+  private readonly logger = new Logger(TeamChatService.name);
   constructor(
+    @InjectRepository(TenantEntity) private readonly tenants: Repository<TenantEntity>,
+    private readonly notifications: NotificationsService,
     @InjectRepository(TeamTaskEntity) private readonly tasks: Repository<TeamTaskEntity>,
     @InjectRepository(TeamMessageEntity) private readonly messages: Repository<TeamMessageEntity>,
     @InjectRepository(OrganizationEntity) private readonly organizations: Repository<OrganizationEntity>,
@@ -109,6 +113,12 @@ export class TeamChatService {
     return { read: true };
   }
 
+  async taskWeddings(user: PlatformPrincipal) {
+    const { organization, actor } = await this.actor(user);
+    if (actor.role !== PlatformRole.OrganizerOwner) throw new ForbiddenException('Only the organizer can assign tasks');
+    return this.tenants.find({ where: { organizationId: organization.id, status: TenantStatus.Active }, select: { id: true, name: true }, order: { name: 'ASC', id: 'ASC' } });
+  }
+
   async taskList(user: PlatformPrincipal, peerId: string) {
     const { organization, actor, peer } = await this.conversation(user, peerId);
     const organizerId = actor.role === PlatformRole.OrganizerOwner ? actor.id : peer.id;
@@ -119,11 +129,14 @@ export class TeamChatService {
   async createTask(user: PlatformPrincipal, peerId: string, dto: CreateTeamTaskDto) {
     const { organization, actor } = await this.conversation(user, peerId);
     if (actor.role !== PlatformRole.OrganizerOwner) throw new ForbiddenException('Only the organizer can assign tasks');
+    if (!dto.tenantId) throw new BadRequestException('Choose a wedding for this task');
+    const wedding = await this.tenants.findOneBy({ id: dto.tenantId, organizationId: organization.id, status: TenantStatus.Active });
+    if (!wedding) throw new NotFoundException('Choose an active wedding from your organization');
     const title = dto.title.trim();
     if (!title || title.length > 500) throw new BadRequestException('Write a task of up to 500 characters');
-    await this.tasks.createQueryBuilder().insert().values({ organizationId: organization.id, organizerId: actor.id, assigneeId: peerId, clientTaskId: dto.clientTaskId, title }).orIgnore().execute();
+    await this.tasks.createQueryBuilder().insert().values({ organizationId: organization.id, organizerId: actor.id, assigneeId: peerId, clientTaskId: dto.clientTaskId, title, tenantId: wedding.id, weddingName: wedding.name }).orIgnore().execute();
     const task = await this.tasks.findOneByOrFail({ organizerId: actor.id, clientTaskId: dto.clientTaskId });
-    if (task.organizationId !== organization.id || task.assigneeId !== peerId || task.title !== title) throw new ConflictException('This task reference has already been used');
+    if (task.organizationId !== organization.id || task.assigneeId !== peerId || task.title !== title || task.tenantId !== wedding.id) throw new ConflictException('This task reference has already been used');
     return task;
   }
 
@@ -131,11 +144,22 @@ export class TeamChatService {
     const { organization, actor, peer } = await this.conversation(user, peerId);
     if (actor.role !== PlatformRole.OrganizerStaff) throw new ForbiddenException('Only the assigned member can complete this task');
     const where = { id: taskId, organizationId: organization.id, organizerId: peer.id, assigneeId: actor.id };
-    const task = await this.tasks.findOneBy(where);
-    if (!task) throw new NotFoundException('This task is not available');
-    // Completion is permanent and retries preserve the original completion time.
-    await this.tasks.createQueryBuilder().update().set({ completedAt: () => 'now()' }).where(where).andWhere('"completedAt" IS NULL').execute();
-    return this.tasks.findOneByOrFail(where);
+    let recipients: string[] = [];
+    let notification: NotificationInput | undefined;
+    const task = await this.tasks.manager.transaction(async manager => {
+      const task = await manager.findOne(TeamTaskEntity, { where, lock: { mode: 'pessimistic_write' } });
+      if (!task) throw new NotFoundException('This task is not available');
+      if (!task.completedAt) {
+        task.completedAt = new Date();
+        await manager.save(task);
+        notification = { type: 'task_completed', title: 'Task completed', tenantId: task.tenantId,
+          body: `${actor.fullName} completed "${task.title}"${task.weddingName ? ` for ${task.weddingName}` : ''}.`, dedupeKey: `team-task-completed:${task.id}` };
+        recipients = await this.notifications.enqueueUsers(manager, [peer.id], notification);
+      }
+      return task;
+    });
+    if (notification) await this.notifications.pushToUsers(recipients, notification).catch(error => this.logger.warn(`Task push could not be delivered: ${String(error)}`));
+    return task;
   }
 
   private publicMessage(message: TeamMessageEntity) {

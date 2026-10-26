@@ -7,6 +7,8 @@ export async function ensureTeamChatSchema(db: DataSource) {
     "clientTaskId" uuid NOT NULL, title text NOT NULL,
     "createdAt" timestamptz NOT NULL DEFAULT now(), "completedAt" timestamptz
   )`);
+  await db.query('ALTER TABLE team_tasks ADD COLUMN IF NOT EXISTS "tenantId" uuid');
+  await db.query('ALTER TABLE team_tasks ADD COLUMN IF NOT EXISTS "weddingName" text');
   await db.query('CREATE UNIQUE INDEX IF NOT EXISTS team_tasks_retry_idx ON team_tasks ("organizerId", "clientTaskId")');
   await db.query('CREATE INDEX IF NOT EXISTS team_tasks_member_idx ON team_tasks ("organizationId", "organizerId", "assigneeId", "createdAt", id)');
   await db.query(`CREATE TABLE IF NOT EXISTS team_messages (

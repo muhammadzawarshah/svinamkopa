@@ -1,10 +1,10 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { PlatformRole } from '../platform.enums';
 import { PushProvider } from './push.provider';
 
-export type NotificationType = 'storage' | 'expiry' | 'billing' | 'announcement';
+export type NotificationType = 'storage' | 'expiry' | 'billing' | 'announcement' | 'task_completed';
 
 export type NotificationInput = {
   type: NotificationType;
@@ -68,12 +68,19 @@ export class NotificationsService implements OnModuleInit {
    * who already has this `dedupeKey` is skipped silently.
    */
   async notifyUsers(userIds: string[], input: NotificationInput): Promise<number> {
+    const created = await this.enqueueUsers(this.db.manager, userIds, input);
+    await this.pushToUsers(created, input);
+    return created.length;
+  }
+
+  /** Enqueue inside the caller's transaction, so completion and inbox agree. */
+  async enqueueUsers(manager: EntityManager, userIds: string[], input: NotificationInput): Promise<string[]> {
     const unique = [...new Set(userIds)];
-    if (!unique.length) return 0;
+    if (!unique.length) return [];
 
     const created: string[] = [];
     for (const userId of unique) {
-      const rows = (await this.db.query(
+      const rows = (await manager.query(
         `WITH inserted AS (INSERT INTO platform_notifications (id,"userId","tenantId",type,title,body,"dedupeKey","batchId")
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING RETURNING "userId") SELECT "userId" FROM inserted`,
         [randomUUID(), userId, input.tenantId ?? null, input.type, input.title, input.body, input.dedupeKey ?? null, input.batchId ?? null],
@@ -81,6 +88,10 @@ export class NotificationsService implements OnModuleInit {
       if (rows.length) created.push(userId);
     }
 
+    return created;
+  }
+
+  async pushToUsers(created: string[], input: NotificationInput): Promise<void> {
     if (created.length && this.push.configured) {
       const devices = (await this.db.query('SELECT token FROM platform_device_tokens WHERE "userId" = ANY($1)', [created])) as Array<{ token: string }>;
       const stale = await this.push.send(
@@ -89,7 +100,6 @@ export class NotificationsService implements OnModuleInit {
       );
       if (stale.length) await this.db.query('DELETE FROM platform_device_tokens WHERE token = ANY($1)', [stale]);
     }
-    return created.length;
   }
 
   /**

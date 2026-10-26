@@ -1007,10 +1007,12 @@ class TeamTasksScreen extends StatefulWidget {
 class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
   final _draft = TextEditingController();
   List<TeamTask> _tasks = [];
+  List<TaskWedding>? _weddings;
+  String? _tenantId;
   bool _loading = true, _fetching = false, _busy = false;
   int _version = 0;
   String? _error;
-  ({String title, String id})? _retry;
+  ({String title, String id, String tenantId})? _retry;
   bool get _owner => StudioSession.user?.role == 'organizer_owner';
   @override
   void initState() {
@@ -1027,9 +1029,13 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
     final version = _version;
     try {
       final rows = await widget.api.chatTasks(widget.peer.id);
+      final weddings = _owner
+          ? (_weddings ?? await widget.api.taskWeddings())
+          : <TaskWedding>[];
       if (!mounted || !sessionActive || version != _version) return;
       setState(() {
         _tasks = rows;
+        _weddings = weddings;
         _loading = false;
       });
     } catch (error) {
@@ -1050,10 +1056,10 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
 
   Future<void> _create() async {
     final title = _draft.text.trim();
-    if (_busy || title.isEmpty || !sessionActive) return;
-    final attempt = _retry?.title == title
+    if (_busy || title.isEmpty || _tenantId == null || !sessionActive) return;
+    final attempt = _retry?.title == title && _retry?.tenantId == _tenantId
         ? _retry!
-        : (title: title, id: newTeamMessageId());
+        : (title: title, id: newTeamMessageId(), tenantId: _tenantId!);
     _retry = attempt;
     _version++;
     setState(() {
@@ -1065,6 +1071,7 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
         widget.peer.id,
         title: title,
         clientTaskId: attempt.id,
+        tenantId: attempt.tenantId,
       );
       if (!mounted || !sessionActive) return;
       _version++;
@@ -1158,6 +1165,34 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                             ),
                             if (_owner) ...[
                               const SizedBox(height: 16),
+                              DropdownButtonFormField<String>(
+                                initialValue: _tenantId,
+                                isExpanded: true,
+                                decoration: const InputDecoration(
+                                  labelText: 'Wedding (required)',
+                                ),
+                                hint: Text(
+                                  _weddings == null
+                                      ? 'Loading weddings...'
+                                      : 'Select a wedding',
+                                ),
+                                items: (_weddings ?? <TaskWedding>[])
+                                    .map(
+                                      (wedding) => DropdownMenuItem(
+                                        value: wedding.id,
+                                        child: Text(
+                                          wedding.name,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: _busy
+                                    ? null
+                                    : (value) =>
+                                          setState(() => _tenantId = value),
+                              ),
+                              const SizedBox(height: 12),
                               TextField(
                                 controller: _draft,
                                 enabled: !_busy,
@@ -1170,7 +1205,9 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                                 ),
                               ),
                               FilledButton(
-                                onPressed: _busy ? null : _create,
+                                onPressed: _busy || _tenantId == null
+                                    ? null
+                                    : _create,
                                 child: const Text('Assign task'),
                               ),
                             ],
@@ -1208,9 +1245,7 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                                   ),
                                 ),
                                 subtitle: Text(
-                                  task.completedAt == null
-                                      ? 'To do'
-                                      : 'Completed ${MaterialLocalizations.of(context).formatMediumDate(task.completedAt!.toLocal())}',
+                                  '${task.weddingName ?? 'Earlier task - wedding not specified'}\n${task.completedAt == null ? 'To do' : 'Completed ${MaterialLocalizations.of(context).formatMediumDate(task.completedAt!.toLocal())}'}',
                                 ),
                               ),
                             ),

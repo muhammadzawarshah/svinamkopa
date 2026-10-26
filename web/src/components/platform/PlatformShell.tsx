@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowUpRight, CalendarHeart, Heart, Menu, MessageCircle, ShieldCheck, Users, X } from 'lucide-react';
+import { ArrowUpRight, Bell, CalendarHeart, Heart, Menu, MessageCircle, ShieldCheck, Users, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
@@ -19,6 +19,7 @@ import { paidWeddingHome } from '@/lib/subscriber-navigation';
 import { platformApi } from '@/lib/platform-api';
 import { BRANDING_UPDATED_EVENT } from '@/components/brand/WeddingLogo';
 import { CustomerSidebar, type CustomerWorkspace } from './CustomerSidebar';
+import { OrganizerNotificationBell } from './OrganizerNotificationBell';
 import { AccountMenu } from './AccountMenu';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 
@@ -129,7 +130,7 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
       : isSuperAdmin ? { href: '/#packages', label: 'View packages' }
       : customerSite ? { href: customerSite, label: customerWorkspace?.entitlement?.features.includes('website') ? 'View wedding' : 'View memories' }
       : { href: '/dashboard/package', label: 'My package' };
-    const links = [{href:'/organizer',label:'My weddings',icon:CalendarHeart},{href:'/organizer/team',label:'Team members',icon:Users},{href:'/organizer/messages',label:'Messages',icon:MessageCircle}].filter(link => link.href !== '/organizer/team' || user?.role === 'organizer_owner');
+    const links = [{href:'/organizer',label:'My weddings',icon:CalendarHeart},{href:'/organizer/team',label:'Team members',icon:Users},{href:'/organizer/messages',label:'Messages',icon:MessageCircle},{href:'/organizer/notifications',label:'Notifications',icon:Bell}].filter(link => link.href !== '/organizer/team' || user?.role === 'organizer_owner');
     return <div className={`pf pf-workspace${isSuperAdmin ? ' pf-workspace-admin' : ''}${pathname === '/organizer/messages' ? ' pf-workspace-messages' : ''}`}>
       <a className="studio-skip" href="#workspace-main">Skip to content</a>
       <div className="pf-shell">
@@ -138,6 +139,7 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
           <div className="studio-context"><span />{isSuperAdmin ? 'Platform administration' : organizer ? (memberRole ? `${memberRole} workspace` : 'Organiser workspace') : 'Your wedding workspace'}</div>
           <div className="studio-top-actions">
             <Link href={headerAction.href} className="studio-package-link">{headerAction.label} <ArrowUpRight size={15} /></Link>
+            {ready && user?.role === 'organizer_owner' && <OrganizerNotificationBell key={user.id} />}
             {ready && user && <AccountMenu key={`${user.id}:${pathname}`} user={user} roleLabel={isSuperAdmin ? 'Administrator' : organizer ? (memberRole ?? 'Wedding organiser') : user.role === 'client' ? 'Wedding client' : 'Wedding owner'} initials={initials(user)} onSignOut={signOut} />}
             {!isSuperAdmin && <button type="button" className="studio-icon-button studio-menu-toggle" aria-expanded={menuOpen} aria-controls="studio-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20}/> : <Menu size={20}/>}</button>}
           </div>

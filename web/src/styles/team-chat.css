@@ -106,3 +106,8 @@
 @media(max-width:480px) { .tc-task-form { align-items:stretch; flex-direction:column; } }
 
 .pf.pf-workspace .tc-compose-row textarea:focus-visible { outline:none; box-shadow:none; }
+
+.tc-task-form { flex-wrap:wrap; }
+.tc-task-wedding { display:grid; gap:6px; width:100%; font-size:11px; color:var(--muted); }
+.tc-task-wedding select { width:100%; min-width:0; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); }
+.tc-task-wedding-name { display:block; margin-bottom:5px; color:#708456; font-size:10px; font-weight:600; }

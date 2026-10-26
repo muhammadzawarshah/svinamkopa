@@ -9,6 +9,8 @@ import { TeamChatService } from './team-chat.service';
 @UseGuards(PlatformAuthGuard)
 export class TeamChatController {
   constructor(private readonly chat: TeamChatService) {}
+  @Get('task-weddings')
+  taskWeddings(@CurrentUser() user: PlatformPrincipal) { return this.chat.taskWeddings(user); }
   @Get('contacts')
   contacts(@CurrentUser() user: PlatformPrincipal) { return this.chat.contacts(user); }
   @Get(':peerId/tasks')

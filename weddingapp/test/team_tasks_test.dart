@@ -13,6 +13,10 @@ import 'package:weddingapp/services/team_chat_api.dart';
 import 'team_messages_screen_test.dart' show owner, planner, FakeChatApi, open;
 
 class TaskFake extends FakeChatApi implements TeamTaskApi {
+  @override
+  Future<List<TaskWedding>> taskWeddings() async => [
+    const TaskWedding(id: 'wedding-one', name: 'Ayesha & Hamza'),
+  ];
   List<TeamTask> tasks = [];
   final ids = <String>[];
   int completed = 0;
@@ -24,6 +28,7 @@ class TaskFake extends FakeChatApi implements TeamTaskApi {
     String peerId, {
     required String title,
     required String clientTaskId,
+    required String tenantId,
   }) async {
     ids.add(clientTaskId);
     if (failCreate) {
@@ -62,6 +67,19 @@ void main() {
       final api = TaskFake()..failCreate = true;
       await open(tester, TeamConversationScreen(peer: planner, api: api));
       await tester.tap(find.byTooltip('Tasks'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Confirm the florist');
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Assign task'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ayesha & Hamza').last);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Confirm the florist');
       await tester.tap(find.text('Assign task'));
@@ -142,6 +160,13 @@ void main() {
       MockClient((request) async {
         paths.add(request.url.path);
         expect(request.headers['Authorization'], 'Bearer token');
+        if (request.url.path.endsWith('/task-weddings'))
+          return http.Response(
+            jsonEncode([
+              {'id': 'wedding-one', 'name': 'Ayesha & Hamza'},
+            ]),
+            200,
+          );
         final task = {
           'id': 'task',
           'title': 'Prepare flowers',
@@ -157,22 +182,26 @@ void main() {
           expect(jsonDecode(request.body), {
             'title': 'Prepare flowers',
             'clientTaskId': 'retry-id',
+            'tenantId': 'wedding-one',
           });
         }
         return http.Response(jsonEncode(task), 201);
       }),
     );
+    expect((await api.taskWeddings()).single.name, 'Ayesha & Hamza');
     expect((await api.chatTasks('planner')).single.title, 'Prepare flowers');
     await api.createChatTask(
       'planner',
       title: 'Prepare flowers',
       clientTaskId: 'retry-id',
+      tenantId: 'wedding-one',
     );
     expect(
       (await api.completeChatTask('planner', 'task')).completedAt,
       isNotNull,
     );
     expect(paths, [
+      '/api/platform/team-chat/task-weddings',
       '/api/platform/team-chat/planner/tasks',
       '/api/platform/team-chat/planner/tasks',
       '/api/platform/team-chat/planner/tasks/task/complete',

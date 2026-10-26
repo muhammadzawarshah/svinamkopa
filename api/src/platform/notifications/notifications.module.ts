@@ -6,8 +6,7 @@ import { BillingModule } from '../billing/billing.module';
 import { PlanEntity, PlatformUserEntity, SubscriptionEntity } from '../entities';
 import { AlertsService } from './alerts.service';
 import { NotificationsController } from './notifications.controller';
-import { NotificationsService } from './notifications.service';
-import { PushProvider } from './push.provider';
+import { NotificationDeliveryModule } from './notification-delivery.module';
 
 /**
  * Global so storage can raise a warning straight after an upload without the
@@ -16,7 +15,7 @@ import { PushProvider } from './push.provider';
 @Global()
 @Module({
   imports: [
-    BillingModule,
+    BillingModule, NotificationDeliveryModule,
     TypeOrmModule.forFeature([SubscriptionEntity, PlanEntity, PlatformUserEntity]),
     JwtModule.registerAsync({
       inject: [ConfigService],
@@ -24,7 +23,7 @@ import { PushProvider } from './push.provider';
     }),
   ],
   controllers: [NotificationsController],
-  providers: [NotificationsService, AlertsService, PushProvider],
-  exports: [NotificationsService, AlertsService],
+  providers: [AlertsService],
+  exports: [NotificationDeliveryModule, AlertsService],
 })
 export class NotificationsModule {}

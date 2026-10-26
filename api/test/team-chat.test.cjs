@@ -8,19 +8,20 @@ const { Module, ValidationPipe } = require('@nestjs/common');
 const { ConfigModule } = require('@nestjs/config');
 const { TypeOrmModule } = require('@nestjs/typeorm');
 const { JwtService } = require('@nestjs/jwt');
-const { OrganizationEntity, PlatformUserEntity } = require('../dist/platform/entities');
+const { OrganizationEntity, PlatformUserEntity, TenantEntity } = require('../dist/platform/entities');
 const { TeamMessageEntity } = require('../dist/platform/team-chat/team-message.entity');
 const { TeamChatModule } = require('../dist/platform/team-chat/team-chat.module');
 const { ensureTeamChatSchema } = require('../dist/platform/team-chat/team-chat.schema');
 const { PlatformRole, TenantStatus } = require('../dist/platform/platform.enums');
 const { StaffJobRole } = require('../dist/platform/organizations/staff-job-role');
 const schema = 'wedding_chat_test_' + randomUUID().replaceAll('-', '');
-let bootstrap, app, db, base, jwt, orgA, orgB, ownerA, ownerB, staffA, staffB, couple;
+let bootstrap, app, db, base, jwt, orgA, orgB, ownerA, ownerB, staffA, staffB, couple, weddingA, weddingA2, weddingB;
 async function account(organizationId, role, extra = {}) {
   const result = await db.getRepository(PlatformUserEntity).save({ email: randomUUID() + '@example.invalid', fullName: 'Chat test member', passwordHash: 'not-a-login', role, organizationId, ...extra });
   return { ...result, token: await jwt.signAsync({ sub: result.id, typ: 'platform', tokenVersion: result.tokenVersion }) };
 }
 async function request(user, route, method = 'GET', body) {
+  if (method === 'POST' && route.endsWith('/tasks') && body && !Object.hasOwn(body, 'tenantId')) body = { ...body, tenantId: weddingA.id };
   const response = await fetch(base + route, { method, headers: { 'Content-Type': 'application/json', ...(user ? { Authorization: `Bearer ${user.token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
   return { status: response.status, body: await response.json() };
 }
@@ -44,6 +45,9 @@ before(async () => {
   orgB = await db.getRepository(OrganizationEntity).save({ name: 'Chat agency B', slug: randomUUID(), ownerUserId: randomUUID() });
   ownerA = await account(orgA.id, PlatformRole.OrganizerOwner, { id: orgA.ownerUserId, fullName: 'Organizer A' });
   ownerB = await account(orgB.id, PlatformRole.OrganizerOwner, { id: orgB.ownerUserId, fullName: 'Organizer B' });
+  weddingA = await db.getRepository(TenantEntity).save({ name: 'Ayesha & Hamza', slug: randomUUID(), organizationId: orgA.id });
+  weddingA2 = await db.getRepository(TenantEntity).save({ name: 'Sara & Ali', slug: randomUUID(), organizationId: orgA.id });
+  weddingB = await db.getRepository(TenantEntity).save({ name: 'Private other wedding', slug: randomUUID(), organizationId: orgB.id });
   staffA = [];
   for (const jobRole of Object.values(StaffJobRole)) staffA.push(await account(orgA.id, PlatformRole.OrganizerStaff, { jobRole, fullName: jobRole }));
   staffB = await account(orgB.id, PlatformRole.OrganizerStaff, { jobRole: StaffJobRole.WeddingPlanner });
@@ -224,4 +228,44 @@ test('deactivated members lose access to retained tasks', async () => {
   assert.equal((await request(staff, `/${ownerA.id}/tasks`)).status, 401);
   assert.equal((await request(ownerA, `/${staff.id}/tasks`)).status, 404);
   assert.equal((await db.query('SELECT count(*)::int AS count FROM team_tasks WHERE "assigneeId"=$1', [staff.id]))[0].count, 1);
+});
+
+test('task wedding is mandatory, organization scoped and included on both sides', async () => {
+  const options = await request(ownerA, '/task-weddings');
+  assert.equal(options.status, 200);
+  assert.deepEqual(new Set(options.body.map(w => w.id)), new Set([weddingA.id, weddingA2.id]));
+  assert.equal((await request(staffA[0], '/task-weddings')).status, 403);
+  for (const tenantId of [undefined, null, '', 'invalid']) assert.equal((await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { title: 'Wedding check', clientTaskId: randomUUID(), tenantId })).status, 400);
+  assert.equal((await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { title: 'Foreign wedding', clientTaskId: randomUUID(), tenantId: weddingB.id })).status, 404);
+  const payload = { title: 'Prepare the cake', clientTaskId: randomUUID(), tenantId: weddingA2.id };
+  const saved = await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', payload);
+  assert.equal(saved.status, 201); assert.equal(saved.body.tenantId, weddingA2.id); assert.equal(saved.body.weddingName, weddingA2.name);
+  assert.equal((await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { ...payload, tenantId: weddingA.id })).status, 409);
+  const rows = await request(staffA[0], `/${ownerA.id}/tasks`);
+  assert.equal(rows.body.find(task => task.id === saved.body.id).weddingName, weddingA2.name);
+});
+test('completion creates one organizer notification atomically, including wedding and member', async () => {
+  const task = (await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { title: 'Notification test task', clientTaskId: randomUUID(), tenantId: weddingA.id })).body;
+  const done = await Promise.all([request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST'), request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST')]);
+  assert.ok(done.every(result => result.status === 201));
+  assert.equal(done[0].body.completedAt, done[1].body.completedAt);
+  const rows = await db.query('SELECT * FROM platform_notifications WHERE "dedupeKey"=$1', ['team-task-completed:' + task.id]);
+  assert.equal(rows.length, 1); assert.equal(rows[0].userId, ownerA.id); assert.equal(rows[0].tenantId, weddingA.id);
+  assert.equal(rows[0].type, 'task_completed'); assert.ok(rows[0].body.includes(weddingA.name)); assert.ok(rows[0].body.includes(staffA[0].fullName)); assert.ok(rows[0].body.includes(task.title));
+  const { NotificationsService } = require('../dist/platform/notifications/notifications.service');
+  const inbox = app.get(NotificationsService);
+  assert.ok((await inbox.inbox(ownerA.id)).items.some(item => item.id === rows[0].id));
+  assert.ok(!(await inbox.inbox(ownerB.id)).items.some(item => item.id === rows[0].id));
+  await assert.rejects(() => inbox.markRead(ownerB.id, rows[0].id), { status: 404 });
+  await inbox.markRead(ownerA.id, rows[0].id);
+  assert.ok((await inbox.inbox(ownerA.id)).items.find(item => item.id === rows[0].id).readAt);
+});
+test('failed notification insert rolls back completion and can safely retry', async () => {
+  const task = (await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { title: 'Atomic completion', clientTaskId: randomUUID() })).body;
+  await db.query('ALTER TABLE platform_notifications ADD CONSTRAINT test_notification_failure CHECK (type <> \'task_completed\') NOT VALID');
+  try {
+    assert.equal((await request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST')).status, 500);
+    assert.equal((await db.query('SELECT "completedAt" FROM team_tasks WHERE id=$1', [task.id]))[0].completedAt, null);
+  } finally { await db.query('ALTER TABLE platform_notifications DROP CONSTRAINT test_notification_failure'); }
+  assert.equal((await request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST')).status, 201);
 });
