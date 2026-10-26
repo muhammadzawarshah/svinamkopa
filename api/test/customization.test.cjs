@@ -77,3 +77,25 @@ test('customized images are included in wedding data exports and cleanup', () =>
   const urls = mediaUrls({ siteCustomization: { version: 1, pages: { website: { images: { i_1234abcd: '/uploads/owned.jpg' }, texts: { t_1234abcd: '/uploads/not-media.jpg' } } } } });
   assert.deepEqual([...urls], ['/uploads/owned.jpg']);
 });
+
+test('saved layout order is scoped to one wedding and page and can be reset', async () => {
+  const before = await service.read(one.id), other = await service.read(two.id);
+  const content = { ...empty(), texts: { t_1234abcd: 'My wedding' }, layout: { g_1234abcd: ['b_87654321', 'b_1234abcd'] } };
+  const saved = await service.save(owner, one.id, 'website', before.version, content);
+  assert.deepEqual(saved.pages.website.layout, content.layout);
+  assert.deepEqual((await service.read(one.id)).pages.website.layout, content.layout);
+  assert.deepEqual(saved.pages.memories, before.pages.memories);
+  assert.deepEqual(await service.read(two.id), other);
+  await assert.rejects(() => service.save(outsider, one.id, 'website', saved.version, content), { status: 404 });
+  await assert.rejects(() => service.save(reader, one.id, 'website', saved.version, content), { status: 403 });
+  const reset = await service.save(owner, one.id, 'website', saved.version, { ...content, layout: {} });
+  assert.deepEqual(reset.pages.website.layout, {});
+  assert.deepEqual(reset.pages.website.texts, content.texts);
+});
+test('rejects malformed, injected, duplicate and oversized layout references', async () => {
+  const current = await service.read(one.id);
+  for (const layout of [[], { page: ['b_1234abcd'] }, { g_1234abcd: 'b_1234abcd' }, { g_1234abcd: ['body{display:none}'] }, { g_1234abcd: [null] }, { g_1234abcd: ['b_1234abcd', 'b_1234abcd'] }, { g_1234abcd: Array.from({ length: 81 }, (_, i) => 'b_' + i.toString(16).padStart(8, '0')) }]) {
+    await assert.rejects(() => service.save(owner, one.id, 'website', current.version, { ...empty(), layout }), { status: 400 });
+  }
+  assert.equal((await service.read(one.id)).version, current.version);
+});

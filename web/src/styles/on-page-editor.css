@@ -22,3 +22,15 @@
 .we-notice.is-error { background:#fff3ee; color:#a2715d; border-color:#f0dcd1; }
 .we-notice button { padding:3px; background:transparent; color:inherit; }
 @media(max-width:700px) { .we-toolbar { left:10px; bottom:12px; max-width:calc(100vw - 20px); flex-wrap:wrap; } .we-toolbar[data-page=memories] { bottom:77px; } .we-toolbar-note { display:none; } .we-toolbar button { font-size:11px; padding:10px; } .we-panel { left:10px; right:10px; top:80px; width:auto; max-height:calc(100dvh - 230px); } .we-notice { left:10px; bottom:135px; max-width:calc(100vw - 20px); font-size:11px; } }
+
+.we-layout-panel > select { width:100%; margin:8px 0 12px; padding:10px; border:1px solid #dce5d1; border-radius:9px; background:white; color:#526149; font:inherit; }
+.we-layout-panel .we-hint { margin:0 0 15px; }
+.we-layout-list { display:grid; gap:7px; list-style:none; padding:0; margin:0 0 12px; }
+.we-layout-list li { display:flex; align-items:center; gap:5px; padding:7px 5px; border:1px solid #e0e7d8; border-radius:10px; background:white; }
+.we-layout-list li > span { flex:1; min-width:0; font-size:11px; overflow-wrap:anywhere; }
+.we-layout-list li.is-dragging { opacity:.55; }
+.we-layout-list li button { padding:6px; background:transparent; }
+.we-ui .we-drag-grip { cursor:grab; touch-action:none; }
+.we-ui .we-page-drag { position:fixed; z-index:215; max-width:160px; padding:7px 9px; border:1px solid #b1c69d; background:#f5fbed; color:#486332; box-shadow:0 3px 12px #263a1722; cursor:grab; touch-action:none; font-size:10px; }
+.we-page-drag > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+[data-wedding-editing] [data-wedding-drop-target] { outline:3px dashed #7c9c5d!important; outline-offset:-3px; }

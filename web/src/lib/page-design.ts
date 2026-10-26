@@ -1,4 +1,5 @@
-export type PageDesign = { texts: Record<string, string>; images: Record<string, string>; styles: Record<string, { background?: string; text?: string; button?: string; buttonText?: string }> };
+import { PageLayoutSurface } from './page-layout';
+export type PageDesign = { layout?: Record<string, string[]>; texts: Record<string, string>; images: Record<string, string>; styles: Record<string, { background?: string; text?: string; button?: string; buttonText?: string }> };
 export type SiteDesign = { tenantId: string; version: number; pages: Partial<Record<'website' | 'memories', PageDesign>> };
 export const emptyPage = (): PageDesign => ({ texts: {}, images: {}, styles: {} });
 const excluded = 'script,style,svg,textarea,input,select,option,[data-no-wedding-edit],[data-editor-ui],[id^="memory-post-"],.story-viewer,.feed-lightbox,.faces,.av,.face,.post-comments';
@@ -12,8 +13,10 @@ export class PageDesignSurface {
   private placeholders = new Map<HTMLInputElement | HTMLTextAreaElement, string>();
   private frame = 0;
   private observer: MutationObserver;
+  readonly layout: PageLayoutSurface;
   private design = emptyPage();
   constructor(readonly root: HTMLElement, readonly page: string) {
+    this.layout = new PageLayoutSurface(root, page, element => this.path(element));
     this.observer = new MutationObserver(() => { if (!this.frame) this.frame = requestAnimationFrame(() => { this.frame = 0; this.apply(this.design); }); });
     this.observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['src', 'srcset', 'placeholder'] });
   }
@@ -29,6 +32,7 @@ export class PageDesignSurface {
     }
     return this.page + '/' + parts.reverse().join('/');
   }
+  layoutPath(element: Element) { return this.path(element); }
   textKey(node: Text) { return 't_' + hash(this.path(node.parentElement!) + '/text:' + [...node.parentNode!.childNodes].filter(item => item.nodeType === Node.TEXT_NODE).indexOf(node)); }
   imageKey(image: HTMLImageElement) { return 'i_' + hash(this.path(image)); }
   region(element: Element) { const region = element.closest('section,header,footer,.hero,.cover-block,.profile,.intro-band,.action-band,.location-strip,.page,.card') as HTMLElement | null; return region && this.root.contains(region) ? region : this.root; }
@@ -36,6 +40,7 @@ export class PageDesignSurface {
   editable(node: Text) { return !!node.parentElement && !node.parentElement.closest(excluded) && (!!node.data.trim() || this.appliedTexts.has(node)); }
   apply(design: PageDesign) {
     this.design = design;
+    this.layout.apply(design.layout);
     const walker = document.createTreeWalker(this.root, NodeFilter.SHOW_TEXT);
     const nodes: Text[] = [];
     while (walker.nextNode()) if (this.editable(walker.currentNode as Text)) nodes.push(walker.currentNode as Text);
@@ -86,7 +91,7 @@ export class PageDesignSurface {
     while (walker.nextNode()) if (this.editable(walker.currentNode as Text)) return walker.currentNode as Text;
     return null;
   }
-  destroy() { this.observer.disconnect(); cancelAnimationFrame(this.frame); this.root.removeAttribute('data-wedding-editing'); }
+  destroy() { this.layout.destroy(); this.observer.disconnect(); cancelAnimationFrame(this.frame); this.root.removeAttribute('data-wedding-editing'); }
 }
 export function pageDesignCss(page: string, styles: PageDesign['styles']): string {
   const root = `[data-wedding-edit-page="${page}"]`;

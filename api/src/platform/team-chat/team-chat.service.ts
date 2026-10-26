@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { randomUUID } from 'crypto';
 import { Repository } from 'typeorm';
 import { OrganizationEntity, PlatformUserEntity, TenantEntity } from '../entities';
 import type { PlatformPrincipal } from '../auth/platform-user.decorator';
@@ -154,6 +155,14 @@ export class TeamChatService {
         await manager.save(task);
         notification = { type: 'task_completed', title: 'Task completed', tenantId: task.tenantId,
           body: `${actor.fullName} completed "${task.title}"${task.weddingName ? ` for ${task.weddingName}` : ''}.`, dedupeKey: `team-task-completed:${task.id}` };
+        await manager.insert(TeamMessageEntity, {
+          organizationId: organization.id,
+          senderId: actor.id,
+          recipientId: peer.id,
+          clientMessageId: randomUUID(),
+          body: notification.body,
+          readAt: null,
+        });
         recipients = await this.notifications.enqueueUsers(manager, [peer.id], notification);
       }
       return task;

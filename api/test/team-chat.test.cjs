@@ -244,7 +244,7 @@ test('task wedding is mandatory, organization scoped and included on both sides'
   const rows = await request(staffA[0], `/${ownerA.id}/tasks`);
   assert.equal(rows.body.find(task => task.id === saved.body.id).weddingName, weddingA2.name);
 });
-test('completion creates one organizer notification atomically, including wedding and member', async () => {
+test('completion creates one member chat message and organizer notification, including wedding and member', async () => {
   const task = (await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { title: 'Notification test task', clientTaskId: randomUUID(), tenantId: weddingA.id })).body;
   const done = await Promise.all([request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST'), request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST')]);
   assert.ok(done.every(result => result.status === 201));
@@ -252,6 +252,20 @@ test('completion creates one organizer notification atomically, including weddin
   const rows = await db.query('SELECT * FROM platform_notifications WHERE "dedupeKey"=$1', ['team-task-completed:' + task.id]);
   assert.equal(rows.length, 1); assert.equal(rows[0].userId, ownerA.id); assert.equal(rows[0].tenantId, weddingA.id);
   assert.equal(rows[0].type, 'task_completed'); assert.ok(rows[0].body.includes(weddingA.name)); assert.ok(rows[0].body.includes(staffA[0].fullName)); assert.ok(rows[0].body.includes(task.title));
+  const messages = await db.getRepository(TeamMessageEntity).findBy({ senderId: staffA[0].id, recipientId: ownerA.id, body: rows[0].body });
+  assert.equal(messages.length, 1);
+  const message = messages[0];
+  assert.equal(message.organizationId, orgA.id); assert.equal(message.readAt, null);
+  for (const [viewer, peer] of [[ownerA, staffA[0]], [staffA[0], ownerA]]) {
+    const history = await request(viewer, `/${peer.id}/messages`);
+    assert.equal(history.status, 200);
+    assert.ok(history.body.messages.some(row => row.id === message.id && row.body === rows[0].body));
+  }
+  const contact = (await request(ownerA, '/contacts')).body.find(row => row.id === staffA[0].id);
+  assert.equal(contact.lastMessage.id, message.id); assert.ok(contact.unreadCount > 0);
+  await request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST');
+  assert.equal(await db.getRepository(TeamMessageEntity).countBy({ senderId: staffA[0].id, recipientId: ownerA.id, body: rows[0].body }), 1);
+
   const { NotificationsService } = require('../dist/platform/notifications/notifications.service');
   const inbox = app.get(NotificationsService);
   assert.ok((await inbox.inbox(ownerA.id)).items.some(item => item.id === rows[0].id));
@@ -266,6 +280,21 @@ test('failed notification insert rolls back completion and can safely retry', as
   try {
     assert.equal((await request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST')).status, 500);
     assert.equal((await db.query('SELECT "completedAt" FROM team_tasks WHERE id=$1', [task.id]))[0].completedAt, null);
+    assert.equal((await db.query('SELECT count(*)::int AS count FROM team_messages WHERE body LIKE $1', ['%Atomic completion%']))[0].count, 0);
+
   } finally { await db.query('ALTER TABLE platform_notifications DROP CONSTRAINT test_notification_failure'); }
   assert.equal((await request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST')).status, 201);
+});
+
+test('failed automatic chat insert rolls back both completion and notification', async () => {
+  const task = (await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { title: 'Chat insertion rollback task', clientTaskId: randomUUID() })).body;
+  await db.query("ALTER TABLE team_messages ADD CONSTRAINT test_completion_message_failure CHECK (body NOT LIKE '%Chat insertion rollback task%') NOT VALID");
+  try {
+    assert.equal((await request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST')).status, 500);
+    assert.equal((await db.query('SELECT "completedAt" FROM team_tasks WHERE id=$1', [task.id]))[0].completedAt, null);
+    assert.equal((await db.query('SELECT count(*)::int AS count FROM platform_notifications WHERE "dedupeKey"=$1', ['team-task-completed:' + task.id]))[0].count, 0);
+  } finally { await db.query('ALTER TABLE team_messages DROP CONSTRAINT test_completion_message_failure'); }
+  assert.equal((await request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST')).status, 201);
+  assert.equal((await db.query('SELECT count(*)::int AS count FROM team_messages WHERE body LIKE $1', ['%Chat insertion rollback task%']))[0].count, 1);
+  assert.equal((await db.query('SELECT count(*)::int AS count FROM platform_notifications WHERE "dedupeKey"=$1', ['team-task-completed:' + task.id]))[0].count, 1);
 });

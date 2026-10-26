@@ -28,7 +28,7 @@ export class CustomizationService {
   }
   private validate(value: unknown): PageDesign {
     const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-    if (!plain(value) || Object.keys(value).some(key => !['texts', 'images', 'styles'].includes(key))) throw new BadRequestException('Invalid page design');
+    if (!plain(value) || Object.keys(value).some(key => !['texts', 'images', 'styles', 'layout'].includes(key))) throw new BadRequestException('Invalid page design');
     const result: PageDesign = { texts: {}, images: {}, styles: {} };
     for (const kind of ['texts', 'images', 'styles'] as const) {
       const entries = value[kind] ?? {};
@@ -51,6 +51,19 @@ export class CustomizationService {
           result.styles[key] = colors;
         }
       }
+    }
+    if (value.layout !== undefined) {
+      if (!plain(value.layout) || Object.keys(value.layout).length > 30) throw new BadRequestException('Invalid page layout');
+      const layout: Record<string, string[]> = {};
+      let count = 0;
+      for (const [group, items] of Object.entries(value.layout)) {
+        if (!/^g_[a-f0-9]{8}$/.test(group) || !Array.isArray(items) || items.length > 80 ||
+          items.some(item => typeof item !== 'string' || !/^b_[a-f0-9]{8}$/.test(item)) || new Set(items).size !== items.length) throw new BadRequestException('Invalid page layout');
+        count += items.length;
+        layout[group] = items;
+      }
+      if (count > 400) throw new BadRequestException('Too many layout changes');
+      result.layout = layout;
     }
     if (JSON.stringify(result).length > 60000) throw new BadRequestException('Too many page changes');
     return result;
