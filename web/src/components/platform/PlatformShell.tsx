@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowUpRight, CalendarHeart, CreditCard, Heart, LayoutDashboard, LogOut, Menu, Settings2, ShieldCheck, Users, X } from 'lucide-react';
+import { ArrowUpRight, CalendarHeart, CreditCard, Heart, LayoutDashboard, LogOut, Menu, MessageCircle, Settings2, ShieldCheck, Users, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
@@ -12,6 +12,8 @@ import {
   type PlatformUser,
 } from '@/lib/platform-session';
 import '@/styles/platform.css';
+import { platformApi } from '@/lib/platform-api';
+import { BRANDING_UPDATED_EVENT } from '@/components/brand/WeddingLogo';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 
 /** Product name — one place, so renaming the business is a one-line change. */
@@ -38,6 +40,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<PlatformUser | null>(null);
+  const [branding, setBranding] = useState<{ organizationId: string; logoUrl: string | null } | null>(null);
   const [ready, setReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const workspace = /^\/(dashboard|organizer|superadmin)(\/|$)/.test(pathname);
@@ -57,6 +60,21 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      setBranding(null);
+      if (!user?.organizationId || !isOrganizer(user) || !pathname.startsWith('/organizer')) return;
+      platformApi.organization().then(org => {
+        if (active) setBranding({ organizationId: org.id, logoUrl: org.logoUrl ?? null });
+      }).catch(() => { if (active) setBranding(null); });
+    };
+    refresh();
+    window.addEventListener(BRANDING_UPDATED_EVENT, refresh);
+    return () => { active = false; window.removeEventListener(BRANDING_UPDATED_EVENT, refresh); };
+  }, [user, pathname]);
+  const organizerLogo = user?.organizationId === branding?.organizationId && pathname.startsWith('/organizer') ? branding?.logoUrl : null;
+
   const signOut = () => {
     clearPlatformSession();
     router.push('/login');
@@ -65,13 +83,13 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
   if (workspace) {
     const organizer = pathname.startsWith('/organizer');
     const links = organizer
-      ? [{href:'/organizer',label:'My weddings',icon:CalendarHeart},{href:'/organizer/team',label:'Team members',icon:Users}].filter(link => link.href !== '/organizer/team' || user?.role === 'organizer_owner')
+      ? [{href:'/organizer',label:'My weddings',icon:CalendarHeart},{href:'/organizer/team',label:'Team members',icon:Users},{href:'/organizer/messages',label:'Messages',icon:MessageCircle}].filter(link => link.href !== '/organizer/team' || user?.role === 'organizer_owner')
       : [{href:'/dashboard',label:'Overview',icon:LayoutDashboard},{href:'/dashboard#site-setup',label:'Wedding setup',icon:Heart},...(user?.role === 'client' ? [] : [{href:'/dashboard#billing',label:'Packages & billing',icon:CreditCard}]),{href:'/dashboard#account',label:'Account settings',icon:Settings2}];
-    return <div className={`pf pf-workspace${isSuperAdmin ? ' pf-workspace-admin' : ''}`}>
+    return <div className={`pf pf-workspace${isSuperAdmin ? ' pf-workspace-admin' : ''}${pathname === '/organizer/messages' ? ' pf-workspace-messages' : ''}`}>
       <a className="studio-skip" href="#workspace-main">Skip to content</a>
       <div className="pf-shell">
         <header className="studio-topbar">
-          <Link href="/" className="studio-brand"><span className="studio-brand-icon"><BrandLogo height={42} /></span><span>Wedding Studio<small>Your moments, forever</small></span></Link>
+          <Link href="/" className="studio-brand"><span className="studio-brand-icon"><BrandLogo height={42} logoUrl={organizerLogo} /></span><span>Wedding Studio<small>Your moments, forever</small></span></Link>
           <div className="studio-context"><span />{isSuperAdmin ? 'Platform administration' : organizer ? 'Organiser workspace' : 'Your wedding workspace'}</div>
           <div className="studio-top-actions">
             <Link href="/#packages" className="studio-package-link">View packages <ArrowUpRight size={15} /></Link>

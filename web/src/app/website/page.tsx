@@ -62,7 +62,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const canUpload = cookieStore.get('wedding_attending')?.value !== '0';
 
   return (
-    <main>
+    <main id="top">
       <LiveBanner overview={overview} />
       <Hero overview={overview} paymentMethods={paymentMethods} lang={lang} />
       <ActionBand overview={overview} paymentMethods={paymentMethods} lang={lang} />

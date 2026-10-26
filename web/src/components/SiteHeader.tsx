@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { WeddingLogo } from '@/components/brand/WeddingLogo';
 import Link from 'next/link';
 import { Download, Menu, Smartphone, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -35,15 +35,7 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <SiteHomeLink className="brand">
-        <Image
-          className="site-brand-logo"
-          src="/brand/svinamkopa-logo.jpeg"
-          alt="svinamkopā lv"
-          width={56}
-          height={56}
-          sizes="56px"
-          priority
-        />
+        <WeddingLogo className="site-brand-logo" size={56} />
         <span>Wedding Studio</span>
       </SiteHomeLink>
       <nav className={open ? 'nav open' : 'nav'}>

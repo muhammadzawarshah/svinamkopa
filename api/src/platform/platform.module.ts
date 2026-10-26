@@ -9,6 +9,7 @@ import { PlansModule } from './plans/plans.module';
 import { TenancyModule } from './tenancy/tenancy.module';
 import { CustomerDataModule } from './customer-data/customer-data.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { TeamChatModule } from './team-chat/team-chat.module';
 import { TenantMiddleware } from './tenancy/tenant.middleware';
 
 /**
@@ -24,6 +25,7 @@ import { TenantMiddleware } from './tenancy/tenant.middleware';
     PlansModule,
     BillingModule,
     OrganizationsModule,
+    TeamChatModule,
     MarketingModule,
     PlatformAdminModule,
     CustomerDataModule,

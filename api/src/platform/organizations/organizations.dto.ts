@@ -1,3 +1,4 @@
+import { StaffJobRole } from './staff-job-role';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -69,7 +70,12 @@ export class InviteClientDto {
   @IsOptional() @IsBoolean() returnLink?: boolean;
 }
 
+export class UpdateStaffJobRoleDto {
+  @IsEnum(StaffJobRole, { message: 'Choose a valid team role' }) jobRole!: StaffJobRole;
+}
+
 export class InviteStaffDto {
+  @IsOptional() @IsEnum(StaffJobRole, { message: 'Choose a valid team role' }) jobRole?: StaffJobRole;
   @IsEmail({}, { message: 'Enter a valid email address' }) @Length(3, 160) email!: string;
   @IsOptional() @IsString() @Length(2, 120) fullName?: string;
 }

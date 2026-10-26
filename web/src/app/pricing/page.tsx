@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { MarketingFooter } from '@/components/marketing/MarketingFooter';
 import Link from 'next/link';
 import { Parisienne } from 'next/font/google';
 import { ArrowRight, Camera, Heart, Lock, Play, Smartphone } from 'lucide-react';
@@ -6,7 +7,7 @@ import { LandingHeader } from '@/components/marketing/LandingHeader';
 import { LandingNavigation } from '@/components/marketing/LandingNavigation';
 import { PricingSection } from '@/components/marketing/PricingSection';
 import { WeddingMemoriesCollage } from '@/components/marketing/WeddingMemoriesCollage';
-import { FooterSessionLink, HeroSessionCta, LandingHeaderActions, LandingHeroCta } from '@/components/marketing/SessionNav';
+import { HeroSessionCta, LandingHeaderActions, LandingHeroCta } from '@/components/marketing/SessionNav';
 import '@/styles/landing.css';
 import '@/styles/landing-sage.css';
 
@@ -186,32 +187,7 @@ export default async function PricingPage() {
           </div>
         </section>
       </main>
-      <footer className="sage-footer">
-        <div className="sage-container">
-          <div className="sage-footer-main">
-            <Link href="/" className="sage-brand" aria-label="Svinamkopa home">
-              <Image className="sage-brand-logo" src="/brand/svinamkopa-logo.jpeg" alt="svinamkop&#257; lv" width={96} height={96} sizes="96px" />
-            </Link>
-            <nav className="sage-footer-nav" aria-label="Footer">
-              <a href="#home">Home</a>
-              <a href="#story">Our story</a>
-              <a href="#gallery">Gallery</a>
-              <a href="#packages">Packages</a>
-              <a href="#how">How it works</a>
-              <a href="#faq">FAQ</a>
-            </nav>
-            <p className="sage-footer-note">Made with <Heart aria-label="love" /><span>for beautiful stories</span></p>
-          </div>
-          <div className="sage-footer-bottom">
-            <p>&copy; {new Date().getFullYear()} Wedding Studio. All rights reserved.</p>
-            <nav className="sage-legal" aria-label="Legal and account">
-              <Link href="/terms-and-conditions">Terms &amp; conditions</Link>
-              <Link href="/community-guidelines">Community guidelines</Link>
-              <FooterSessionLink />
-            </nav>
-          </div>
-        </div>
-      </footer>
+      <MarketingFooter />
     </div>
   );
 }

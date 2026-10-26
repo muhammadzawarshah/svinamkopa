@@ -20,6 +20,18 @@ The project is close to final. Start with [DEVELOPER_SETUP.md](DEVELOPER_SETUP.m
 | `streaming/` | Streaming-related project files |
 | `docker-compose.yml` | Local PostgreSQL database |
 
+## Mobile team messages
+
+Organizer owners and team members can open **Dashboard ? Team messages** to chat privately. Contacts show each member's job role and unread count. Conversations support saved history, replies, earlier messages, read receipts, and duplicate-safe send retries. Refresh pauses when the app is in the background or the screen is covered.
+
+Use the same backend as the website. The [shared API](../api) includes the `/platform/team-chat` routes; configure the mobile `API_BASE_URL` (or in-app Server settings) to reach that API. Messages sent from the app and website then belong to the same conversations.
+
+Chat checks:
+
+```powershell
+flutter test test/team_chat_api_test.dart test/team_messages_screen_test.dart
+```
+
 ## Quick verification
 
 ```powershell

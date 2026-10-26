@@ -1,4 +1,4 @@
-﻿import { ArrayNotEmpty, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsOptional, IsString, Length, Min, ValidateIf } from 'class-validator';
+﻿import { Matches, ArrayNotEmpty, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsOptional, IsString, Length, Min, ValidateIf } from 'class-validator';
 import { PaymentType } from '../../common/enums';
 
 export class ReorderDto {
@@ -13,6 +13,9 @@ export class AssignUploadsDto {
 }
 
 export class UpdateWeddingDto {
+  @IsOptional() @IsString()
+  @Matches(/^(?:|\/uploads\/[A-Za-z0-9._-]+|https?:\/\/[^\s]+)$/, { message: 'Choose an uploaded logo or an HTTP image URL' })
+  logoUrl?: string;
   @IsString() brideName!: string;
   @IsString() groomName!: string;
   @IsString() weddingDate!: string;

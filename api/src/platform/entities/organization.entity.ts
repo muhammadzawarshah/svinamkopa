@@ -24,6 +24,7 @@ export class OrganizationEntity {
   @Index()
   @Column({ type: 'uuid' })
   ownerUserId!: string;
+  @Column({ type: 'varchar', nullable: true }) logoUrl?: string | null;
   /** Where receipts go. Defaults to the owner's login email. */
   @Column({ type: 'varchar', nullable: true }) billingEmail?: string | null;
   /**

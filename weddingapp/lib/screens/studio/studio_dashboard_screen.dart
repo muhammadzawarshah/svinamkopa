@@ -11,6 +11,7 @@ import '../../widgets/studio/studio_home_widgets.dart';
 import '../../widgets/studio/studio_widgets.dart';
 import '../login_screen.dart';
 import 'notifications_screen.dart';
+import 'team_messages_screen.dart';
 import 'studio_checkout_screen.dart';
 import 'studio_landing_screen.dart';
 import '../../widgets/animated_emoji.dart';
@@ -233,6 +234,16 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
               ),
             ),
             actions: [
+              if (_isOrganizer)
+                IconButton(
+                  tooltip: 'Team messages',
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TeamMessagesScreen(),
+                    ),
+                  ),
+                ),
               ValueListenableBuilder<int>(
                 valueListenable: PushService.instance.unread,
                 builder: (context, unread, _) => IconButton(
@@ -664,6 +675,48 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
 
   List<Widget> _organizerBody() {
     return [
+      Container(
+        margin: const EdgeInsets.only(bottom: 18),
+        decoration: BoxDecoration(
+          color: HomeColors.paper,
+          border: Border.all(color: HomeColors.line),
+          borderRadius: BorderRadius.circular(HomeTheme.radius),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 10,
+            ),
+            leading: const Icon(
+              Icons.forum_outlined,
+              color: HomeColors.roseDeep,
+            ),
+            title: const Text(
+              'Team messages',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: HomeColors.ink,
+              ),
+            ),
+            subtitle: const Text(
+              'Plan the details with your organizer and team.',
+              style: HomeTheme.small,
+            ),
+            trailing: const Icon(
+              Icons.arrow_forward_rounded,
+              size: 19,
+              color: HomeColors.roseDeep,
+            ),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const TeamMessagesScreen(),
+              ),
+            ),
+          ),
+        ),
+      ),
       Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(

@@ -1,4 +1,5 @@
 ﻿export type WeddingOverview = {
+  logoUrl?: string | null;
   brideName: string;
   groomName: string;
   weddingDate: string;

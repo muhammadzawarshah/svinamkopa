@@ -51,6 +51,7 @@ export class SiteController {
     const entitlement = await this.subscriptions.entitlement(tenantId);
     return {
       tenant: { id: tenant.id, name: tenant.name, slug: tenant.slug },
+      logoUrl: await this.tenants.branding(tenantId),
       features: entitlement.features,
       status: entitlement.status,
       isTrial: entitlement.isTrial,

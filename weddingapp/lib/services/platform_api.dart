@@ -2,6 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
+
+import '../models/team_chat_models.dart';
+import 'team_chat_api.dart';
 
 import '../config/app_config.dart';
 import '../config/studio_session.dart';
@@ -17,12 +21,16 @@ import '../config/studio_session.dart';
 ///
 /// Mirrors `web/src/lib/platform-api.ts` endpoint for endpoint, so the app and
 /// the website cannot drift into selling two different things.
-class PlatformApi {
-  PlatformApi._();
+class PlatformApi implements TeamChatApi {
+  PlatformApi._({http.Client? client}) : _client = client ?? http.Client();
+
+  @visibleForTesting
+  factory PlatformApi.forTesting(http.Client client) =>
+      PlatformApi._(client: client);
 
   static final PlatformApi instance = PlatformApi._();
 
-  final http.Client _client = http.Client();
+  final http.Client _client;
 
   Uri _uri(String path) => Uri.parse('${AppConfig.apiBaseUrl}$path');
 
@@ -69,11 +77,16 @@ class PlatformApi {
 
     AppConfig.backendOnline.value = true;
 
-    if (response.statusCode == 401) {
+    if (response.statusCode == 401 &&
+        auth &&
+        headers['Authorization'] == 'Bearer ${StudioSession.token}') {
       await StudioSession.clear();
     }
     if (response.statusCode >= 400) {
-      throw StudioException(_messageFrom(response));
+      throw StudioException(
+        _messageFrom(response),
+        statusCode: response.statusCode,
+      );
     }
     if (response.body.isEmpty) return null;
     return jsonDecode(response.body);
@@ -86,8 +99,9 @@ class PlatformApi {
       final body = jsonDecode(response.body);
       if (body is Map<String, dynamic>) {
         final message = body['message'];
-        if (message is List && message.isNotEmpty)
+        if (message is List && message.isNotEmpty) {
           return message.first.toString();
+        }
         if (message is String && message.isNotEmpty) return message;
       }
     } catch (_) {
@@ -196,7 +210,7 @@ class PlatformApi {
               auth: false,
               body: {
                 'fullName': fullName,
-                if (contactNumber != null) 'contactNumber': contactNumber,
+                'contactNumber': ?contactNumber,
                 'email': email,
                 'password': password,
                 if (workspaceName != null && workspaceName.isNotEmpty)
@@ -246,8 +260,9 @@ class PlatformApi {
   /// Stores the token and identity a signup or login returned.
   Future<StudioUser> _adopt(Map<String, dynamic> data) async {
     final token = (data['accessToken'] ?? '').toString();
-    if (token.isEmpty)
+    if (token.isEmpty) {
       throw const StudioException('The server did not return a session.');
+    }
     final user = data['user'] as Map<String, dynamic>? ?? const {};
     final tenant = data['tenant'] as Map<String, dynamic>?;
     final organization = data['organization'] as Map<String, dynamic>?;
@@ -451,6 +466,53 @@ class PlatformApi {
     return Entitlement.fromJson(data);
   }
 
+  // --- private organizer / team conversations -------------------------------
+
+  @override
+  Future<List<TeamChatContact>> chatContacts() async =>
+      (await _send('GET', '/platform/team-chat/contacts') as List<dynamic>)
+          .map((row) => TeamChatContact.fromJson(row as Map<String, dynamic>))
+          .toList();
+
+  @override
+  Future<TeamChatPage> chatMessages(String peerId, {String? before}) async {
+    final query = before == null
+        ? ''
+        : '?${Uri(queryParameters: {'before': before}).query}';
+    final data =
+        await _send(
+              'GET',
+              '/platform/team-chat/${Uri.encodeComponent(peerId)}/messages$query',
+            )
+            as Map<String, dynamic>;
+    return TeamChatPage.fromJson(data);
+  }
+
+  @override
+  Future<TeamChatMessage> sendChatMessage(
+    String peerId, {
+    required String body,
+    required String clientMessageId,
+  }) async {
+    final data =
+        await _send(
+              'POST',
+              '/platform/team-chat/${Uri.encodeComponent(peerId)}/messages',
+              body: {'body': body, 'clientMessageId': clientMessageId},
+            )
+            as Map<String, dynamic>;
+    return TeamChatMessage.fromJson(data);
+  }
+
+  @override
+  Future<void> readChatMessages(String peerId, String throughId) async {
+    await _send(
+      'POST',
+      '/platform/team-chat/${Uri.encodeComponent(peerId)}/read',
+      body: {'throughId': throughId},
+    );
+  }
+
   // --- an organiser's weddings ---------------------------------------------
 
   Future<List<Wedding>> weddings() async {
@@ -488,9 +550,10 @@ class PlatformApi {
 /// from [PlatformApi] arrives as one of these, so a screen never has to guess
 /// whether it is holding a socket error or a validation message.
 class StudioException implements Exception {
-  const StudioException(this.message);
+  const StudioException(this.message, {this.statusCode});
 
   final String message;
+  final int? statusCode;
 
   @override
   String toString() => message;

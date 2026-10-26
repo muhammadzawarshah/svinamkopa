@@ -1,8 +1,12 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import sharp from 'sharp';
+import { StaffJobRole } from './staff-job-role';
+import { mkdir, unlink, writeFile } from 'fs/promises';
+import { join } from 'path';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import bcrypt from 'bcryptjs';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
 import { In, IsNull, Repository } from 'typeorm';
 import { UserRole } from '../../common/enums';
 import {
@@ -105,6 +109,37 @@ export class OrganizationsService {
     if (user.role !== PlatformRole.OrganizerOwner) {
       throw new ForbiddenException('Only the organiser account owner can do this');
     }
+  }
+
+  async replaceLogo(user: PlatformPrincipal, file?: Express.Multer.File) {
+    this.requireOwner(user);
+    const organization = await this.requireOrganization(user);
+    if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
+      throw new BadRequestException('Choose a PNG, JPEG or WebP logo, up to 5 MB');
+    }
+    let image: Buffer;
+    try {
+      image = await sharp(file.buffer, { limitInputPixels: 25_000_000 })
+        .rotate().resize(512, 512, { fit: 'inside', withoutEnlargement: true }).webp().toBuffer();
+    } catch {
+      throw new BadRequestException('That logo could not be read. Choose a PNG, JPEG or WebP image.');
+    }
+    const filename = `${Date.now()}-${randomUUID()}-logo.webp`;
+    const path = join(process.cwd(), 'uploads', filename);
+    await mkdir(join(process.cwd(), 'uploads'), { recursive: true });
+    await writeFile(path, image);
+    organization.logoUrl = `/uploads/${filename}`;
+    try { await this.organizations.save(organization); }
+    catch (error) { await unlink(path).catch(() => undefined); throw error; }
+    return { logoUrl: organization.logoUrl };
+  }
+
+  async resetLogo(user: PlatformPrincipal) {
+    this.requireOwner(user);
+    const organization = await this.requireOrganization(user);
+    organization.logoUrl = null;
+    await this.organizations.save(organization);
+    return { logoUrl: null };
   }
 
   async updateOrganization(user: PlatformPrincipal, dto: UpdateOrganizationDto) {
@@ -538,6 +573,7 @@ export class OrganizationsService {
         email: person.email,
         fullName: person.fullName,
         role: person.role,
+        jobRole: person.jobRole ?? StaffJobRole.Other,
         active: person.active,
         lastLoginAt: person.lastLoginAt ?? null,
         createdAt: person.createdAt,
@@ -550,6 +586,7 @@ export class OrganizationsService {
           })),
       })),
       invites: openInvites.map((invite) => ({
+        jobRole: invite.jobRole ?? StaffJobRole.Other,
         id: invite.id,
         email: invite.email,
         expiresAt: invite.expiresAt,
@@ -586,6 +623,7 @@ export class OrganizationsService {
         email,
         tokenHash: hashToken(token),
         role: TenantMemberRole.OrganizerStaff,
+        jobRole: dto.jobRole ?? StaffJobRole.Other,
         // Team members are given access one wedding at a time, so an
         // organisation invitation carries no site permissions of its own.
         permissions: null,
@@ -606,6 +644,19 @@ export class OrganizationsService {
       }),
     );
     return { email, inviteUrl, expiresAt, emailed: delivery.sent };
+  }
+
+  /** Updates the staff job label without changing wedding permissions. */
+  async updateStaffJobRole(user: PlatformPrincipal, staffUserId: string, jobRole: StaffJobRole) {
+    this.requireOwner(user);
+    const organization = await this.requireOrganization(user);
+    const person = await this.users.findOne({ where: { id: staffUserId, organizationId: organization.id } });
+    if (!person || person.role !== PlatformRole.OrganizerStaff) {
+      throw new NotFoundException('That person is not a team member in your business');
+    }
+    person.jobRole = jobRole;
+    await this.users.save(person);
+    return { id: person.id, jobRole: person.jobRole };
   }
 
   /**
@@ -671,6 +722,7 @@ export class OrganizationsService {
       const organization = await this.organizations.findOne({ where: { id: invite.organizationId } });
       return {
         kind: 'staff' as const,
+        jobRole: invite.jobRole ?? StaffJobRole.Other,
         email: invite.email,
         weddingName: null,
         organizerName: organization?.name ?? null,
@@ -762,6 +814,7 @@ export class OrganizationsService {
         fullName: dto.fullName.trim(),
         passwordHash: await bcrypt.hash(dto.password, BCRYPT_COST),
         role: PlatformRole.OrganizerStaff,
+        jobRole: invite.jobRole ?? StaffJobRole.Other,
         tenantId: null,
         organizationId: organization.id,
         active: true,

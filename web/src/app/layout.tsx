@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { Cormorant_Garamond, Fraunces, Karla, Montserrat, Playfair_Display } from 'next/font/google';
+import { WeddingLogoProvider } from '@/components/brand/WeddingLogo';
 import { AccessGate } from '@/components/AccessGate';
 import { LanguageProvider } from '@/components/LanguageProvider';
 import { LANG_COOKIE, isLang, type Lang } from '@/lib/i18n';
@@ -41,7 +42,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang={lang}>
       <body className={`${serif.variable} ${sans.variable} ${fraunces.variable} ${karla.variable} ${playfair.variable}`}>
         <LanguageProvider initial={lang}>
-          <AccessGate>{children}</AccessGate>
+          <WeddingLogoProvider><AccessGate>{children}</AccessGate></WeddingLogoProvider>
         </LanguageProvider>
       </body>
     </html>

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { WeddingLogo } from '@/components/brand/WeddingLogo';
 import { useEffect, useState } from 'react';
 import { AVATAR_COLORS } from '@/lib/memory-model';
 import { GalleryIcon, HomeIcon, MemoriesIcon, PhotosIcon, ProfileIcon, ReelsIcon } from './icons';
@@ -60,8 +61,7 @@ export function TopBar({ monogram, activeSection = 'home', mobileTitle }: {
       <header className="top">
       <div className="fb-brand">
         <Link href="/website" className="bmark" aria-label={`${monogram} wedding home`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/svinamkopa-logo.jpeg" alt={`${monogram} wedding emblem`} />
+          <WeddingLogo alt={`${monogram} wedding emblem`} />
         </Link>
         {mobileTitle && <h1 className="mobile-page-title">{mobileTitle}</h1>}
       </div>

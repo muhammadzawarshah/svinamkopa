@@ -1,5 +1,6 @@
 'use client';
 
+import type { StaffJobRole } from './staff-job-roles';
 import { API_URL } from './config';
 import {
   clearPlatformSession,
@@ -220,6 +221,7 @@ export type WeddingDetail = {
 export type InvitePreview = {
   /** A couple being handed their wedding, or somebody joining the business. */
   kind: 'client' | 'staff';
+  jobRole?: StaffJobRole;
   email: string;
   weddingName: string | null;
   organizerName: string | null;
@@ -233,15 +235,25 @@ export type StaffMember = {
   email: string;
   fullName: string;
   role: 'organizer_owner' | 'organizer_staff';
+  jobRole: StaffJobRole;
   active: boolean;
   lastLoginAt: string | null;
   createdAt: string;
   weddings: Array<{ id: string; name: string; access: AccessLevel }>;
 };
 
+export type TeamChatMessage = {
+  id: string; senderId: string; recipientId: string; body: string; createdAt: string; readAt: string | null;
+};
+export type TeamChatContact = {
+  id: string; fullName: string; email: string; role: 'organizer_owner' | 'organizer_staff'; jobRole: StaffJobRole;
+  unreadCount: number; lastMessage: Pick<TeamChatMessage, 'id' | 'body' | 'createdAt' | 'senderId' | 'readAt'> | null;
+};
+export type TeamChatHistory = { messages: TeamChatMessage[]; hasMore: boolean };
+
 export type Team = {
   members: StaffMember[];
-  invites: Array<{ id: string; email: string; expiresAt: string; createdAt: string }>;
+  invites: Array<{ id: string; email: string; jobRole: StaffJobRole; expiresAt: string; createdAt: string }>;
 };
 
 /** An organiser business, as the platform owner sees it. */
@@ -403,10 +415,31 @@ export const platformApi = {
   cancelSubscription: (tenantId?: string) =>
     request<Entitlement>('/billing/cancel', { method: 'POST', body: JSON.stringify({ tenantId }) }),
 
+  chatContacts: (signal?: AbortSignal) => request<TeamChatContact[]>('/platform/team-chat/contacts', { signal }),
+  chatMessages: (peerId: string, before?: string, signal?: AbortSignal) =>
+    request<TeamChatHistory>(`/platform/team-chat/${encodeURIComponent(peerId)}/messages${before ? `?before=${encodeURIComponent(before)}` : ''}`, { signal }),
+  sendChatMessage: (peerId: string, body: string, clientMessageId: string) =>
+    request<TeamChatMessage>(`/platform/team-chat/${encodeURIComponent(peerId)}/messages`, { method: 'POST', body: JSON.stringify({ body, clientMessageId }) }),
+  readChatMessages: (peerId: string, throughId: string, signal?: AbortSignal) =>
+    request<{ read: true }>(`/platform/team-chat/${encodeURIComponent(peerId)}/read`, { method: 'POST', body: JSON.stringify({ throughId }), signal }),
+
   // --- wedding organiser ----------------------------------------------------
   organization: () => request<PlatformOrganization>('/platform/org'),
   updateOrganization: (body: { name?: string; billingEmail?: string }) =>
     request<PlatformOrganization>('/platform/org', { method: 'PATCH', body: JSON.stringify(body) }),
+  uploadOrganizationLogo: async (file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await fetch(`${API_URL}/platform/org/logo`, {
+      method: 'POST', headers: { Authorization: `Bearer ${readPlatformToken() ?? ''}` }, body: form,
+    });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => null);
+      throw new Error(detail?.message ?? 'Could not upload your logo');
+    }
+    return await response.json() as { logoUrl: string };
+  },
+  resetOrganizationLogo: () => request<{ logoUrl: null }>('/platform/org/logo', { method: 'DELETE' }),
   weddings: () => request<Wedding[]>('/platform/org/weddings'),
   createWedding: (body: {
     brideName: string;
@@ -433,10 +466,14 @@ export const platformApi = {
 
   // --- the organiser's team -------------------------------------------------
   team: () => request<Team>('/platform/org/staff'),
-  inviteStaff: (body: { email: string }) =>
+  inviteStaff: (body: { email: string; jobRole: StaffJobRole }) =>
     request<{ email: string; inviteUrl: string; expiresAt: string; emailed: boolean }>('/platform/org/staff', {
       method: 'POST',
       body: JSON.stringify(body),
+    }),
+  updateStaffJobRole: (userId: string, jobRole: StaffJobRole) =>
+    request<{ id: string; jobRole: StaffJobRole }>(`/platform/org/staff/${encodeURIComponent(userId)}/job-role`, {
+      method: 'PATCH', body: JSON.stringify({ jobRole }),
     }),
   removeStaff: (userId: string) => request<unknown>(`/platform/org/staff/${userId}`, { method: 'DELETE' }),
   revokeInvite: (id: string, inviteId: string) =>

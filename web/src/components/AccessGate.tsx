@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { WeddingLogo } from '@/components/brand/WeddingLogo';
 import { usePathname } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowRight, KeyRound, LockKeyhole, UserRound } from 'lucide-react';
@@ -196,14 +196,7 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
           <div className="access-gate-panel">
             <Botanical className="access-gate-leaves" />
             <div className="access-seal">
-              <Image
-                src="/brand/svinamkopa-logo.jpeg"
-                alt="svinamkopā lv"
-                width={80}
-                height={80}
-                className="access-logo"
-                priority
-              />
+              <WeddingLogo className="access-logo" size={80} />
             </div>
             <span className="eyebrow">{t('gate.eyebrow')}</span>
             <h2>{knownName ? `${t('gate.welcomeBack')}, ${knownName}` : t('gate.welcome')}</h2>

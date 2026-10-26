@@ -25,6 +25,7 @@ export class TenantInviteEntity {
   @Index()
   @Column({ type: 'uuid', nullable: true })
   organizationId?: string | null;
+  @Column({ type: 'varchar', nullable: true }) jobRole?: string | null;
   @Column({ length: 160 }) email!: string;
   /**
    * SHA-256 of the token that went out in the link, never the token itself.

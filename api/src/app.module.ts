@@ -1,3 +1,4 @@
+import { ensureTeamChatSchema } from './platform/team-chat/team-chat.schema';
 import { Logger, Module, OnApplicationBootstrap } from '@nestjs/common';
 import { APP_GUARD, ModuleRef } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -200,6 +201,11 @@ export class AppModule implements OnApplicationBootstrap {
     // single-wedding schema, `tenants` does not exist until the line above it.
     await this.ensureMultiTenantSchema();
     await this.ensureOrganizerSchema();
+    await ensureTeamChatSchema(this.dataSource);
+    await this.dataSource.query('ALTER TABLE IF EXISTS platform_users ADD COLUMN IF NOT EXISTS "jobRole" varchar');
+    await this.dataSource.query('ALTER TABLE IF EXISTS tenant_invites ADD COLUMN IF NOT EXISTS "jobRole" varchar');
+    await this.dataSource.query('ALTER TABLE IF EXISTS organizations ADD COLUMN IF NOT EXISTS "logoUrl" varchar');
+    await this.dataSource.query('ALTER TABLE IF EXISTS wedding_config ADD COLUMN IF NOT EXISTS "logoUrl" varchar');
 
     // AI knowledge notes — ensure the table exists in production, where TypeORM
     // synchronize is off (this table was added after the initial schema).

@@ -10,6 +10,7 @@ export class WeddingConfigEntity {
    */
   @Index()
   @Column({ type: 'uuid', nullable: true }) tenantId?: string | null;
+  @Column({ type: 'varchar', nullable: true }) logoUrl?: string | null;
   @Column({ default: 'Aija' }) brideName!: string;
   @Column({ default: 'Abhi' }) groomName!: string;
   @Column({ nullable: true }) weddingDate?: string;

@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { Save, Settings2, Upload } from 'lucide-react';
+import { BRANDING_UPDATED_EVENT } from '@/components/brand/WeddingLogo';
 import { formToValues, type FormValues } from '@/lib/admin-api';
 import { resolveMedia } from '@/lib/config';
 import { PanelTitle } from './PanelTitle';
@@ -22,12 +23,16 @@ function HeroImageField({ name, label, hint, defaultValue, onUpload }: {
 }) {
   const [url, setUrl] = useState(defaultValue);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   async function choose(file?: File) {
     if (!file) return;
     setUploading(true);
+    setUploadError('');
     try {
       setUrl((await onUpload(file)).url);
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : 'Could not upload this image');
     } finally {
       setUploading(false);
     }
@@ -43,6 +48,8 @@ function HeroImageField({ name, label, hint, defaultValue, onUpload }: {
           <Upload size={16} />{uploading ? 'Uploading…' : 'Upload image'}
           <input type="file" accept="image/*,.heic,.heif,.webp,.avif,.bmp,.tiff,.tif,.gif" onChange={(e) => void choose(e.target.files?.[0])} />
         </label>
+        {name === 'logoUrl' && <button type="button" className="secondary-button" disabled={uploading || !url} onClick={() => setUrl('')}>Use organizer / original logo</button>}
+        {uploadError && <p role="alert">{uploadError}</p>}
         {url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="hero-image-preview" src={resolveMedia(url)} alt={`${label} preview`} />
@@ -62,7 +69,7 @@ export function WeddingSettingsPanel({ wedding, onSave, onUpload }: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (await onSave(formToValues(event.currentTarget))) flash();
+    if (await onSave(formToValues(event.currentTarget))) { window.dispatchEvent(new Event(BRANDING_UPDATED_EVENT)); flash(); }
   }
 
   return (
@@ -78,6 +85,9 @@ export function WeddingSettingsPanel({ wedding, onSave, onUpload }: {
       // initial value at mount) remounts once the wedding data arrives — otherwise
       // fields like the rich-text transport details stay blank on first load.
       <form key={wedding ? 'loaded' : 'loading'} className="editor-form" onSubmit={submit}>
+        <HeroImageField name="logoUrl" label="Wedding logo"
+          hint="Only shown on this wedding's pages and to its guests. Leave blank to use your organizer's logo, or the original logo."
+          defaultValue={wedding?.logoUrl ?? ''} onUpload={onUpload} />
         <Field label="Bride's name" hint="First name of the bride. Also forms the hero title, e.g. Emma & John.">
           <input name="brideName" defaultValue={wedding?.brideName ?? ''} placeholder="e.g. Emma" />
         </Field>

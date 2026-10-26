@@ -1,4 +1,6 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { BadRequestException, UploadedFile, UseInterceptors, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { Throttle } from '@nestjs/throttler';
 import { PlatformAuthGuard } from '../auth/platform-auth.guard';
 import { CurrentUser, type PlatformPrincipal } from '../auth/platform-user.decorator';
@@ -8,6 +10,7 @@ import {
   CreateWeddingDto,
   InviteClientDto,
   InviteStaffDto,
+  UpdateStaffJobRoleDto,
   UpdateOrganizationDto,
   UpdateWeddingDto,
 } from './organizations.dto';
@@ -31,6 +34,27 @@ export class OrganizationsController {
     return this.organizations.requireOrganization(user);
   }
 
+  @Post('logo')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('file', {
+    storage: memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (_request, file, callback) => {
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.mimetype)) {
+        return callback(new BadRequestException('Choose a PNG, JPEG or WebP logo'), false);
+      }
+      callback(null, true);
+    },
+  }))
+  replaceLogo(@CurrentUser() user: PlatformPrincipal, @UploadedFile() file?: Express.Multer.File) {
+    return this.organizations.replaceLogo(user, file);
+  }
+
+  @Delete('logo')
+  resetLogo(@CurrentUser() user: PlatformPrincipal) {
+    return this.organizations.resetLogo(user);
+  }
+
   @Patch()
   update(@CurrentUser() user: PlatformPrincipal, @Body() dto: UpdateOrganizationDto) {
     return this.organizations.updateOrganization(user, dto);
@@ -46,6 +70,15 @@ export class OrganizationsController {
   @Post('staff')
   inviteStaff(@CurrentUser() user: PlatformPrincipal, @Body() dto: InviteStaffDto) {
     return this.organizations.inviteStaff(user, dto);
+  }
+
+  @Patch('staff/:userId/job-role')
+  updateStaffJobRole(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() dto: UpdateStaffJobRoleDto,
+  ) {
+    return this.organizations.updateStaffJobRole(user, userId, dto.jobRole);
   }
 
   @Delete('staff/:userId')

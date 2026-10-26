@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { WeddingConfigEntity } from '../../database/entities';
 import { OrganizationEntity, TenantEntity } from '../entities';
 import { TenantStatus } from '../platform.enums';
 import { WeddingDateService } from '../customer-data/wedding-date.service';
@@ -51,6 +52,16 @@ export class TenantService {
     const tenant = await this.tenants.findOne({ where: { id } });
     if (!tenant) throw new NotFoundException('Workspace not found');
     return tenant;
+  }
+
+  /** Resolve branding only from this wedding and its owning organisation. */
+  async branding(tenantId: string): Promise<string | null> {
+    const tenant = await this.byId(tenantId);
+    const config = await this.tenants.manager.findOne(WeddingConfigEntity, { where: { tenantId } });
+    if (config?.logoUrl) return config.logoUrl;
+    if (!tenant.organizationId) return null;
+    const organization = await this.organizations.findOne({ where: { id: tenant.organizationId } });
+    return organization?.status === TenantStatus.Active ? organization.logoUrl || null : null;
   }
 
   /**

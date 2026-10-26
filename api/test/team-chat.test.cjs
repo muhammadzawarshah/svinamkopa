@@ -1,0 +1,164 @@
+require('reflect-metadata');
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const { DataSource } = require('typeorm');
+const { NestFactory } = require('@nestjs/core');
+const { Module, ValidationPipe } = require('@nestjs/common');
+const { ConfigModule } = require('@nestjs/config');
+const { TypeOrmModule } = require('@nestjs/typeorm');
+const { JwtService } = require('@nestjs/jwt');
+const { OrganizationEntity, PlatformUserEntity } = require('../dist/platform/entities');
+const { TeamMessageEntity } = require('../dist/platform/team-chat/team-message.entity');
+const { TeamChatModule } = require('../dist/platform/team-chat/team-chat.module');
+const { ensureTeamChatSchema } = require('../dist/platform/team-chat/team-chat.schema');
+const { PlatformRole, TenantStatus } = require('../dist/platform/platform.enums');
+const { StaffJobRole } = require('../dist/platform/organizations/staff-job-role');
+const schema = 'wedding_chat_test_' + randomUUID().replaceAll('-', '');
+let bootstrap, app, db, base, jwt, orgA, orgB, ownerA, ownerB, staffA, staffB, couple;
+async function account(organizationId, role, extra = {}) {
+  const result = await db.getRepository(PlatformUserEntity).save({ email: randomUUID() + '@example.invalid', fullName: 'Chat test member', passwordHash: 'not-a-login', role, organizationId, ...extra });
+  return { ...result, token: await jwt.signAsync({ sub: result.id, typ: 'platform', tokenVersion: result.tokenVersion }) };
+}
+async function request(user, route, method = 'GET', body) {
+  const response = await fetch(base + route, { method, headers: { 'Content-Type': 'application/json', ...(user ? { Authorization: `Bearer ${user.token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  return { status: response.status, body: await response.json() };
+}
+const send = (user, peer, body, id = randomUUID()) => request(user, `/${peer.id}/messages`, 'POST', { body, clientMessageId: id });
+before(async () => {
+  try { process.loadEnvFile('.env'); } catch {}
+  const url = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
+  assert.ok(url && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname), 'Tests require a local database');
+  bootstrap = new DataSource({ type: 'postgres', url }); await bootstrap.initialize();
+  await bootstrap.query(`CREATE SCHEMA "${schema}"`);
+  class ChatTestApp {}
+  Module({ imports: [ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }), TypeOrmModule.forRoot({ type: 'postgres', url, schema, extra: { options: `-c search_path=${schema},public` }, autoLoadEntities: true, synchronize: true }), TeamChatModule] })(ChatTestApp);
+  app = await NestFactory.create(ChatTestApp, { logger: false });
+  app.setGlobalPrefix('api'); app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  await app.listen(0, '127.0.0.1');
+  base = (await app.getUrl()) + '/api/platform/team-chat';
+  db = app.get(DataSource); jwt = app.get(JwtService);
+  // The production schema path must also be safe to run repeatedly.
+  await ensureTeamChatSchema(db); await ensureTeamChatSchema(db);
+  orgA = await db.getRepository(OrganizationEntity).save({ name: 'Chat agency A', slug: randomUUID(), ownerUserId: randomUUID() });
+  orgB = await db.getRepository(OrganizationEntity).save({ name: 'Chat agency B', slug: randomUUID(), ownerUserId: randomUUID() });
+  ownerA = await account(orgA.id, PlatformRole.OrganizerOwner, { id: orgA.ownerUserId, fullName: 'Organizer A' });
+  ownerB = await account(orgB.id, PlatformRole.OrganizerOwner, { id: orgB.ownerUserId, fullName: 'Organizer B' });
+  staffA = [];
+  for (const jobRole of Object.values(StaffJobRole)) staffA.push(await account(orgA.id, PlatformRole.OrganizerStaff, { jobRole, fullName: jobRole }));
+  staffB = await account(orgB.id, PlatformRole.OrganizerStaff, { jobRole: StaffJobRole.WeddingPlanner });
+  couple = await account(null, PlatformRole.Owner);
+});
+after(async () => {
+  if (app) await app.close();
+  if (bootstrap?.isInitialized) {
+    assert.match(schema, /^wedding_chat_test_[a-f0-9]+$/);
+    await bootstrap.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+    await bootstrap.destroy();
+  }
+});
+
+test('organizer can chat with every team job role and each member can reply', async () => {
+  for (const staff of staffA) {
+    const sent = await send(ownerA, staff, 'Please share your wedding update.');
+    assert.equal(sent.status, 201); assert.equal(sent.body.senderId, ownerA.id);
+    const reply = await send(staff, ownerA, 'The arrangements are ready.');
+    assert.equal(reply.status, 201);
+    const history = await request(staff, `/${ownerA.id}/messages`);
+    assert.equal(history.status, 200); assert.equal(history.body.messages.length, 2);
+    assert.equal(history.body.messages[1].body, 'The arrangements are ready.');
+  }
+});
+
+test('contact lists expose only the organizer-team pairing in the current business', async () => {
+  const ownerContacts = await request(ownerA, '/contacts');
+  assert.equal(ownerContacts.status, 200);
+  assert.deepEqual(ownerContacts.body.map(c => c.id).sort(), staffA.map(c => c.id).sort());
+  assert.equal(new Set(ownerContacts.body.map(c => c.jobRole)).size, 6);
+  const staffContacts = await request(staffA[0], '/contacts');
+  assert.deepEqual(staffContacts.body.map(c => c.id), [ownerA.id]);
+  assert.ok(!JSON.stringify(ownerContacts.body).includes(ownerB.email));
+});
+
+test('other organizations, staff-to-staff chats, self-chats and non-team accounts are denied', async () => {
+  for (const [sender, recipient] of [[ownerA, staffB], [staffA[0], ownerB], [staffA[0], staffA[1]], [ownerA, ownerA]]) {
+    assert.equal((await send(sender, recipient, 'Forbidden')).status, 404);
+    assert.equal((await request(sender, `/${recipient.id}/messages`)).status, 404);
+  }
+  assert.equal((await request(couple, '/contacts')).status, 403);
+  assert.equal((await request(null, '/contacts')).status, 401);
+  assert.equal((await send(couple, ownerA, 'Forbidden')).status, 403);
+});
+
+test('retries are duplicate-safe, including concurrent requests, and cannot reuse IDs for another message', async () => {
+  const id = randomUUID();
+  const results = await Promise.all([send(ownerA, staffA[0], 'A single message', id), send(ownerA, staffA[0], 'A single message', id)]);
+  assert.ok(results.every(result => result.status === 201));
+  assert.equal(results[0].body.id, results[1].body.id);
+  assert.equal(await db.getRepository(TeamMessageEntity).countBy({ senderId: ownerA.id, clientMessageId: id }), 1);
+  assert.equal((await send(ownerA, staffA[0], 'Different content', id)).status, 409);
+  assert.equal((await send(ownerA, staffA[1], 'A single message', id)).status, 409);
+});
+
+test('pagination is complete even for messages separated by PostgreSQL microseconds', async () => {
+  const staff = await account(orgA.id, PlatformRole.OrganizerStaff);
+  await db.query(`INSERT INTO team_messages (id,"organizationId","senderId","recipientId","clientMessageId",body,"createdAt")
+    SELECT gen_random_uuid(),$1,$2,$3,gen_random_uuid(),'Message ' || n, date_trunc('milliseconds',now()) + n * interval '1 microsecond' FROM generate_series(1,75) n`, [orgA.id, ownerA.id, staff.id]);
+  const latest = await request(ownerA, `/${staff.id}/messages`);
+  assert.equal(latest.body.messages.length, 50); assert.equal(latest.body.hasMore, true);
+  assert.equal(latest.body.messages[0].body, 'Message 26');
+  const older = await request(ownerA, `/${staff.id}/messages?before=${latest.body.messages[0].id}`);
+  assert.equal(older.body.messages.length, 25); assert.equal(older.body.hasMore, false);
+  assert.equal(older.body.messages[0].body, 'Message 1');
+  assert.equal(new Set([...older.body.messages, ...latest.body.messages].map(m => m.id)).size, 75);
+  const foreign = await send(ownerB, staffB, 'Private to agency B');
+  assert.equal((await request(ownerA, `/${staff.id}/messages?before=${foreign.body.id}`)).status, 404);
+});
+
+test('read receipts and unread counts stop at the displayed message and never mark another thread', async () => {
+  const staff = await account(orgA.id, PlatformRole.OrganizerStaff);
+  const first = (await send(ownerA, staff, 'First')).body;
+  const second = (await send(ownerA, staff, 'Second')).body;
+  assert.equal((await request(staff, '/contacts')).body[0].unreadCount, 2);
+  await request(staff, `/${ownerA.id}/messages`);
+  assert.equal((await request(staff, '/contacts')).body[0].unreadCount, 2, 'Fetching history does not mark messages read');
+  assert.equal((await request(staff, `/${ownerA.id}/read`, 'POST', { throughId: first.id })).status, 201);
+  assert.equal((await request(staff, '/contacts')).body[0].unreadCount, 1);
+  let history = (await request(ownerA, `/${staff.id}/messages`)).body.messages;
+  assert.ok(history.find(m => m.id === first.id).readAt);
+  assert.equal(history.find(m => m.id === second.id).readAt, null);
+  const foreign = (await send(ownerA, staffA[1], 'Other thread')).body;
+  assert.equal((await request(staff, `/${ownerA.id}/read`, 'POST', { throughId: foreign.id })).status, 404);
+  await request(staff, `/${ownerA.id}/read`, 'POST', { throughId: second.id });
+  assert.equal((await request(staff, '/contacts')).body[0].unreadCount, 0);
+});
+
+test('sender and organization are resolved from the account, ignoring forged payload claims', async () => {
+  const token = await jwt.signAsync({ sub: ownerA.id, typ: 'platform', tokenVersion: 0, organizationId: orgB.id, role: PlatformRole.SuperAdmin });
+  const result = await request({ token }, `/${staffA[0].id}/messages`, 'POST', { body: 'Authenticated sender', clientMessageId: randomUUID(), senderId: ownerB.id, organizationId: orgB.id });
+  assert.equal(result.status, 201); assert.equal(result.body.senderId, ownerA.id);
+  const saved = await db.getRepository(TeamMessageEntity).findOneByOrFail({ id: result.body.id });
+  assert.equal(saved.organizationId, orgA.id);
+});
+
+test('removed, deactivated and suspended team accounts lose access to saved conversations', async () => {
+  const staff = await account(orgA.id, PlatformRole.OrganizerStaff);
+  const message = await send(ownerA, staff, 'Saved but private');
+  await db.getRepository(PlatformUserEntity).update(staff.id, { active: false });
+  assert.equal((await request(staff, '/contacts')).status, 401);
+  assert.equal((await request(ownerA, `/${staff.id}/messages`)).status, 404);
+  await db.getRepository(PlatformUserEntity).update(staff.id, { active: true, organizationId: null });
+  assert.equal((await request(staff, '/contacts')).status, 403);
+  assert.ok(await db.getRepository(TeamMessageEntity).findOneBy({ id: message.body.id }));
+  await db.getRepository(OrganizationEntity).update(orgB.id, { status: TenantStatus.Suspended });
+  assert.equal((await request(ownerB, '/contacts')).status, 403);
+});
+
+test('messages reject blanks, oversized text, invalid IDs and expired sessions', async () => {
+  for (const body of ['', '   \n ', 'x'.repeat(4001)]) assert.equal((await send(ownerA, staffA[0], body)).status, 400);
+  assert.equal((await send(ownerA, staffA[0], 'Hello', 'not-a-uuid')).status, 400);
+  assert.equal((await request(ownerA, '/not-a-uuid/messages')).status, 400);
+  assert.equal((await request({ token: 'invalid' }, '/contacts')).status, 401);
+  const text = 'A line\nAnother line <script>text only</script>';
+  assert.equal((await send(ownerA, staffA[0], text)).body.body, text);
+});

@@ -943,3 +943,6 @@ footer p{max-width:52ch}
   letter-spacing: normal;
   border-radius: 10px;
 }
+
+/* Preserve the full shape of uploaded business and wedding logos. */
+[data-custom-logo], .feed-page .bmark:has([data-custom-logo]), .feed-page .bmark img[data-custom-logo] { border-radius: 0; }

@@ -49,6 +49,7 @@ export type PlatformOrganization = {
   slug: string;
   status: string;
   billingEmail: string | null;
+  logoUrl?: string | null;
 };
 
 /** Organisers land in their own console; everyone else in the dashboard. */

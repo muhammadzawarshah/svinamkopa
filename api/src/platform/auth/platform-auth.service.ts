@@ -459,6 +459,7 @@ export class PlatformAuthService {
       slug: organization.slug,
       status: organization.status,
       billingEmail: organization.billingEmail ?? null,
+      logoUrl: organization.logoUrl ?? null,
     };
   }
 }

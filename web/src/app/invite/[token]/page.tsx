@@ -1,5 +1,6 @@
 'use client';
 
+import { staffJobRoleLabel } from '@/lib/staff-job-roles';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { PlatformShell } from '@/components/platform/PlatformShell';
@@ -80,7 +81,7 @@ export default function AcceptInvitePage() {
         </h1>
         <p className="pf-lede" style={{ fontSize: 15, marginBottom: 26, textAlign: 'center' }}>
           {invite.kind === 'staff'
-            ? 'You have been invited to help run weddings. Choose a password to get started.'
+            ? `You have been invited to join the team as ${staffJobRoleLabel(invite.jobRole)}. Choose a password to get started.`
             : `${invite.organizerName ? `${invite.organizerName} has` : 'Your organiser has'} set up your wedding site. Choose a password and it is yours.`}
         </p>
 

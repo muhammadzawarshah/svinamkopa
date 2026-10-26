@@ -880,3 +880,13 @@
 .pf-storage-meter.is-full .pf-storage-bar > span { background: var(--pf-bad); }
 .pf-storage-meter.is-warn .pf-storage-percent { color: var(--pf-warn); font-weight: 600; }
 .pf-storage-meter.is-full .pf-storage-percent { color: var(--pf-bad); font-weight: 600; }
+
+.ow-branding { display:flex; gap:20px; align-items:flex-start; padding:22px; margin:24px 0; border:1px solid var(--line, #e4e7e1); border-radius:14px; background:var(--card, #fff); }
+.ow-branding > img { flex:none; width:64px; height:64px; object-fit:contain; }
+.ow-branding h2 { margin:0 0 6px; font-size:18px; }
+.ow-branding p { margin:0 0 14px; line-height:1.6; }
+.ow-branding-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.ow-branding-actions label { position:relative; overflow:hidden; cursor:pointer; }
+.ow-branding-actions input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; }
+.ow-branding-actions small { color:var(--muted, #687064); }
+@media(max-width:600px) { .ow-branding { padding:16px; gap:12px; } .ow-branding-actions { align-items:flex-start; flex-direction:column; } }

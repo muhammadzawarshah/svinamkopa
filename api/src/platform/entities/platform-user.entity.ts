@@ -13,6 +13,7 @@ export class PlatformUserEntity {
   @Column({ length: 160 })
   email!: string;
   @Column({ type: 'varchar', length: 25, nullable: true }) contactNumber?: string | null;
+  @Column({ type: 'varchar', nullable: true }) jobRole?: string | null;
   /** bcrypt hash — the plaintext password is never stored or logged. */
   @Column({ type: 'varchar' }) passwordHash!: string;
   @Column({ length: 120 }) fullName!: string;
