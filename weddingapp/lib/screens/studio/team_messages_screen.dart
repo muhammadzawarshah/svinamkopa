@@ -76,8 +76,9 @@ abstract class _ChatState<T extends StatefulWidget> extends State<T>
 }
 
 class TeamMessagesScreen extends StatefulWidget {
-  const TeamMessagesScreen({super.key, this.api});
+  const TeamMessagesScreen({super.key, this.api, this.openTasks = false});
   final TeamChatApi? api;
+  final bool openTasks;
   @override
   State<TeamMessagesScreen> createState() => _TeamMessagesScreenState();
 }
@@ -126,7 +127,9 @@ class _TeamMessagesScreenState extends _ChatState<TeamMessagesScreen> {
   Future<void> _open(TeamChatContact contact) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => TeamConversationScreen(peer: contact, api: _api),
+        builder: (_) => widget.openTasks && _api is TeamTaskApi
+            ? TeamTasksScreen(peer: contact, api: _api as TeamTaskApi)
+            : TeamConversationScreen(peer: contact, api: _api),
       ),
     );
     if (mounted && sessionActive) await _load(force: true);
@@ -160,7 +163,7 @@ class _TeamMessagesScreenState extends _ChatState<TeamMessagesScreen> {
         appBar: AppBar(
           backgroundColor: HomeColors.surface2,
           surfaceTintColor: Colors.transparent,
-          title: const Text('Team messages'),
+          title: Text(widget.openTasks ? 'Team tasks' : 'Team messages'),
           actions: [
             IconButton(
               tooltip: 'Refresh conversations',
@@ -191,9 +194,11 @@ class _TeamMessagesScreenState extends _ChatState<TeamMessagesScreen> {
                                     color: HomeColors.rose,
                                   ),
                                   const SizedBox(width: 7),
-                                  const Expanded(
+                                  Expanded(
                                     child: Text(
-                                      'Private conversations with your team',
+                                      widget.openTasks
+                                          ? 'Choose a teammate to view their wedding tasks'
+                                          : 'Private conversations with your team',
                                       style: HomeTheme.small,
                                     ),
                                   ),
@@ -566,16 +571,22 @@ class _TeamConversationScreenState extends _ChatState<TeamConversationScreen> {
               ),
         actions: [
           if (sessionActive && _api is TeamTaskApi)
-            IconButton(
-              tooltip: 'Tasks',
-              icon: const Icon(Icons.checklist_rounded),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => TeamTasksScreen(
-                    peer: widget.peer,
-                    api: _api as TeamTaskApi,
-                  ),
-                ),
+            Tooltip(
+              message: 'Tasks',
+              child: TextButton.icon(
+                icon: const Icon(Icons.checklist_rounded, size: 19),
+                label: const Text('Tasks'),
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => TeamTasksScreen(
+                        peer: widget.peer,
+                        api: _api as TeamTaskApi,
+                      ),
+                    ),
+                  );
+                  if (mounted && sessionActive) await _load(force: true);
+                },
               ),
             ),
           const Padding(
@@ -1088,7 +1099,13 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
   }
 
   Future<void> _complete(TeamTask task) async {
-    if (_busy || task.completedAt != null || !sessionActive) return;
+    if (_busy ||
+        _owner ||
+        task.assigneeId != accountId ||
+        task.completedAt != null ||
+        !sessionActive) {
+      return;
+    }
     _version++;
     setState(() {
       _busy = true;
@@ -1105,6 +1122,11 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
         () => _tasks = _tasks
             .map((row) => row.id == updated.id ? updated : row)
             .toList(),
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Task marked done. Your organizer has been notified.'),
+        ),
       );
     } catch (error) {
       if (mounted && sessionActive) setState(() => _error = _chatError(error));
@@ -1124,7 +1146,16 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
     data: HomeTheme.themeData,
     child: Scaffold(
       backgroundColor: HomeColors.surface2,
-      appBar: AppBar(title: const Text('Tasks')),
+      appBar: AppBar(
+        title: const Text('Tasks'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh tasks',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: () => _load(force: true),
+          ),
+        ],
+      ),
       body: !sessionActive
           ? sessionRequired()
           : SafeArea(
@@ -1155,7 +1186,7 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                             Text(
                               _owner
                                   ? 'Assign tasks to this member. Only they can tick them when finished.'
-                                  : 'Tick each task when you have finished it.',
+                                  : 'Mark a task Done when finished. Your organizer gets an update.',
                               style: HomeTheme.small,
                             ),
                             const SizedBox(height: 4),
@@ -1187,11 +1218,22 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                                       ),
                                     )
                                     .toList(),
-                                onChanged: _busy
+                                onChanged:
+                                    _busy ||
+                                        _weddings == null ||
+                                        _weddings!.isEmpty
                                     ? null
                                     : (value) =>
                                           setState(() => _tenantId = value),
                               ),
+                              if (_weddings != null && _weddings!.isEmpty)
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 10),
+                                  child: Text(
+                                    'Create a wedding before assigning tasks.',
+                                    style: HomeTheme.small,
+                                  ),
+                                ),
                               const SizedBox(height: 12),
                               TextField(
                                 controller: _draft,
@@ -1231,9 +1273,41 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                               child: CheckboxListTile(
                                 value: task.completedAt != null,
                                 onChanged:
-                                    _owner || _busy || task.completedAt != null
+                                    _owner ||
+                                        _busy ||
+                                        task.assigneeId != accountId ||
+                                        task.completedAt != null
                                     ? null
                                     : (_) => _complete(task),
+                                secondary: task.completedAt != null || _owner
+                                    ? Chip(
+                                        avatar: Icon(
+                                          task.completedAt != null
+                                              ? Icons.check_circle_rounded
+                                              : Icons.schedule_rounded,
+                                          size: 16,
+                                          color: task.completedAt != null
+                                              ? HomeColors.green
+                                              : HomeColors.rose,
+                                        ),
+                                        label: Text(
+                                          task.completedAt != null
+                                              ? 'Done'
+                                              : 'Pending',
+                                        ),
+                                      )
+                                    : FilledButton.tonalIcon(
+                                        onPressed:
+                                            _busy ||
+                                                task.assigneeId != accountId
+                                            ? null
+                                            : () => _complete(task),
+                                        icon: const Icon(
+                                          Icons.check_rounded,
+                                          size: 16,
+                                        ),
+                                        label: const Text('Done'),
+                                      ),
                                 controlAffinity:
                                     ListTileControlAffinity.leading,
                                 title: Text(

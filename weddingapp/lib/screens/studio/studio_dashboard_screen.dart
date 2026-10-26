@@ -721,6 +721,53 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
         ),
       ),
       Container(
+        margin: const EdgeInsets.only(bottom: 18),
+        decoration: BoxDecoration(
+          color: HomeColors.paper,
+          border: Border.all(color: HomeColors.line),
+          borderRadius: BorderRadius.circular(HomeTheme.radius),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 10,
+            ),
+            leading: const Icon(
+              Icons.task_alt_rounded,
+              color: HomeColors.roseDeep,
+            ),
+            title: Text(
+              _isOrganizerOwner ? 'Team tasks' : 'My tasks',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                color: HomeColors.ink,
+              ),
+            ),
+            subtitle: Text(
+              _isOrganizerOwner
+                  ? 'Assign wedding tasks and follow their progress.'
+                  : 'View your wedding tasks and mark them Done.',
+              style: HomeTheme.small,
+            ),
+            trailing: const Icon(
+              Icons.arrow_forward_rounded,
+              size: 19,
+              color: HomeColors.roseDeep,
+            ),
+            onTap: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const TeamMessagesScreen(openTasks: true),
+                ),
+              );
+              if (mounted) _load();
+            },
+          ),
+        ),
+      ),
+      Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: HomeColors.paper,

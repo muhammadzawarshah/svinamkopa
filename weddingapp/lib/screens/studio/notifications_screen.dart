@@ -50,7 +50,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _open(AppNotification item) async {
     if (!item.read) {
-      await PlatformApi.instance.markNotificationRead(item.id).catchError((_) {});
+      await PlatformApi.instance
+          .markNotificationRead(item.id)
+          .catchError((_) {});
       await _load();
     }
   }
@@ -119,7 +121,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ),
                             SizedBox(height: 6),
                             Text(
-                              'Storage warnings and package reminders will appear here.',
+                              'Task completions, wedding updates and package reminders will appear here.',
                               textAlign: TextAlign.center,
                               style: HomeTheme.small,
                             ),
@@ -136,6 +138,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Widget _tile(AppNotification item) {
     final (icon, color) = switch (item.type) {
+      'task_completed' => (Icons.task_alt_rounded, HomeColors.green),
       'storage' => (Icons.cloud_outlined, HomeColors.amber),
       'expiry' => (Icons.event_busy_outlined, HomeColors.red),
       'billing' => (Icons.receipt_long_outlined, HomeColors.green),
