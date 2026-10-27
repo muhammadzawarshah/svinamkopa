@@ -1,0 +1,95 @@
+'use client';
+
+import { createContext, useContext, useTransition, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { AppleIcon } from '@/components/SiteHeader';
+import { LANGS, type Lang } from '@/lib/i18n';
+import { LANDING_COPY, LANDING_DEFAULT_LANG, LANDING_LANG_COOKIE, type LandingCopy } from '@/lib/landing-i18n';
+
+// Store listings, set per deployment once the apps are published.
+const APP_STORE_URL = process.env.NEXT_PUBLIC_APP_STORE_URL ?? 'https://www.apple.com/app-store/';
+const PLAY_STORE_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL ?? 'https://play.google.com/store/apps';
+
+const Ctx = createContext<Lang>(LANDING_DEFAULT_LANG);
+
+/** The landing page's language, read from its own cookie on the server. */
+export function LandingLangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
+  return <Ctx.Provider value={lang}>{children}</Ctx.Provider>;
+}
+
+export function useLandingLang(): Lang {
+  return useContext(Ctx);
+}
+
+export function useLandingCopy(): LandingCopy {
+  return LANDING_COPY[useContext(Ctx)];
+}
+
+const NAMES: Record<Lang, string> = { en: 'English', lv: 'Latviešu' };
+
+function saveLandingLang(lang: Lang) {
+  document.cookie = `${LANDING_LANG_COOKIE}=${lang}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+}
+
+/** LV / EN switch in the landing header. */
+export function LandingLangToggle() {
+  const lang = useLandingLang();
+  const copy = useLandingCopy();
+  const router = useRouter();
+  const [switching, startTransition] = useTransition();
+  // Latvian first: it is the page's default.
+  const order = [...LANGS].sort((a) => (a === 'lv' ? -1 : 1));
+
+  function choose(next: Lang) {
+    if (next === lang) return;
+    saveLandingLang(next);
+    startTransition(() => router.refresh());
+  }
+
+  return (
+    <div className="lph-lang" role="group" aria-label={copy.nav.language}>
+      {order.map((code) => (
+        <button
+          key={code}
+          type="button"
+          aria-pressed={code === lang}
+          aria-label={NAMES[code]}
+          title={NAMES[code]}
+          disabled={switching}
+          onClick={() => choose(code)}
+        >
+          {code.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The four-colour Google Play mark. */
+function PlayMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path fill="#00A0FF" d="M3.6 1.8c-.3.3-.5.8-.5 1.4v17.6c0 .6.2 1.1.5 1.4l.1.1 9.9-9.9v-.2L3.7 1.7l-.1.1z" />
+      <path fill="#FFCE00" d="M16.9 15.6l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2h-.1z" />
+      <path fill="#FF3A44" d="M17 15.5 13.6 12 3.6 22.2c.4.4 1 .4 1.7 0L17 15.5z" />
+      <path fill="#00D26A" d="M17 8.5 5.3 1.8c-.7-.4-1.3-.3-1.7.1L13.6 12 17 8.5z" />
+    </svg>
+  );
+}
+
+/** App Store and Google Play links in the landing header, as small round icons. */
+export function LandingStoreButtons() {
+  const { store } = useLandingCopy();
+  const apple = `${store.downloadOn} ${store.appStore}`;
+  const play = `${store.getItOn} ${store.googlePlay}`;
+  return (
+    <div className="lph-stores">
+      <a className="lph-store" href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label={apple} title={apple}>
+        <AppleIcon />
+      </a>
+      <a className="lph-store" href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label={play} title={play}>
+        <PlayMark />
+      </a>
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { platformHomePath, subscribeToPlatformSession } from '@/lib/platform-session';
+import { useLandingCopy } from './LandingLang';
 
 /**
  * The landing page is statically rendered and used to be the same for
@@ -38,19 +39,20 @@ export function HeaderSessionLinks() {
 /** Hero call to action: nobody signed in needs a second free trial. */
 export function HeroSessionCta() {
   const home = useHome();
+  const { cta } = useLandingCopy();
   return home
-    ? <Link className="lp-btn" href={home}>Open your dashboard <ArrowRight /></Link>
-    : <Link className="lp-btn" href="/signup">Start your free 2 days <ArrowRight /></Link>;
+    ? <Link className="lp-btn" href={home}>{cta.openYourDashboard} <ArrowRight /></Link>
+    : <Link className="lp-btn" href="/signup">{cta.startFree} <ArrowRight /></Link>;
 }
 
-/** Header, top right, in the redesigned hero: "Sign In" and "Open Dashboard". */
+/** Header, top right: one button, which signs in first when nobody is. */
 export function LandingHeaderActions() {
   const home = useHome();
+  const { nav } = useLandingCopy();
   return (
     <>
-      {!home && <Link className="lp-nav-signin" href="/login"><span>Sign In</span></Link>}
       <Link className="lph-dash" href={home || '/login'}>
-        Open Dashboard <ArrowRight />
+        {nav.openDashboard} <ArrowRight />
       </Link>
     </>
   );
@@ -59,9 +61,10 @@ export function LandingHeaderActions() {
 /** The redesigned hero's primary button. */
 export function LandingHeroCta({ className = 'lph-btn' }: { className?: string }) {
   const home = useHome();
+  const { cta } = useLandingCopy();
   return (
     <Link className={className} href={home || '/login'}>
-      Open your dashboard <ArrowRight />
+      {cta.openYourDashboard} <ArrowRight />
     </Link>
   );
 }
@@ -69,7 +72,8 @@ export function LandingHeroCta({ className = 'lph-btn' }: { className?: string }
 /** Footer link, where "Sign in" sat next to the legal pages. */
 export function FooterSessionLink() {
   const home = useHome();
+  const { cta } = useLandingCopy();
   return home
-    ? <Link className="lp-navlink" href={home}>Dashboard</Link>
-    : <Link className="lp-navlink" href="/login">Sign in</Link>;
+    ? <Link className="lp-navlink" href={home}>{cta.dashboard}</Link>
+    : <Link className="lp-navlink" href="/login">{cta.signIn}</Link>;
 }

@@ -23,18 +23,18 @@
 .sage-home :is(.sage-button, .sage-text-link) svg { width: 16px; height: 16px; }
 .sage-home .sage-text-link { display: inline-flex; align-items: center; gap: 12px; color: var(--sage-dark); }
 .sage-home a:focus-visible, .sage-home button:focus-visible, .sage-home summary:focus-visible { outline: 2px solid var(--sage-dark); outline-offset: 5px; }
-.sage-home :is(section, details[id]) { scroll-margin-top: 100px; }
+.sage-home :is(section, details[id]) { scroll-margin-top: 116px; }
 .sage-home .sage-botanical { position: absolute; width: 180px; height: auto; color: #93997b; pointer-events: none; }
 /* Navigation */
 .sage-home .sage-brand { display: inline-flex; align-items: center; flex-shrink: 0; }
-.sage-home .sage-brand-logo { display: block; width: 72px; height: 72px; object-fit: contain; border-radius: 50%; }
+.sage-home .sage-brand-logo { display: block; width: 92px; height: 92px; object-fit: contain; border-radius: 50%; }
 .sage-home .sage-footer .sage-brand-logo { width: 96px; height: 96px; }
 @media (max-width: 620px) {
-  .sage-home .sage-brand-logo { width: 60px; height: 60px; }
+  .sage-home .sage-brand-logo { width: 68px; height: 68px; }
   .sage-home .sage-footer .sage-brand-logo { width: 96px; height: 96px; }
 }
 .sage-home .lph-header { position: sticky; top: 0; z-index: 60; background: #fcfaf6f5; border-bottom: 1px solid #eae6dd70; backdrop-filter: blur(16px); }
-.sage-home .sage-header-inner { width: min(1340px, 100%); height: 84px; min-height: 84px; margin: auto; padding: 6px 48px; display: flex; align-items: center; justify-content: space-between; gap: 28px; }
+.sage-home .sage-header-inner { width: min(1440px, 100%); height: 104px; min-height: 104px; margin: auto; padding: 6px 48px; display: flex; align-items: center; justify-content: space-between; gap: 28px; }
 .sage-home .lph-nav { display: flex; align-items: center; gap: 28px; }
 .sage-home .lp-nav-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0; color: #707366; }
 .sage-home .lp-nav-link > span { position: relative; }
@@ -343,7 +343,7 @@
   .sage-home .sage-footer-nav { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
   .sage-home .sage-footer-bottom { align-items: flex-start; }
   .sage-home .sage-legal { justify-content: flex-end; }
-  .sage-home .sage-header-inner { height: 84px; min-height: 84px; }
+  .sage-home .sage-header-inner { height: 96px; min-height: 96px; }
   .sage-home .lph-navigation { margin-left: auto; }
   .sage-home .lph-menu-toggle { display: grid; place-items: center; padding: 8px; border: 1px solid #dbddcf; border-radius: 50%; color: var(--ink); background: transparent; width: 42px; height: 42px; }
   .sage-home .lph-menu-toggle svg { width: 20px; height: 20px; }
@@ -374,7 +374,7 @@
 }
 @media (max-width: 620px) {
   .sage-home .sage-container { padding-inline: 23px; }
-  .sage-home .sage-header-inner { padding: 6px 18px; gap: 12px; height: 72px; min-height: 72px; }
+  .sage-home .sage-header-inner { padding: 6px 16px; gap: 10px; height: 84px; min-height: 84px; }
   .sage-home .lph-header-actions .lph-dash { min-height: 38px; padding: 10px 13px; gap: 6px; }
   .sage-home .lph-header-actions .lph-dash svg { display: none; }
   .sage-home .sage-hero-inner { display: block; min-height: 0; }
@@ -503,4 +503,60 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sage-home .sage-memory-frame, .sage-home .sage-collage-play, .sage-home .sage-collage-arrow { transition: none; }
+}
+
+/* Header layout: logo | links | store icons, LV / EN, dashboard — one quiet row. */
+.sage-home .sage-header-inner { gap: 24px; }
+.sage-home .lph-navigation { flex: 1 1 auto; display: flex; justify-content: center; min-width: 0; }
+.sage-home .lph-nav { gap: 30px; }
+.sage-home .lp-nav-link, .sage-home .lph-header-actions .lph-dash { white-space: nowrap; font-size: 14.5px; }
+.sage-home .lph-header-actions { flex-shrink: 0; gap: 22px; }
+.sage-home .lph-header-actions .lph-dash { min-height: 44px; padding: 11px 24px; }
+.sage-home .lph-stores { display: flex; align-items: center; gap: 8px; }
+.sage-home .lph-store {
+  display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #e2e3d9; border-radius: 50%;
+  color: #000; background: #fff; box-shadow: 0 2px 8px #3a402e12; transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+.sage-home .lph-store:hover, .sage-home .lph-store:focus-visible { border-color: #c9ccbb; box-shadow: 0 6px 16px #3a402e24; transform: translateY(-1px); }
+.sage-home .lph-store svg { width: 17px; height: 18px; }
+.sage-home .lph-lang { display: inline-flex; align-items: center; }
+.sage-home .lph-lang button {
+  position: relative; padding: 6px 8px; border: 0; background: transparent; color: #9a9c8e;
+  font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .08em; cursor: pointer; transition: color .2s;
+}
+.sage-home .lph-lang button + button::before { content: ''; position: absolute; left: -1px; top: 50%; width: 1px; height: 12px; margin-top: -6px; background: #d3d5c7; }
+.sage-home .lph-lang button:hover { color: var(--sage-dark); }
+.sage-home .lph-lang button[aria-pressed="true"] { color: var(--ink); }
+.sage-home .lph-lang button:disabled { cursor: progress; }
+
+@media (max-width: 1280px) {
+  .sage-home .sage-header-inner { padding-inline: 28px; }
+  .sage-home .lph-nav { gap: 20px; }
+  .sage-home .lp-nav-link { font-size: 14px; }
+  .sage-home .lph-header-actions { gap: 16px; }
+}
+@media (max-width: 1140px) {
+  /* Links move into the menu; the menu button sits at the far right. */
+  .sage-home .sage-header-inner { height: 96px; min-height: 96px; }
+  .sage-home .lph-navigation { order: 3; flex: 0 0 auto; margin-left: 0; }
+  .sage-home .lph-header-actions { margin-left: auto; }
+  .sage-home .lph-menu-toggle { display: grid; place-items: center; width: 42px; height: 42px; padding: 8px; border: 1px solid #d9dbcd; border-radius: 50%; color: var(--ink); background: transparent; }
+  .sage-home .lph-menu-toggle svg { width: 20px; height: 20px; }
+  .sage-home .lph-nav { display: none; position: absolute; left: 0; right: 0; top: 100%; padding: 12px 28px 22px; background: #fcfaf6; border-bottom: 1px solid #dedfd3; box-shadow: 0 14px 30px #3a402e14; }
+  .sage-home .lph-nav[data-open="true"] { display: grid; gap: 0; }
+  .sage-home .lp-nav-link { min-height: 46px; font-size: 15px; }
+}
+@media (max-width: 620px) {
+  .sage-home .sage-header-inner { padding: 6px 16px; gap: 8px; height: 80px; min-height: 80px; }
+  .sage-home .sage-brand-logo { width: 64px; height: 64px; }
+  .sage-home .lph-header-actions { gap: 8px; }
+  .sage-home .lph-header-actions .lph-dash { display: none; }
+  .sage-home .lph-stores { gap: 6px; }
+  .sage-home .lph-store { width: 34px; height: 34px; }
+  .sage-home .lph-lang button { padding: 6px 6px; font-size: 12px; }
+  .sage-home .lph-menu-toggle { width: 36px; height: 36px; }
+  .sage-home .lph-nav { padding-inline: 18px; }
+}
+@media (max-width: 360px) {
+  .sage-home .sage-brand-logo { width: 54px; height: 54px; }
 }

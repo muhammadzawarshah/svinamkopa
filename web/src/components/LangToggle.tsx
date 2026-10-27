@@ -29,7 +29,7 @@ export function LangToggle() {
 }
 
 /** Union Jack (compact, standard construction). */
-function UkFlag() {
+export function UkFlag() {
   return (
     <svg viewBox="0 0 60 30" width="26" height="18" aria-hidden="true" className="flag">
       <clipPath id="uk-s"><path d="M0,0 v30 h60 v-30 z" /></clipPath>
@@ -46,7 +46,7 @@ function UkFlag() {
 }
 
 /** Flag of Latvia — carmine / white / carmine (2:1:2). */
-function LatviaFlag() {
+export function LatviaFlag() {
   return (
     <svg viewBox="0 0 60 30" width="26" height="18" aria-hidden="true" className="flag">
       <rect width="60" height="30" fill="#9E3039" />

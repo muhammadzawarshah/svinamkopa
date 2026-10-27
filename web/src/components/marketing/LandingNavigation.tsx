@@ -2,17 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
+import { useLandingCopy } from './LandingLang';
 
 const links = [
-  { href: '#home', label: 'Home' },
-  { href: '#story', label: 'Our Story' },
-  { href: '#packages', label: 'Packages' },
-  { href: '#gallery', label: 'Gallery' },
-  { href: '#how', label: 'How It Works' },
-  { href: '#faq', label: 'FAQ' },
-];
+  { href: '#home', key: 'home' },
+  { href: '#story', key: 'story' },
+  { href: '#packages', key: 'packages' },
+  { href: '#gallery', key: 'gallery' },
+  { href: '#how', key: 'how' },
+  { href: '#faq', key: 'faq' },
+] as const;
 
 export function LandingNavigation() {
+  const { nav } = useLandingCopy();
   const [open, setOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('#home');
   const navigationIntent = useRef<{ href: string; until: number } | null>(null);
@@ -109,12 +111,12 @@ export function LandingNavigation() {
         className="lph-menu-toggle"
         aria-expanded={open}
         aria-controls="landing-navigation"
-        aria-label={open ? 'Close navigation' : 'Open navigation'}
+        aria-label={open ? nav.close : nav.open}
         onClick={() => setOpen(!open)}
       >
         {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
       </button>
-      <nav id="landing-navigation" className="lph-nav" aria-label="Sections" data-open={open}>
+      <nav id="landing-navigation" className="lph-nav" aria-label={nav.sections} data-open={open}>
         {links.map((item) => (
           <a
              key={item.href}
@@ -128,7 +130,7 @@ export function LandingNavigation() {
                setOpen(false);
              }}
            >
-            <span>{item.label}</span>
+            <span>{nav[item.key]}</span>
           </a>
         ))}
       </nav>

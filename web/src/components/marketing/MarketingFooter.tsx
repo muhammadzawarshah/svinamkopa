@@ -2,46 +2,47 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight, ArrowUp, Heart, LockKeyhole, Sparkles } from 'lucide-react';
 import { FooterSessionLink } from './SessionNav';
+import type { LandingCopy } from '@/lib/landing-i18n';
 import '@/styles/site-footer.css';
 
-export function MarketingFooter() {
+export function MarketingFooter({ copy }: { copy: LandingCopy['footer'] }) {
   return (
     <footer className="story-footer" id="footer" aria-labelledby="platform-footer-title">
       <div className="story-footer-orbit" aria-hidden="true" />
       <div className="story-footer-inner">
-        <div className="story-footer-topline"><span>A little planning. A lifetime of memories.</span><Heart size={15} aria-hidden="true" /></div>
+        <div className="story-footer-topline"><span>{copy.topline}</span><Heart size={15} aria-hidden="true" /></div>
         <div className="story-footer-grid">
           <div className="story-footer-intro">
             <Link href="/" className="story-footer-brand" aria-label="Svinamkopa home">
               <span className="story-footer-logo"><Image src="/brand/svinamkopa-logo.jpeg" alt="Svinamkopa" width={60} height={60} sizes="60px" /></span>
-              <span>Svinamkopa<small>Your story, beautifully together.</small></span>
+              <span>Svinamkopa<small>{copy.tagline}</small></span>
             </Link>
-            <h2 className="story-footer-title" id="platform-footer-title">Your moments.<br /><em>Forever together.</em></h2>
-            <p className="story-footer-description">A beautiful home for your wedding day and every little memory that makes it yours.</p>
+            <h2 className="story-footer-title" id="platform-footer-title">{copy.title1}<br /><em>{copy.title2}</em></h2>
+            <p className="story-footer-description">{copy.description}</p>
           </div>
           <nav className="story-footer-nav" aria-label="Explore Svinamkopa">
-            <h3>Explore</h3>
-            <a href="#story">Our story <ArrowUpRight aria-hidden="true" /></a>
-            <a href="#gallery">The gallery <ArrowUpRight aria-hidden="true" /></a>
-            <a href="#packages">Our packages <ArrowUpRight aria-hidden="true" /></a>
-            <a href="#how">How it works <ArrowUpRight aria-hidden="true" /></a>
+            <h3>{copy.explore}</h3>
+            <a href="#story">{copy.ourStory} <ArrowUpRight aria-hidden="true" /></a>
+            <a href="#gallery">{copy.theGallery} <ArrowUpRight aria-hidden="true" /></a>
+            <a href="#packages">{copy.ourPackages} <ArrowUpRight aria-hidden="true" /></a>
+            <a href="#how">{copy.howItWorks} <ArrowUpRight aria-hidden="true" /></a>
           </nav>
           <nav className="story-footer-nav" aria-label="Your Svinamkopa account">
-            <h3>Your space</h3>
-            <Link href="/signup">Create your wedding <ArrowUpRight aria-hidden="true" /></Link>
+            <h3>{copy.yourSpace}</h3>
+            <Link href="/signup">{copy.createWedding} <ArrowUpRight aria-hidden="true" /></Link>
             <FooterSessionLink />
-            <a href="#faq">Questions &amp; answers <ArrowUpRight aria-hidden="true" /></a>
+            <a href="#faq">{copy.qa} <ArrowUpRight aria-hidden="true" /></a>
           </nav>
           <div className="story-footer-keepsake">
             <Sparkles size={23} strokeWidth={1.3} aria-hidden="true" />
-            <p>One beautiful day.<br /><em>So many ways to remember.</em></p>
-            <span><LockKeyhole size={13} aria-hidden="true" />Your celebration. Your private space.</span>
+            <p>{copy.keepsake1}<br /><em>{copy.keepsake2}</em></p>
+            <span><LockKeyhole size={13} aria-hidden="true" />{copy.private}</span>
           </div>
         </div>
-        <div className="story-footer-signoff"><span>Made with love, for your kind of forever.</span><a href="#home">Back to top <ArrowUp size={15} aria-hidden="true" /></a></div>
+        <div className="story-footer-signoff"><span>{copy.signoff}</span><a href="#home">{copy.backToTop} <ArrowUp size={15} aria-hidden="true" /></a></div>
         <div className="story-footer-bottom">
-          <p>&copy; {new Date().getFullYear()} Svinamkopa. All rights reserved.</p>
-          <nav aria-label="Legal information"><Link href="/terms-and-conditions">Terms &amp; conditions</Link><Link href="/community-guidelines">Community guidelines</Link></nav>
+          <p>&copy; {new Date().getFullYear()} Svinamkopa. {copy.rights}</p>
+          <nav aria-label="Legal information"><Link href="/terms-and-conditions">{copy.terms}</Link><Link href="/community-guidelines">{copy.guidelines}</Link></nav>
         </div>
       </div>
     </footer>

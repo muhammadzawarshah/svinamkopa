@@ -5,11 +5,15 @@ import { useEffect, useState } from 'react';
 import { formatMoney } from '@/lib/money';
 import { platformApi, type BillingCycle, type Plan } from '@/lib/platform-api';
 import { readPlatformToken } from '@/lib/platform-session';
+import type { LandingCopy } from '@/lib/landing-i18n';
+import { useLandingCopy } from './LandingLang';
 
-const CYCLES: Array<{ key: BillingCycle; label: string; suffix: string }> = [
-  { key: 'monthly', label: 'Monthly', suffix: '/month' },
-  { key: 'yearly', label: 'Yearly', suffix: '/year' },
-  { key: 'lifetime', label: 'One-off', suffix: 'once' },
+type PackagesCopy = LandingCopy['packages'];
+
+const CYCLES: Array<{ key: BillingCycle; label: keyof PackagesCopy; suffix: keyof PackagesCopy }> = [
+  { key: 'monthly', label: 'monthly', suffix: 'perMonth' },
+  { key: 'yearly', label: 'yearly', suffix: 'perYear' },
+  { key: 'lifetime', label: 'lifetime', suffix: 'once' },
 ];
 
 function priceFor(plan: Plan, cycle: BillingCycle): number {
@@ -20,11 +24,11 @@ function priceFor(plan: Plan, cycle: BillingCycle): number {
 
 /** "Save 17%" beside the yearly price, computed so it stays true after the
  *  platform owner changes a rate. */
-function yearlySaving(plan: Plan): string | null {
+function yearlySaving(plan: Plan, copy: PackagesCopy): string | null {
   if (!plan.priceMonthly || !plan.priceYearly) return null;
   const fullYear = plan.priceMonthly * 12;
   if (plan.priceYearly >= fullYear) return null;
-  return `Save ${Math.round(((fullYear - plan.priceYearly) / fullYear) * 100)}% vs monthly`;
+  return copy.save(Math.round(((fullYear - plan.priceYearly) / fullYear) * 100));
 }
 
 /**
@@ -34,6 +38,7 @@ function yearlySaving(plan: Plan): string | null {
  */
 export function PricingSection() {
   const router = useRouter();
+  const copy = useLandingCopy().packages;
   const [plans, setPlans] = useState<Plan[]>([]);
   const [cycle, setCycle] = useState<BillingCycle>('yearly');
   const [error, setError] = useState('');
@@ -42,7 +47,7 @@ export function PricingSection() {
     platformApi
       .plans()
       .then(setPlans)
-      .catch(() => setError('Packages could not be loaded. Please refresh.'));
+      .catch(() => setError('loadError'));
   }, []);
 
   // Unchanged from the old page: signed in goes straight to checkout, signed
@@ -55,7 +60,7 @@ export function PricingSection() {
   return (
     <>
       <div style={{ textAlign: 'center' }}>
-        <div className="lp-toggle" role="group" aria-label="Billing period">
+        <div className="lp-toggle" role="group" aria-label={copy.billingPeriod}>
           {CYCLES.map((option) => (
             <button
               key={option.key}
@@ -63,21 +68,21 @@ export function PricingSection() {
               aria-pressed={cycle === option.key}
               onClick={() => setCycle(option.key)}
             >
-              {option.label}
+              {copy[option.label] as string}
             </button>
           ))}
         </div>
       </div>
 
-      {error && <p className="lp-lede" style={{ margin: '24px auto 0', textAlign: 'center' }}>{error}</p>}
+      {error && <p className="lp-lede" style={{ margin: '24px auto 0', textAlign: 'center' }}>{copy.loadError}</p>}
 
       <div className="lp-plans">
         {plans.map((plan, index) => {
           const price = priceFor(plan, cycle);
-          const saving = cycle === 'yearly' ? yearlySaving(plan) : null;
+          const saving = cycle === 'yearly' ? yearlySaving(plan, copy) : null;
           return (
             <article key={plan.id} className={`lp-plan${plan.featured ? ' lp-plan-featured' : ''}`}>
-              {plan.featured && <span className="lp-pill">Most chosen</span>}
+              {plan.featured && <span className="lp-pill">{copy.mostChosen}</span>}
               <span className="lp-plan-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
               <h3>{plan.name}</h3>
               <p className="lp-plan-tag">{plan.tagline}</p>
@@ -86,16 +91,16 @@ export function PricingSection() {
                 {/* A zero means this package is not sold on this cycle —
                     "€0" would read as free rather than unavailable. */}
                 <b>{price > 0 ? formatMoney(price, plan.currency) : '—'}</b>
-                {price > 0 && <span>{CYCLES.find((c) => c.key === cycle)?.suffix}</span>}
+                {price > 0 && <span>{copy[CYCLES.find((c) => c.key === cycle)?.suffix ?? 'once'] as string}</span>}
               </div>
               <p className="lp-price-note">
-                {price > 0 ? saving ?? ' ' : `Not available as a ${cycle} plan`}
+                {price > 0 ? saving ?? ' ' : copy.notAvailableAs(cycle)}
               </p>
 
               <ul className="lp-feats">
-                <li>Unlimited events</li>
-                <li>{plan.storageLimitBytes==null?'Storage allowance to be confirmed':`${plan.storageLimitBytes/1_000_000_000} GB storage per wedding`}</li>
-                <li>2 days free</li>
+                <li>{copy.unlimitedEvents}</li>
+                <li>{plan.storageLimitBytes==null?copy.storageTbc:copy.storage(plan.storageLimitBytes/1_000_000_000)}</li>
+                <li>{copy.freeDays}</li>
                 {(plan.highlights ?? []).map((highlight) => <li key={highlight}>{highlight}</li>)}
               </ul>
 
@@ -108,7 +113,7 @@ export function PricingSection() {
                   disabled={price <= 0}
                   onClick={() => choose(plan)}
                 >
-                  {price > 0 ? 'Choose this package' : 'Not available'}
+                  {price > 0 ? copy.choose : copy.notAvailable}
                 </button>
               </div>
             </article>

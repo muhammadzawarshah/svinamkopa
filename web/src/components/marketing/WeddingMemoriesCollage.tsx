@@ -3,10 +3,12 @@
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useLandingCopy } from './LandingLang';
 
 type Memory = { src: string; alt: string; caption: string };
 
 export function WeddingMemoriesCollage({ memories }: { memories: Memory[] }) {
+  const copy = useLandingCopy().memories;
   const [current, setCurrent] = useState(0);
   const [playing, setPlaying] = useState(false);
   const count = memories.length;
@@ -32,12 +34,12 @@ export function WeddingMemoriesCollage({ memories }: { memories: Memory[] }) {
   return (
     <section className="sage-memories" aria-labelledby="memories-title">
       <div className="sage-container sage-section-heading">
-        <p className="sage-eyebrow">Every picture, a little story</p>
-        <h2 id="memories-title">All the moments. All the love.</h2>
-        <p className="sage-description">The big celebrations and the little in-between moments, brought together.</p>
+        <p className="sage-eyebrow">{copy.eyebrow}</p>
+        <h2 id="memories-title">{copy.title}</h2>
+        <p className="sage-description">{copy.description}</p>
       </div>
       <div className="sage-container">
-        <div className="sage-collage" role="region" aria-roledescription="carousel" aria-label="Wedding memories photo slideshow" tabIndex={0}
+        <div className="sage-collage" role="region" aria-roledescription="carousel" aria-label={copy.label} tabIndex={0}
           onKeyDown={event => {
             if (event.altKey || event.ctrlKey || event.metaKey) return;
             if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
