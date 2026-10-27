@@ -3,30 +3,30 @@
   --sage: #7c8069; --sage-dark: #60664f; --ink: #555c4c; --ink-2: #76766f;
   --rose: #7c8069; --rose-deep: #60664f; --rose-soft: #d6d8cc; --blush-2: #f2f0e9;
   --white: #fcfaf6; --line: #e5e1d8; --display: var(--font-serif), Georgia, serif;
-  --body: var(--font-karla), Arial, sans-serif;
-  color: var(--ink); background: #fcfaf6; font-family: var(--body); font-weight: 400;
-  overflow: clip; line-height: 1.65;
+  --body: var(--type-family-body);
+  color: var(--ink); background: #fcfaf6;
+  overflow: clip;
 }
 .sage-home .sage-container { width: min(1180px, 100%); padding-inline: 40px; margin-inline: auto; }
-.sage-home h1, .sage-home h2, .sage-home h3 { color: var(--ink); font-family: var(--display); font-weight: 400; }
-.sage-home h2 { margin: 0; font-size: clamp(42px, 4.8vw, 66px); line-height: .98; letter-spacing: -.045em; }
-.sage-home .sage-eyebrow { margin: 0 0 22px; color: #71775f; font-size: 11px; font-weight: 400; line-height: 1.5; letter-spacing: .28em; text-transform: uppercase; }
-.sage-home .sage-description { margin: 23px 0 30px; color: #797b73; font-size: 17px; line-height: 1.75; font-weight: 400; }
+.sage-home h1, .sage-home h2, .sage-home h3 { color: var(--ink); }
+.sage-home h2 { margin: 0; }
+.sage-home .sage-eyebrow { margin: 0 0 22px; color: #71775f; text-transform: uppercase; }
+.sage-home .sage-description { margin: 23px 0 30px; color: #797b73; }
 .sage-home .sage-button, .sage-home .lp-btn, .sage-home .lph-dash {
   display: inline-flex; align-items: center; justify-content: center; gap: 15px;
   min-height: 48px; padding: 13px 27px; border: 1px solid var(--sage); border-radius: 999px;
-  background: var(--sage); color: #fff; box-shadow: none; font-family: var(--body); font-size: 13px; font-weight: 500;
-  line-height: 1.4; text-decoration: none; cursor: pointer; transition: background .2s, border-color .2s;
+  background: var(--sage); color: #fff; box-shadow: none;
+  text-decoration: none; cursor: pointer; transition: background .2s, border-color .2s;
 }
 .sage-home :is(.sage-button, .lp-btn, .lph-dash):hover { background: var(--sage-dark); border-color: var(--sage-dark); color: #fff; transform: none; }
 .sage-home :is(.sage-button-outline, .lp-btn-ghost) { background: transparent; color: var(--ink); border-color: #969c89; }
 .sage-home :is(.sage-button, .sage-text-link) svg { width: 16px; height: 16px; }
-.sage-home .sage-text-link { display: inline-flex; align-items: center; gap: 12px; font-size: 13px; color: var(--sage-dark); }
+.sage-home .sage-text-link { display: inline-flex; align-items: center; gap: 12px; color: var(--sage-dark); }
 .sage-home a:focus-visible, .sage-home button:focus-visible, .sage-home summary:focus-visible { outline: 2px solid var(--sage-dark); outline-offset: 5px; }
 .sage-home :is(section, details[id]) { scroll-margin-top: 100px; }
 .sage-home .sage-botanical { position: absolute; width: 180px; height: auto; color: #93997b; pointer-events: none; }
 /* Navigation */
-.sage-home .sage-brand { display: inline-flex; align-items: center; flex-shrink: 0; line-height: 0; }
+.sage-home .sage-brand { display: inline-flex; align-items: center; flex-shrink: 0; }
 .sage-home .sage-brand-logo { display: block; width: 72px; height: 72px; object-fit: contain; border-radius: 50%; }
 .sage-home .sage-footer .sage-brand-logo { width: 96px; height: 96px; }
 @media (max-width: 620px) {
@@ -36,14 +36,14 @@
 .sage-home .lph-header { position: sticky; top: 0; z-index: 60; background: #fcfaf6f5; border-bottom: 1px solid #eae6dd70; backdrop-filter: blur(16px); }
 .sage-home .sage-header-inner { width: min(1340px, 100%); height: 84px; min-height: 84px; margin: auto; padding: 6px 48px; display: flex; align-items: center; justify-content: space-between; gap: 28px; }
 .sage-home .lph-nav { display: flex; align-items: center; gap: 28px; }
-.sage-home .lp-nav-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0; font-size: 12px; font-weight: 400; color: #707366; }
+.sage-home .lp-nav-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0; color: #707366; }
 .sage-home .lp-nav-link > span { position: relative; }
 .sage-home .lp-nav-link > span::after { content: ''; position: absolute; left: 0; right: 0; bottom: -9px; height: 1px; background: var(--sage); transform: scaleX(0); transition: transform .2s; }
 .sage-home .lp-nav-link:hover > span::after, .sage-home .lp-nav-link[aria-current="location"] > span::after { transform: scaleX(1); }
 .sage-home .lph-header-actions { display: flex; align-items: center; gap: 18px; }
 .sage-home .lp-nav-signin {
   display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0;
-  font-size: 12px; color: #707366; white-space: nowrap; background: transparent;
+  color: #707366; white-space: nowrap; background: transparent;
   transition: color .2s;
 }
 .sage-home .lp-nav-signin > span { position: relative; }
@@ -58,7 +58,7 @@
 .sage-home .lp-nav-signin:hover > span::after,
 .sage-home .lp-nav-signin:focus-visible > span::after { transform: scaleX(1); }
 .sage-home .lp-nav-signin:active { color: #424b36; }
-.sage-home .lph-dash { min-height: 42px; padding: 11px 22px; font-size: 12px; white-space: nowrap; }
+.sage-home .lph-dash { min-height: 42px; padding: 11px 22px; white-space: nowrap; }
 .sage-home .lph-dash svg { width: 14px; height: 14px; }
 .sage-home .lph-menu-toggle { display: none; }
 /* Hero Section — Western Sage Editorial with Phone App Mockup */
@@ -86,31 +86,31 @@
 .sage-home .sage-hero .sage-eyebrow {
   margin: 0 0 18px;
   color: #8c907b;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.28em;
+
+
+
   text-transform: uppercase;
 }
 .sage-home .sage-hero h1 {
   margin: 0;
-  font-family: var(--display);
-  font-size: clamp(54px, 5.2vw, 80px);
-  line-height: 0.94;
-  letter-spacing: -0.04em;
+
+
+
+
   color: #444a3a;
-  font-weight: 400;
+
 }
 .sage-home .sage-hero h1 em {
-  font-style: italic;
-  font-family: var(--display);
+
+
   color: #b08d81;
-  font-weight: 400;
+
 }
 .sage-home .sage-hero .sage-description {
   max-width: 440px;
   margin: 22px 0 32px;
-  font-size: 16px;
-  line-height: 1.7;
+
+
   color: #6e7264;
 }
 .sage-home .sage-actions {
@@ -123,8 +123,8 @@
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font-size: 13.5px;
-  font-weight: 500;
+
+
   color: #555c4c;
   text-decoration: none;
   cursor: pointer;
@@ -181,8 +181,8 @@
   top: 50%;
   right: 3.5%;
   color: #b08d81;
-  font-size: clamp(26px, 2.6vw, 38px);
-  line-height: 1.12;
+
+
   text-align: center;
   transform: translateY(-50%) rotate(-6deg);
 }
@@ -203,29 +203,29 @@
 }
 @media (max-width: 960px) {
   .sage-home .sage-hero-inner {
-    grid-template-columns: 1fr;
-    text-align: center;
-    min-height: 0;
-    padding-block: 40px 0;
+  grid-template-columns: 1fr;
+  text-align: center;
+  min-height: 0;
+  padding-block: 40px 0;
   }
   .sage-home .sage-hero-copy {
-    max-width: 600px;
-    margin-inline: auto;
+  max-width: 600px;
+  margin-inline: auto;
   }
   .sage-home .sage-hero .sage-description {
-    margin-inline: auto;
+  margin-inline: auto;
   }
   .sage-home .sage-actions {
-    justify-content: center;
+  justify-content: center;
   }
   /* Stacked: the photo sits under the copy and fades in from the top. */
   .sage-home .sage-hero-scene {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 3 / 2;
-    max-height: 560px;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 84%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 84%, transparent 100%);
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  max-height: 560px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 84%, transparent 100%);
   }
 }
 .sage-home .sage-feature-band { background: #fcfaf6; border-bottom: 1px solid #eeebe3; }
@@ -234,8 +234,8 @@
 .sage-home .sage-features li:first-child { padding-left: 0; }
 .sage-home .sage-features li + li { border-left: 1px solid #d4d2c7; }
 .sage-home .sage-features svg { width: 33px; height: 33px; flex-shrink: 0; stroke-width: 1.25; }
-.sage-home .sage-features b { display: block; font-size: 13px; color: #787b70; font-weight: 400; }
-.sage-home .sage-features span { display: block; margin-top: 4px; font-size: 11px; color: #85867e; }
+.sage-home .sage-features b { display: block; color: #787b70; }
+.sage-home .sage-features span { display: block; margin-top: 4px; color: #85867e; }
 /* Story and gallery */
 .sage-home .sage-story { padding: 75px 0 65px; }
 .sage-home .sage-story-grid { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 95px; }
@@ -244,7 +244,7 @@
 .sage-home .sage-arch { position: relative; height: 365px; overflow: hidden; border-radius: 220px 220px 0 0; }
 .sage-home .sage-arch img { object-fit: cover; object-position: 49% center; }
 .sage-home .sage-story-art .sage-botanical { width: 140px; left: -85px; bottom: 6px; transform: rotate(-14deg); }
-.sage-home .sage-photo-caption { position: absolute; top: 14px; right: -71px; font-size: 9px; letter-spacing: .22em; text-transform: uppercase; transform: rotate(49deg); color: #949074; }
+.sage-home .sage-photo-caption { position: absolute; top: 14px; right: -71px; text-transform: uppercase; transform: rotate(49deg); color: #949074; }
 .sage-home .sage-story-copy { max-width: 390px; }
 .sage-home .sage-gallery { padding: 65px 0 25px; background: #f3f1eb; }
 .sage-home .sage-gallery-grid { display: grid; grid-template-columns: .9fr 1.6fr; gap: 68px; align-items: center; }
@@ -256,7 +256,7 @@
 .sage-home .sage-gallery-tall { grid-row: span 2; }
 .sage-home .sage-gallery-photos .sage-botanical { right: -90px; bottom: -20px; width: 140px; transform: rotate(15deg); z-index: 1; }
 .sage-home .sage-more { margin-top: 35px; }
-.sage-home .sage-more > summary { cursor: pointer; list-style: none; width: fit-content; margin-left: auto; padding: 10px 0; font-size: 12px; color: #747866; }
+.sage-home .sage-more > summary { cursor: pointer; list-style: none; width: fit-content; margin-left: auto; padding: 10px 0; color: #747866; }
 .sage-home summary::-webkit-details-marker { display: none; }
 .sage-home .sage-more > summary span { margin-left: 20px; }
 .sage-home .sage-extra-photos { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; padding: 24px 0; }
@@ -265,23 +265,23 @@
 .sage-home .sage-packages { position: relative; padding: 65px 0 80px; }
 .sage-home .sage-packages > .sage-botanical { right: -40px; top: 12px; width: 200px; transform: rotate(-30deg); opacity: .65; }
 .sage-home .sage-section-heading { position: relative; text-align: center; margin-bottom: 30px; }
-.sage-home .sage-section-heading h2 { font-size: clamp(36px, 4.2vw, 52px); }
+
 .sage-home .sage-section-heading .sage-eyebrow { margin-bottom: 12px; }
-.sage-home .sage-section-heading .sage-description { margin: 15px 0 0; font-size: 14px; }
+.sage-home .sage-section-heading .sage-description { margin: 15px 0 0; }
 .sage-home .lp-toggle { display: inline-flex; gap: 4px; padding: 5px; background: #efeee7; border: 1px solid #e5e3d9; border-radius: 99px; margin-bottom: 30px; }
-.sage-home .lp-toggle button { border: 0; border-radius: 99px; padding: 9px 22px; background: transparent; color: #717666; font-family: var(--body); font-size: 12px; cursor: pointer; }
+.sage-home .lp-toggle button { border: 0; border-radius: 99px; padding: 9px 22px; background: transparent; color: #717666; cursor: pointer; }
 .sage-home .lp-toggle button[aria-pressed="true"] { color: white; background: var(--sage); box-shadow: none; }
 .sage-home .lp-plans { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 22px; align-items: stretch; margin: 0 auto; max-width: 1000px; }
 .sage-home .lp-plan { position: relative; display: flex; flex-direction: column; padding: 28px; border: 1px solid #e6e2d9; border-radius: 7px; background: #fcfaf6; box-shadow: 0 4px 16px #5c5d4504; color: var(--ink); transform: none; }
 .sage-home .lp-plan-featured { background: #f2ebe3; border-color: #e7d9ca; transform: none; }
-.sage-home .lp-plan h3 { margin: 0 0 8px; font-size: 31px; line-height: 1.1; letter-spacing: -.035em; }
-.sage-home .lp-plan-number { font: 11px var(--body); color: #8d907f; margin-bottom: 20px; }
-.sage-home .lp-plan-tag { font-size: 13px; color: #7d8074; }
-.sage-home .lp-pill { position: absolute; top: -13px; right: 20px; background: var(--sage); color: white; border: 0; padding: 5px 14px; border-radius: 99px; font-size: 10px; letter-spacing: .06em; }
+.sage-home .lp-plan h3 { margin: 0 0 8px; }
+.sage-home .lp-plan-number { color: #8d907f; margin-bottom: 20px; }
+.sage-home .lp-plan-tag { color: #7d8074; }
+.sage-home .lp-pill { position: absolute; top: -13px; right: 20px; background: var(--sage); color: white; border: 0; padding: 5px 14px; border-radius: 99px; }
 .sage-home .lp-price { margin-top: 15px; color: var(--ink); }
-.sage-home .lp-price b { font-family: var(--display); font-size: 51px; font-weight: 400; }
-.sage-home .lp-price span, .sage-home .lp-price-note { color: #818374; font-size: 12px; }
-.sage-home .lp-feats { padding-left: 18px; color: #74796c; font-size: 13px; margin-block: 20px 28px; }
+
+.sage-home .lp-price span, .sage-home .lp-price-note { color: #818374; }
+.sage-home .lp-feats { padding-left: 18px; color: #74796c; margin-block: 20px 28px; }
 .sage-home .lp-feats li::marker { color: var(--sage); }
 .sage-home .lp-plan-foot { margin-top: auto; padding-top: 10px; }
 .sage-home .lp-plan-perf { display: none; }
@@ -289,25 +289,25 @@
 .sage-home .sage-how { padding: 65px 0 75px; background: #f3f1eb; }
 .sage-home .sage-steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 32px; list-style: none; padding: 0; margin: 48px 0 0; }
 .sage-home .sage-steps li { border-top: 1px solid #d6d6c8; padding-top: 20px; }
-.sage-home .sage-steps li > span { color: #969a86; font-size: 12px; letter-spacing: .15em; }
-.sage-home .sage-steps h3 { font-size: 26px; margin: 17px 0 10px; line-height: 1.1; }
-.sage-home .sage-steps p { font-size: 14px; color: #7b7e72; margin: 0; }
+.sage-home .sage-steps li > span { color: #969a86; }
+.sage-home .sage-steps h3 { margin: 17px 0 10px; }
+.sage-home .sage-steps p { color: #7b7e72; margin: 0; }
 .sage-home .sage-faq { padding: 85px 0; }
 .sage-home .sage-faq-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 85px; }
 .sage-home .sage-faq-grid .sage-description { max-width: 340px; }
 .sage-home .sage-faq details { border-bottom: 1px solid #dedfd3; }
-.sage-home .sage-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 18px; list-style: none; cursor: pointer; padding: 20px 0; font-size: 14px; line-height: 1.5; }
-.sage-home .sage-faq summary span { flex-shrink: 0; font-size: 23px; font-weight: 300; transition: transform .2s; }
+.sage-home .sage-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 18px; list-style: none; cursor: pointer; padding: 20px 0; }
+.sage-home .sage-faq summary span { flex-shrink: 0; transition: transform .2s; }
 .sage-home .sage-faq details[open] summary span { transform: rotate(45deg); }
-.sage-home .sage-faq details p { margin: 0 25px 22px 0; color: #7b7e72; font-size: 14px; }
+.sage-home .sage-faq details p { margin: 0 25px 22px 0; color: #7b7e72; }
 /* Closing invitation and footer share the landing page's warm, quiet palette. */
 .sage-home .sage-closing { position: relative; isolation: isolate; overflow: hidden; padding: 55px 0 58px; text-align: center; background: #44483b; }
 .sage-home .sage-closing-photo { position: absolute; inset: 0; z-index: -2; }
 .sage-home .sage-closing-photo img { object-fit: cover; object-position: center 57%; }
 .sage-home .sage-closing::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#20261e50,#20261ebd 35%,#20261ebd 65%,#20261e50); }
 .sage-home .sage-closing-content { position: relative; }
-.sage-home .sage-closing h2 { color: #fffaf0; font-size: clamp(42px,4.5vw,62px); line-height: .98; text-shadow: 0 2px 18px #20261e35; }
-.sage-home .sage-closing .sage-description { color: #f5f2e8; font-size: 15px; line-height: 1.6; margin: 18px auto 26px; max-width: 560px; }
+.sage-home .sage-closing h2 { color: #fffaf0; text-shadow: 0 2px 18px #20261e35; }
+.sage-home .sage-closing .sage-description { color: #f5f2e8; margin: 18px auto 26px; max-width: 560px; }
 .sage-home .sage-closing-actions { display: flex; align-items: center; justify-content: center; gap: 18px; }
 .sage-home .sage-closing .lp-btn { background: #f7efd5; border-color: #f7efd5; color: #4e5642; min-height: 48px; padding-inline: 30px; }
 .sage-home .sage-closing .lp-btn:hover { background: #fff9e8; border-color: #fff9e8; }
@@ -316,16 +316,16 @@
 .sage-home .sage-footer { padding: 0; background: #fcfaf6; border-top: 1px solid #e2e2d6; }
 .sage-home .sage-footer-main { display: grid; grid-template-columns: auto 1fr auto; gap: 42px; align-items: center; padding-block: 38px 32px; }
 .sage-home .sage-footer-nav { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px 25px; }
-.sage-home .sage-footer-nav a { font-size: 13px; color: #606853; padding-block: 5px; }
+.sage-home .sage-footer-nav a { color: #606853; padding-block: 5px; }
 .sage-home .sage-footer a { transition: color .2s; }
 .sage-home .sage-footer a:hover { color: #3e4832; }
-.sage-home .sage-footer-note { margin: 0; font-size: 12px; color: #858975; text-align: right; white-space: nowrap; line-height: 1.8; }
+.sage-home .sage-footer-note { margin: 0; color: #858975; text-align: right; white-space: nowrap; }
 .sage-home .sage-footer-note svg { display: inline-block; width: 12px; height: 12px; fill: #8b9278; stroke: #8b9278; vertical-align: -1px; margin-left: 3px; }
 .sage-home .sage-footer-note span { display: block; }
 .sage-home .sage-footer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid #e5e4d9; padding-block: 19px 22px; color: #818574; }
-.sage-home .sage-footer-bottom p { margin: 0; font-size: 11px; }
-.sage-home .sage-legal { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; font-size: 11px; }
-.sage-home .sage-legal .lp-navlink { font-size: inherit; font-weight: 400; color: inherit; padding: 0; }
+.sage-home .sage-footer-bottom p { margin: 0; }
+.sage-home .sage-legal { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; }
+.sage-home .sage-legal .lp-navlink { color: inherit; padding: 0; }
 @media (max-width: 1100px) {
   .sage-home .sage-header-inner { padding-inline: 28px; gap: 18px; }
   .sage-home .lph-nav { gap: 19px; }
@@ -335,7 +335,7 @@
   .sage-home .sage-story-grid { gap: 55px; }
   .sage-home .sage-gallery-grid { gap: 35px; }
   .sage-home .sage-features li { gap: 12px; padding-inline: 15px; }
-  .sage-home .sage-features b { font-size: 12px; }
+
 }
 @media (max-width: 860px) {
   .sage-home .sage-container { padding-inline: 28px; }
@@ -349,8 +349,8 @@
   .sage-home .lph-menu-toggle svg { width: 20px; height: 20px; }
   .sage-home .lph-nav { display: none; position: absolute; left: 0; right: 0; top: 100%; padding: 16px 28px 24px; background: #fcfaf6; border-bottom: 1px solid #dedfd3; }
   .sage-home .lph-nav[data-open="true"] { display: grid; gap: 0; }
-  .sage-home .lp-nav-link { min-height: 46px; font-size: 14px; }
-  .sage-home .sage-hero h1 { font-size: 78px; }
+  .sage-home .lp-nav-link { min-height: 46px; }
+
   .sage-home .sage-hero-copy { max-width: 420px; }
   .sage-home .sage-hero::after { background: linear-gradient(90deg,#f7f5ef 0%,#f7f5ef 27%,#f7f5efcf 44%,#f7f5ef20 80%); }
   .sage-home .sage-hero-photo { left: 0; }
@@ -361,42 +361,42 @@
   .sage-home .sage-story-grid { gap: 35px; }
   .sage-home .sage-story-art { width: 90%; }
   .sage-home .sage-story-art .sage-botanical { left: -45px; width: 110px; }
-  .sage-home .sage-photo-caption { right: -50px; font-size: 8px; }
+  .sage-home .sage-photo-caption { right: -50px; }
   .sage-home .sage-arch { height: 330px; }
   .sage-home .sage-gallery-grid { grid-template-columns: 1fr 1.4fr; gap: 26px; }
   .sage-home .sage-gallery-photos { grid-template-rows: 145px 145px; gap: 10px; }
-  .sage-home .sage-description { font-size: 15px; }
+
   .sage-home .sage-faq-grid { gap: 40px; }
   .sage-home .lp-plan { padding: 22px 18px; }
   .sage-home .lp-plans { gap: 14px; }
-  .sage-home .lp-plan .lp-btn { font-size: 12px; padding-inline: 12px; }
+  .sage-home .lp-plan .lp-btn { padding-inline: 12px; }
   .sage-home .sage-steps { grid-template-columns: repeat(2,1fr); gap: 30px; }
 }
 @media (max-width: 620px) {
   .sage-home .sage-container { padding-inline: 23px; }
   .sage-home .sage-header-inner { padding: 6px 18px; gap: 12px; height: 72px; min-height: 72px; }
-  .sage-home .lph-header-actions .lph-dash { font-size: 10px; min-height: 38px; padding: 10px 13px; gap: 6px; }
+  .sage-home .lph-header-actions .lph-dash { min-height: 38px; padding: 10px 13px; gap: 6px; }
   .sage-home .lph-header-actions .lph-dash svg { display: none; }
   .sage-home .sage-hero-inner { display: block; min-height: 0; }
   .sage-home .sage-hero-photo { inset: 335px 0 0; }
   .sage-home .sage-hero-photo img { object-position: 78% 30%; }
   .sage-home .sage-hero::after { background: linear-gradient(180deg,#f7f5ef 0%,#f7f5ef 36%,#f7f5efc9 46%,transparent 65%); }
   .sage-home .sage-hero-copy { padding: 40px 0 0; max-width: 100%; position: relative; z-index: 2; }
-  .sage-home .sage-eyebrow { font-size: 9px; margin-bottom: 18px; }
+  .sage-home .sage-eyebrow { margin-bottom: 18px; }
   .sage-home .sage-hero .sage-eyebrow { margin-bottom: 20px; }
-  .sage-home .sage-hero h1 { font-size: clamp(64px,17vw,88px); line-height: .85; }
-  .sage-home .sage-hero .sage-description { max-width: 310px; font-size: 14px; line-height: 1.65; margin: 22px 0; }
+
+  .sage-home .sage-hero .sage-description { max-width: 310px; margin: 22px 0; }
   .sage-home .sage-actions { gap: 17px; flex-wrap: wrap; }
-  .sage-home .sage-actions .sage-button { min-height: 43px; padding: 12px 19px; font-size: 11px; gap: 10px; }
-  .sage-home .sage-text-link { font-size: 11px; gap: 8px; }
+  .sage-home .sage-actions .sage-button { min-height: 43px; padding: 12px 19px; gap: 10px; }
+  .sage-home .sage-text-link { gap: 8px; }
   .sage-home .sage-hero-leaves { width: 145px; right: -50px; top: -25px; opacity: .4; }
-  .sage-home .sage-handwritten { right: 22px; bottom: 25px; font-size: 24px; }
+  .sage-home .sage-handwritten { right: 22px; bottom: 25px; }
   .sage-home .sage-features { gap: 25px 0; }
   .sage-home .sage-features li { gap: 10px; padding-inline: 12px 0; align-items: flex-start; }
   .sage-home .sage-features svg { width: 26px; height: 26px; }
-  .sage-home .sage-features b { font-size: 11px; }
-  .sage-home .sage-features span { font-size: 10px; max-width: 115px; }
-  .sage-home h2 { font-size: 49px; }
+
+  .sage-home .sage-features span { max-width: 115px; }
+
   .sage-home .sage-story { padding: 50px 0; }
   .sage-home .sage-story-grid { grid-template-columns: 1fr; gap: 38px; }
   .sage-home .sage-story-art { width: 75%; max-width: 300px; }
@@ -413,21 +413,20 @@
   .sage-home .sage-extra-photos figure { height: 300px; }
   .sage-home .sage-packages { padding-block: 50px; }
   .sage-home .sage-packages > .sage-botanical { width: 130px; right: -65px; }
-  .sage-home .sage-section-heading h2 { font-size: 40px; }
+
   .sage-home .lp-plans { grid-template-columns: 1fr; max-width: 400px; gap: 25px; }
   .sage-home .lp-plan { padding: 28px; }
   .sage-home .lp-toggle button { padding-inline: 20px; }
   .sage-home .sage-how { padding-block: 50px; }
   .sage-home .sage-steps { gap: 25px 20px; margin-top: 30px; }
-  .sage-home .sage-steps h3 { font-size: 25px; }
-  .sage-home .sage-steps p { font-size: 13px; }
+
   .sage-home .sage-faq { padding-block: 50px; }
   .sage-home .sage-faq-grid { grid-template-columns: 1fr; gap: 15px; }
   .sage-home .sage-faq-grid .sage-description { max-width: 100%; }
   .sage-home .sage-closing { padding-block: 45px; }
   .sage-home .sage-closing::before { background: #20261ea8; }
-  .sage-home .sage-closing h2 { font-size: clamp(39px,10vw,52px); }
-  .sage-home .sage-closing .sage-description { font-size: 14px; max-width: 330px; }
+
+  .sage-home .sage-closing .sage-description { max-width: 330px; }
   .sage-home .sage-closing-break { display: none; }
   .sage-home .sage-closing-actions { flex-direction: column; gap: 12px; }
   .sage-home .sage-closing-actions > a { width: min(285px,100%); }
@@ -460,7 +459,7 @@
 .sage-home .sage-memory-frame-6 { bottom: 4%; right: 5%; width: 27%; height: 37%; transform: rotate(-9deg); z-index: 4; }
 .sage-home .sage-memory-main { position: absolute; left: 30%; top: 12%; width: 42%; height: 77%; z-index: 2; border: 8px solid #fffdf6; background: #e4dcca; box-shadow: 0 12px 40px #514a323d; transform: rotate(-5deg); }
 .sage-home .sage-memory-main img { object-fit: cover; object-position: 65% center; }
-.sage-home .sage-memory-main figcaption { position: absolute; inset: auto 0 0; color: #fffdf5; background: linear-gradient(transparent,#272d22ae); padding: 32px 15px 14px; font: italic clamp(17px,2.1vw,28px)/1.2 var(--display); text-align: center; }
+.sage-home .sage-memory-main figcaption { position: absolute; inset: auto 0 0; color: #fffdf5; background: linear-gradient(transparent,#272d22ae); padding: 32px 15px 14px; text-align: center; }
 .sage-home .sage-collage-play { position: absolute; left: 51%; top: 48%; z-index: 6; transform: translate(-50%,-50%); width: 82px; height: 82px; display: grid; place-items: center; border: 2px solid #fffaf0; border-radius: 50%; background: #303a2f45; color: #fffaf0; backdrop-filter: blur(3px); cursor: pointer; box-shadow: 0 3px 20px #22251c33; transition: background .2s; }
 .sage-home .sage-collage-play:hover { background: #303a2f99; }
 .sage-home .sage-collage-play svg { width: 32px; height: 32px; fill: currentColor; stroke-width: 1; }
@@ -474,9 +473,9 @@
 .sage-home .sage-petal-2 { top: 20%; right: 20%; transform: rotate(-25deg); }
 .sage-home .sage-petal-3 { bottom: 9%; left: 46%; transform: rotate(-15deg); }
 .sage-home .sage-collage-controls { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 20px; }
-.sage-home .sage-collage-status { margin: 0; font-size: 13px; color: #69715c; }
-.sage-home .sage-collage-status span { display: inline-block; margin-left: 18px; font-size: 11px; color: #8a8e7e; letter-spacing: .1em; }
-.sage-home .sage-collage-toggle { display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 10px 0 10px 12px; font: 12px var(--body); color: #60694f; cursor: pointer; }
+.sage-home .sage-collage-status { margin: 0; color: #69715c; }
+.sage-home .sage-collage-status span { display: inline-block; margin-left: 18px; color: #8a8e7e; }
+.sage-home .sage-collage-toggle { display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 10px 0 10px 12px; color: #60694f; cursor: pointer; }
 .sage-home .sage-collage-toggle:hover { color: #354329; text-decoration: underline; text-underline-offset: 5px; }
 .sage-home .sage-collage-toggle svg { width: 14px; height: 14px; }
 @media (max-width: 620px) {
@@ -484,7 +483,7 @@
   .sage-home .sage-collage { aspect-ratio: 4 / 5; }
   .sage-home .sage-memory-frame { border-width: 4px; }
   .sage-home .sage-memory-main { left: 19%; top: 20%; width: 63%; height: 61%; border-width: 5px; }
-  .sage-home .sage-memory-main figcaption { font-size: 21px; padding-inline: 7px; }
+  .sage-home .sage-memory-main figcaption { padding-inline: 7px; }
   .sage-home .sage-memory-frame-1 { top: 5%; left: 4%; width: 32%; height: 28%; }
   .sage-home .sage-memory-frame-2 { top: 3%; left: 33%; width: 31%; height: 25%; }
   .sage-home .sage-memory-frame-3 { bottom: 6%; left: 3%; width: 35%; height: 25%; }
@@ -497,9 +496,9 @@
   .sage-home .sage-collage-prev { left: 6px; }
   .sage-home .sage-collage-next { right: 6px; }
   .sage-home .sage-collage-controls { gap: 6px; align-items: flex-start; }
-  .sage-home .sage-collage-status { max-width: 57%; font-size: 12px; }
+  .sage-home .sage-collage-status { max-width: 57%; }
   .sage-home .sage-collage-status span { display: block; margin: 5px 0 0; }
-  .sage-home .sage-collage-toggle { font-size: 11px; white-space: nowrap; padding-top: 0; }
+  .sage-home .sage-collage-toggle { white-space: nowrap; padding-top: 0; }
   .sage-home .sage-petal { width: 25px; height: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {

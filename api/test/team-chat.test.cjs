@@ -14,6 +14,7 @@ const { TeamChatModule } = require('../dist/platform/team-chat/team-chat.module'
 const { ensureTeamChatSchema } = require('../dist/platform/team-chat/team-chat.schema');
 const { PlatformRole, TenantStatus } = require('../dist/platform/platform.enums');
 const { StaffJobRole } = require('../dist/platform/organizations/staff-job-role');
+const defaultDueAt = new Date(Date.now() + 30 * 86400000).toISOString();
 const schema = 'wedding_chat_test_' + randomUUID().replaceAll('-', '');
 let bootstrap, app, db, base, jwt, orgA, orgB, ownerA, ownerB, staffA, staffB, couple, weddingA, weddingA2, weddingB;
 async function account(organizationId, role, extra = {}) {
@@ -22,6 +23,7 @@ async function account(organizationId, role, extra = {}) {
 }
 async function request(user, route, method = 'GET', body) {
   if (method === 'POST' && route.endsWith('/tasks') && body && !Object.hasOwn(body, 'tenantId')) body = { ...body, tenantId: weddingA.id };
+  if (method === 'POST' && route.endsWith('/tasks') && body && !Object.hasOwn(body, 'dueAt')) body = { ...body, dueAt: defaultDueAt };
   const response = await fetch(base + route, { method, headers: { 'Content-Type': 'application/json', ...(user ? { Authorization: `Bearer ${user.token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
   return { status: response.status, body: await response.json() };
 }
@@ -280,7 +282,7 @@ test('failed notification insert rolls back completion and can safely retry', as
   try {
     assert.equal((await request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST')).status, 500);
     assert.equal((await db.query('SELECT "completedAt" FROM team_tasks WHERE id=$1', [task.id]))[0].completedAt, null);
-    assert.equal((await db.query('SELECT count(*)::int AS count FROM team_messages WHERE body LIKE $1', ['%Atomic completion%']))[0].count, 0);
+    assert.equal((await db.query('SELECT count(*)::int AS count FROM team_messages WHERE body LIKE $1 AND "senderId"=$2', ['%Atomic completion%', staffA[0].id]))[0].count, 0);
 
   } finally { await db.query('ALTER TABLE platform_notifications DROP CONSTRAINT test_notification_failure'); }
   assert.equal((await request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST')).status, 201);
@@ -295,6 +297,131 @@ test('failed automatic chat insert rolls back both completion and notification',
     assert.equal((await db.query('SELECT count(*)::int AS count FROM platform_notifications WHERE "dedupeKey"=$1', ['team-task-completed:' + task.id]))[0].count, 0);
   } finally { await db.query('ALTER TABLE team_messages DROP CONSTRAINT test_completion_message_failure'); }
   assert.equal((await request(staffA[0], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST')).status, 201);
-  assert.equal((await db.query('SELECT count(*)::int AS count FROM team_messages WHERE body LIKE $1', ['%Chat insertion rollback task%']))[0].count, 1);
+  assert.equal((await db.query('SELECT count(*)::int AS count FROM team_messages WHERE body LIKE $1 AND "senderId"=$2', ['%Chat insertion rollback task%', staffA[0].id]))[0].count, 1);
   assert.equal((await db.query('SELECT count(*)::int AS count FROM platform_notifications WHERE "dedupeKey"=$1', ['team-task-completed:' + task.id]))[0].count, 1);
+});
+
+
+test('assignment requires a future zoned deadline and deadline cannot be changed using a retry ID', async () => {
+  const payload = { title: 'Required deadline', tenantId: weddingA.id, clientTaskId: randomUUID() };
+  for (const dueAt of [undefined, null, '', 'invalid', '2026-02-30T12:00:00Z', '2027-01-01', '2027-01-01T12:00', new Date(Date.now() - 60000).toISOString()]) {
+    assert.equal((await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { ...payload, dueAt })).status, 400, String(dueAt));
+  }
+  const created = await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', payload);
+  assert.equal(created.status, 201); assert.equal(created.body.dueAt, defaultDueAt);
+  assert.equal((await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', { ...payload, dueAt: new Date(Date.now() + 86400000).toISOString() })).status, 409);
+});
+
+test('assignment atomically creates one unread member notification and chat message on concurrent retries', async () => {
+  const payload = { title: 'Prepare the bridal bouquet', tenantId: weddingA.id, clientTaskId: randomUUID(), dueAt: '2030-10-27T15:00:00+05:00' };
+  const results = await Promise.all([request(ownerA, `/${staffA[1].id}/tasks`, 'POST', payload), request(ownerA, `/${staffA[1].id}/tasks`, 'POST', payload)]);
+  assert.ok(results.every(r => r.status === 201)); assert.equal(results[0].body.id, results[1].body.id);
+  const task = results[0].body;
+  assert.equal(task.dueAt, '2030-10-27T10:00:00.000Z');
+  const notices = await db.query('SELECT * FROM platform_notifications WHERE "dedupeKey"=$1', ['team-task-assigned:' + task.id]);
+  assert.equal(notices.length, 1); assert.equal(notices[0].userId, staffA[1].id); assert.equal(notices[0].type, 'task_assigned'); assert.equal(notices[0].readAt, null);
+  for (const text of [payload.title, weddingA.name, ownerA.fullName, '27 Oct 2030', '10:00 UTC']) assert.ok(notices[0].body.includes(text));
+  const messages = await db.getRepository(TeamMessageEntity).findBy({ senderId: ownerA.id, recipientId: staffA[1].id, body: notices[0].body });
+  assert.equal(messages.length, 1); assert.equal(messages[0].readAt, null);
+  assert.ok((await request(staffA[1], `/${ownerA.id}/messages`)).body.messages.some(m => m.id === messages[0].id));
+  const { NotificationsService } = require('../dist/platform/notifications/notifications.service');
+  const inbox = app.get(NotificationsService);
+  assert.ok((await inbox.inbox(staffA[1].id)).items.some(n => n.id === notices[0].id));
+  for (const unrelated of [ownerA, ownerB, staffB, staffA[2]]) {
+    assert.ok(!(await inbox.inbox(unrelated.id)).items.some(n => n.id === notices[0].id));
+    await assert.rejects(() => inbox.markRead(unrelated.id, notices[0].id), { status: 404 });
+  }
+});
+
+test('assignment notification failure rolls back task and chat, then retries once', async () => {
+  const payload = { title: 'Assignment notification rollback', clientTaskId: randomUUID() };
+  await db.query("ALTER TABLE platform_notifications ADD CONSTRAINT test_assignment_failure CHECK (type <> 'task_assigned') NOT VALID");
+  try {
+    assert.equal((await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', payload)).status, 500);
+    assert.equal((await db.query('SELECT count(*)::int AS count FROM team_tasks WHERE "clientTaskId"=$1', [payload.clientTaskId]))[0].count, 0);
+    assert.equal((await db.query('SELECT count(*)::int AS count FROM team_messages WHERE body LIKE $1', ['%Assignment notification rollback%']))[0].count, 0);
+  } finally { await db.query('ALTER TABLE platform_notifications DROP CONSTRAINT test_assignment_failure'); }
+  const created = await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', payload);
+  assert.equal(created.status, 201);
+  assert.equal((await db.query('SELECT count(*)::int AS count FROM platform_notifications WHERE "dedupeKey"=$1', ['team-task-assigned:' + created.body.id]))[0].count, 1);
+});
+
+test('assignment chat failure rolls back task and notification', async () => {
+  const payload = { title: 'Assignment chat rollback', clientTaskId: randomUUID() };
+  await db.query("ALTER TABLE team_messages ADD CONSTRAINT test_assignment_chat_failure CHECK (body NOT LIKE '%Assignment chat rollback%') NOT VALID");
+  try {
+    assert.equal((await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', payload)).status, 500);
+    assert.equal((await db.query('SELECT count(*)::int AS count FROM team_tasks WHERE "clientTaskId"=$1', [payload.clientTaskId]))[0].count, 0);
+    assert.equal((await db.query("SELECT count(*)::int AS count FROM platform_notifications WHERE body LIKE '%Assignment chat rollback%'"))[0].count, 0);
+  } finally { await db.query('ALTER TABLE team_messages DROP CONSTRAINT test_assignment_chat_failure'); }
+  assert.equal((await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', payload)).status, 201);
+});
+
+async function deadlineWorker() {
+  const { TaskDeadlineService } = require('../dist/platform/team-chat/task-deadline.service');
+  const { TeamTaskEntity } = require('../dist/platform/team-chat/team-task.entity');
+  const { NotificationsService } = require('../dist/platform/notifications/notifications.service');
+  return new TaskDeadlineService(db.getRepository(TeamTaskEntity), app.get(NotificationsService));
+}
+const overdueNotices = id => db.query('SELECT * FROM platform_notifications WHERE "dedupeKey"=$1', ['team-task-overdue:' + id]);
+
+test('deadline alerts go only to assignee and organizer, not early, and are duplicate safe across workers/restarts', async () => {
+  const dueAt = new Date(Date.now() + 3600000).toISOString();
+  const created = (await request(ownerA, `/${staffA[2].id}/tasks`, 'POST', { title: 'Arrange ceremony flowers', clientTaskId: randomUUID(), dueAt })).body;
+  const first = await deadlineWorker(), second = await deadlineWorker();
+  await first.sweep(new Date(new Date(dueAt).getTime() - 1));
+  assert.equal((await overdueNotices(created.id)).length, 0);
+  const after = new Date(new Date(dueAt).getTime() + 1);
+  await Promise.all([first.sweep(after), second.sweep(after)]);
+  const rows = await overdueNotices(created.id);
+  assert.equal(rows.length, 2); assert.deepEqual(new Set(rows.map(n => n.userId)), new Set([ownerA.id, staffA[2].id]));
+  assert.ok(rows.every(n => n.type === 'task_overdue' && n.tenantId === weddingA.id && n.body.includes(created.title) && n.body.includes(weddingA.name) && n.body.includes('UTC')));
+  assert.ok((await db.query('SELECT "overdueNotifiedAt" FROM team_tasks WHERE id=$1', [created.id]))[0].overdueNotifiedAt);
+  await (await deadlineWorker()).sweep(after);
+  assert.equal((await overdueNotices(created.id)).length, 2);
+});
+
+test('on-time completions and legacy tasks without deadlines never generate overdue alerts', async () => {
+  const dueAt = new Date(Date.now() + 3600000).toISOString();
+  const created = (await request(ownerA, `/${staffA[3].id}/tasks`, 'POST', { title: 'Complete before deadline', clientTaskId: randomUUID(), dueAt })).body;
+  assert.equal((await request(staffA[3], `/${ownerA.id}/tasks/${created.id}/complete`, 'POST')).status, 201);
+  const legacyId = randomUUID();
+  await db.query('INSERT INTO team_tasks (id,"organizationId","organizerId","assigneeId","clientTaskId",title) VALUES ($1,$2,$3,$4,$5,$6)', [legacyId, orgA.id, ownerA.id, staffA[3].id, randomUUID(), 'Existing legacy task']);
+  await (await deadlineWorker()).sweep(new Date(new Date(dueAt).getTime() + 1));
+  assert.equal((await overdueNotices(created.id)).length, 0); assert.equal((await overdueNotices(legacyId)).length, 0);
+});
+
+test('late completion between deadline and worker sweep still reports the missed deadline', async () => {
+  const task = (await request(ownerA, `/${staffA[4].id}/tasks`, 'POST', { title: 'Finish after deadline', clientTaskId: randomUUID() })).body;
+  const dueAt = new Date(Date.now() - 60000);
+  await db.query('UPDATE team_tasks SET "dueAt"=$1 WHERE id=$2', [dueAt, task.id]);
+  assert.equal((await request(staffA[4], `/${ownerA.id}/tasks/${task.id}/complete`, 'POST')).status, 201);
+  await (await deadlineWorker()).sweep();
+  const rows = await overdueNotices(task.id);
+  assert.equal(rows.length, 2); assert.ok(rows.every(n => n.body.includes('after its deadline')));
+});
+
+test('failed overdue delivery rolls back both recipients and marker and is recovered by the next sweep', async () => {
+  const task = (await request(ownerA, `/${staffA[5].id}/tasks`, 'POST', { title: 'Retry overdue alert', clientTaskId: randomUUID() })).body;
+  await db.query(`UPDATE team_tasks SET "dueAt"=now()-interval '1 minute' WHERE id=$1`, [task.id]);
+  // Fail only the second recipient to verify the first insert rolls back too.
+  await db.query(`ALTER TABLE platform_notifications ADD CONSTRAINT test_overdue_failure CHECK (type <> 'task_overdue' OR "userId" <> '${ownerA.id}') NOT VALID`);
+  try {
+    await (await deadlineWorker()).sweep();
+    assert.equal((await overdueNotices(task.id)).length, 0);
+    assert.equal((await db.query('SELECT "overdueNotifiedAt" FROM team_tasks WHERE id=$1', [task.id]))[0].overdueNotifiedAt, null);
+  } finally { await db.query('ALTER TABLE platform_notifications DROP CONSTRAINT test_overdue_failure'); }
+  await (await deadlineWorker()).sweep();
+  assert.equal((await overdueNotices(task.id)).length, 2);
+});
+
+
+test('a lost assignment response can be retried after its deadline without duplicating side effects', async () => {
+  const payload = { title: 'Retry after deadline', clientTaskId: randomUUID(), dueAt: new Date(Date.now() + 1500).toISOString() };
+  const first = await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', payload);
+  assert.equal(first.status, 201);
+  await new Promise(resolve => setTimeout(resolve, 1600));
+  const retry = await request(ownerA, `/${staffA[0].id}/tasks`, 'POST', payload);
+  assert.equal(retry.status, 201); assert.equal(retry.body.id, first.body.id);
+  assert.equal((await db.query('SELECT count(*)::int AS count FROM platform_notifications WHERE "dedupeKey"=$1', ['team-task-assigned:' + first.body.id]))[0].count, 1);
 });

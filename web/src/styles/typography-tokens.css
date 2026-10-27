@@ -1,0 +1,41 @@
+/* Shared type scale. Rem-based sizes retain browser text-size preferences. */
+:root {
+  --type-caption: .875rem;
+  --type-ui: .9375rem;
+  --type-body: clamp(1rem, .96rem + .18vw, 1.125rem);
+  --type-body-large: clamp(1.0625rem, 1rem + .25vw, 1.1875rem);
+  --type-card: clamp(1.125rem, 1.05rem + .3vw, 1.375rem);
+  --type-heading-3: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  --type-heading-2: clamp(2.375rem, 1.95rem + 1.8vw, 3.75rem);
+  --type-heading-1: clamp(3rem, 2.1rem + 3vw, 5rem);
+  --type-image-caption: clamp(1.25rem, 1.1rem + .6vw, 1.75rem);
+  --type-price: clamp(2.75rem, 2.5rem + 1vw, 3.5rem);
+  --type-leading-body: 1.7;
+  --type-leading-ui: 1.5;
+  --type-leading-heading: 1.1;
+  --type-leading-display: 1.02;
+  --type-weight-regular: 400;
+  --type-weight-medium: 500;
+  --type-weight-semibold: 600;
+  --type-tracking-body: 0;
+  --type-tracking-heading: -.025em;
+  --type-tracking-label: .08em;
+  --type-space-xs: .5rem;
+  --type-space-sm: .75rem;
+  --type-space-md: 1rem;
+  --type-space-lg: 1.5rem;
+  --type-space-xl: 2rem;
+  --type-ink: #3e4838;
+  --type-text: #555f4c;
+  --type-muted: #626957;
+  --type-olive: #626c53;
+  --type-olive-hover: #4f593f;
+}
+body {
+  --type-family-body: var(--font-sans), 'DM Sans', Arial, sans-serif;
+  --type-family-heading: var(--font-serif), 'Cormorant Garamond', Georgia, serif;
+  /* Compatibility aliases keep existing wedding and account components on
+     the same font pair without changing their layout or tenant overrides. */
+  --font-karla: var(--font-sans);
+  --font-display: var(--font-serif);
+}

@@ -1,3 +1,5 @@
+import { ensureWorkspaceThemeSchema } from './platform/workspace-theme/workspace-theme.schema';
+import { TaskDeadlineService } from './platform/team-chat/task-deadline.service';
 import { ensureTeamChatSchema } from './platform/team-chat/team-chat.schema';
 import { Logger, Module, OnApplicationBootstrap } from '@nestjs/common';
 import { APP_GUARD, ModuleRef } from '@nestjs/core';
@@ -202,6 +204,7 @@ export class AppModule implements OnApplicationBootstrap {
     await this.ensureMultiTenantSchema();
     await this.ensureOrganizerSchema();
     await ensureTeamChatSchema(this.dataSource);
+    await ensureWorkspaceThemeSchema(this.dataSource);
     await this.dataSource.query('ALTER TABLE IF EXISTS platform_users ADD COLUMN IF NOT EXISTS "jobRole" varchar');
     await this.dataSource.query('ALTER TABLE IF EXISTS tenant_invites ADD COLUMN IF NOT EXISTS "jobRole" varchar');
     await this.dataSource.query('ALTER TABLE IF EXISTS organizations ADD COLUMN IF NOT EXISTS "logoUrl" varchar');
@@ -223,6 +226,7 @@ export class AppModule implements OnApplicationBootstrap {
 
     await ensureCustomerDataSchema(this.dataSource);
     await this.seedPlatform();
+    this.moduleRef.get(TaskDeadlineService, { strict: false }).start();
   }
 
   /**

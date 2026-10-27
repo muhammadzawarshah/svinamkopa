@@ -10,6 +10,7 @@ import { WeddingMemoriesCollage } from '@/components/marketing/WeddingMemoriesCo
 import { HeroSessionCta, LandingHeaderActions, LandingHeroCta } from '@/components/marketing/SessionNav';
 import '@/styles/landing.css';
 import '@/styles/landing-sage.css';
+import '@/styles/marketing-typography.css';
 
 export const metadata = {
   title: 'Wedding Studio',

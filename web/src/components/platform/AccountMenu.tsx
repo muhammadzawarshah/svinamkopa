@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogOut, Settings2, UserRound } from 'lucide-react';
+import { ChevronDown, LogOut, Palette, Settings2, UserRound } from 'lucide-react';
 import type { PlatformUser } from '@/lib/platform-session';
 
 export function AccountMenu({ user, roleLabel, initials, onSignOut }: { user: PlatformUser; roleLabel: string; initials: string; onSignOut: () => void }) {
@@ -22,6 +22,6 @@ export function AccountMenu({ user, roleLabel, initials, onSignOut }: { user: Pl
     <button type="button" className="studio-user studio-profile-trigger" ref={trigger} aria-label={`Open profile for ${user.fullName || user.email}`} aria-expanded={open} aria-controls="studio-profile-dropdown" onClick={() => setOpen(value => !value)}>
       <span className="studio-avatar">{initials}</span><span className="studio-profile-copy"><strong>{user.fullName || 'My account'}</strong><small>{roleLabel}</small></span><ChevronDown size={13} className={open ? 'is-open' : ''} aria-hidden="true"/>
     </button>
-    {open && <div className="studio-profile-dropdown" id="studio-profile-dropdown"><div className="studio-profile-details"><strong>{user.fullName || 'My account'}</strong><span>{user.email}</span><small>{roleLabel}</small></div><Link href={profilePath} onClick={() => setOpen(false)}><UserRound size={16}/>My profile</Link><Link href={`${profilePath}#account`} onClick={() => setOpen(false)}><Settings2 size={16}/>Account settings</Link><div className="studio-profile-divider"/><button type="button" onClick={onSignOut} aria-label="Sign out"><LogOut size={16}/>Sign out</button></div>}
+    {open && <div className="studio-profile-dropdown" id="studio-profile-dropdown"><div className="studio-profile-details"><strong>{user.fullName || 'My account'}</strong><span>{user.email}</span><small>{roleLabel}</small></div><Link href={profilePath} onClick={() => setOpen(false)}><UserRound size={16}/>My profile</Link><Link href={`${profilePath}#account`} onClick={() => setOpen(false)}><Settings2 size={16}/>Account settings</Link><>{user.role === 'organizer_owner' && <Link href="/organizer/appearance" onClick={() => setOpen(false)}><Palette size={16}/>Dashboard colors</Link>}</><div className="studio-profile-divider"/><button type="button" onClick={onSignOut} aria-label="Sign out"><LogOut size={16}/>Sign out</button></div>}
   </div>;
 }

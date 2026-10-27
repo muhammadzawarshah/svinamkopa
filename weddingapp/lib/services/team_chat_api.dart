@@ -20,6 +20,7 @@ abstract interface class TeamTaskApi {
     required String title,
     required String clientTaskId,
     required String tenantId,
+    required String dueAt,
   });
   Future<TeamTask> completeChatTask(String peerId, String taskId);
 }

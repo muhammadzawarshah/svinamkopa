@@ -6,6 +6,7 @@ import { OrganizationEntity, PlatformUserEntity, TenantEntity } from '../entitie
 import type { PlatformPrincipal } from '../auth/platform-user.decorator';
 import { PlatformRole, TenantStatus } from '../platform.enums';
 import { NotificationsService, type NotificationInput } from '../notifications/notifications.service';
+import { formatTaskDeadline } from './task-deadline';
 import { TeamTaskEntity } from './team-task.entity';
 import { CreateTeamTaskDto, SendTeamMessageDto } from './team-chat.dto';
 import { TeamMessageEntity } from './team-message.entity';
@@ -135,9 +136,37 @@ export class TeamChatService {
     if (!wedding) throw new NotFoundException('Choose an active wedding from your organization');
     const title = dto.title.trim();
     if (!title || title.length > 500) throw new BadRequestException('Write a task of up to 500 characters');
-    await this.tasks.createQueryBuilder().insert().values({ organizationId: organization.id, organizerId: actor.id, assigneeId: peerId, clientTaskId: dto.clientTaskId, title, tenantId: wedding.id, weddingName: wedding.name }).orIgnore().execute();
-    const task = await this.tasks.findOneByOrFail({ organizerId: actor.id, clientTaskId: dto.clientTaskId });
-    if (task.organizationId !== organization.id || task.assigneeId !== peerId || task.title !== title || task.tenantId !== wedding.id) throw new ConflictException('This task reference has already been used');
+    const dueAt = new Date(dto.dueAt);
+    if (!dto.dueAt || !Number.isFinite(dueAt.getTime())) throw new BadRequestException('Choose a valid task deadline');
+    let recipients: string[] = [];
+    let notification: NotificationInput | undefined;
+    const task = await this.tasks.manager.transaction(async manager => {
+      const inserted = await manager.createQueryBuilder().insert().into(TeamTaskEntity).values({
+        organizationId: organization.id, organizerId: actor.id, assigneeId: peerId,
+        clientTaskId: dto.clientTaskId, title, tenantId: wedding.id, weddingName: wedding.name, dueAt,
+      }).orIgnore().returning('id').execute();
+      const task = await manager.findOneByOrFail(TeamTaskEntity, { organizerId: actor.id, clientTaskId: dto.clientTaskId });
+      if (task.organizationId !== organization.id || task.assigneeId !== peerId || task.title !== title ||
+        task.tenantId !== wedding.id || task.dueAt?.getTime() !== dueAt.getTime()) {
+        throw new ConflictException('This task reference has already been used');
+      }
+      if (inserted.raw.length) {
+        if (dueAt.getTime() <= Date.now()) throw new BadRequestException('Choose a deadline in the future');
+        notification = {
+          type: 'task_assigned', title: 'New task assigned', tenantId: task.tenantId,
+          body: `${actor.fullName} assigned you "${task.title}" for ${task.weddingName}. Deadline: ${formatTaskDeadline(dueAt)}.`,
+          dedupeKey: `team-task-assigned:${task.id}`,
+        };
+        await manager.insert(TeamMessageEntity, {
+          organizationId: organization.id, senderId: actor.id, recipientId: peerId,
+          clientMessageId: randomUUID(), body: notification.body, readAt: null,
+        });
+        recipients = await this.notifications.enqueueUsers(manager, [peerId], notification);
+      }
+      return task;
+    });
+    if (notification) await this.notifications.pushToUsers(recipients, notification)
+      .catch(error => this.logger.warn(`Task assignment push could not be delivered: ${String(error)}`));
     return task;
   }
 

@@ -4,7 +4,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { PlatformRole } from '../platform.enums';
 import { PushProvider } from './push.provider';
 
-export type NotificationType = 'storage' | 'expiry' | 'billing' | 'announcement' | 'task_completed';
+export type NotificationType = 'storage' | 'expiry' | 'billing' | 'announcement' | 'task_completed' | 'task_assigned' | 'task_overdue';
 
 export type NotificationInput = {
   type: NotificationType;

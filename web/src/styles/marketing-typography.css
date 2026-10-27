@@ -1,0 +1,258 @@
+/* The public Svinamkopa site: one semantic scale across every section.
+   Specificity is intentional: legacy marketing styles are also loaded by
+   client navigation. No layout, content or image composition is replaced. */
+.lp.sage-home {
+  --display: var(--type-family-heading);
+  --body: var(--type-family-body);
+  --ink: var(--type-ink);
+  --ink-2: var(--type-text);
+  --muted: var(--type-muted);
+  --sage: var(--type-olive);
+  --sage-dark: var(--type-olive-hover);
+  --rose: var(--type-olive);
+  --rose-deep: var(--type-olive-hover);
+  font-family: var(--body);
+  font-size: var(--type-body);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-leading-body);
+  letter-spacing: var(--type-tracking-body);
+}
+.lp.sage-home :is(button, input, select, textarea) { font-family: var(--body); }
+.lp.sage-home :is(h1, h2) {
+  font-family: var(--display);
+  font-weight: var(--type-weight-medium);
+  letter-spacing: var(--type-tracking-heading);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.lp.sage-home .sage-hero h1 {
+  font-size: var(--type-heading-1);
+  line-height: var(--type-leading-display);
+  color: var(--type-ink);
+}
+.lp.sage-home .sage-hero h1 em {
+  font-family: inherit;
+  font-size: inherit;
+  font-style: normal;
+  font-weight: inherit;
+  color: var(--sage-dark);
+}
+.lp.sage-home h2 {
+  font-size: var(--type-heading-2);
+  line-height: var(--type-leading-heading);
+}
+.lp.sage-home h3 {
+  font-family: var(--body);
+  font-size: var(--type-card);
+  font-weight: var(--type-weight-semibold);
+  line-height: 1.35;
+  letter-spacing: var(--type-tracking-body);
+}
+.lp.sage-home :is(.sage-description, .sage-hero .sage-description, .sage-section-heading .sage-description) {
+  font-size: var(--type-body);
+  line-height: var(--type-leading-body);
+  font-weight: var(--type-weight-regular);
+  color: var(--type-text);
+  margin-block: var(--type-space-lg) var(--type-space-xl);
+  text-wrap: pretty;
+}
+.lp.sage-home .sage-section-heading .sage-description { margin-bottom: 0; }
+.lp.sage-home :is(.sage-eyebrow, .sage-hero .sage-eyebrow) {
+  font-size: var(--type-caption);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-leading-ui);
+  letter-spacing: var(--type-tracking-label);
+  color: var(--type-muted);
+  margin-bottom: var(--type-space-md);
+}
+.lp.sage-home :is(.lp-nav-link, .lp-nav-signin) {
+  font-size: var(--type-ui);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-leading-ui);
+  letter-spacing: var(--type-tracking-body);
+  color: var(--type-text);
+}
+.lp.sage-home .lp-nav-link[aria-current="location"] { color: var(--sage-dark); }
+.lp.sage-home :is(.sage-button, .lp-btn, .lph-dash) {
+  font-family: var(--body);
+  font-size: var(--type-ui);
+  font-weight: var(--type-weight-semibold);
+  line-height: var(--type-leading-ui);
+  letter-spacing: var(--type-tracking-body);
+  min-height: 48px;
+  white-space: normal;
+  text-align: center;
+}
+.lp.sage-home :is(.sage-text-link, .sage-hero-video-link, .sage-more > summary) {
+  font-size: var(--type-ui);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-leading-ui);
+  color: var(--sage-dark);
+}
+.lp.sage-home .sage-features b {
+  font-family: var(--body);
+  font-size: var(--type-body);
+  font-weight: var(--type-weight-semibold);
+  line-height: var(--type-leading-ui);
+  color: var(--type-ink);
+}
+.lp.sage-home .sage-features span {
+  font-size: var(--type-body);
+  line-height: 1.6;
+  color: var(--type-muted);
+  margin-top: var(--type-space-xs);
+}
+.lp.sage-home .sage-photo-caption {
+  font-size: var(--type-caption);
+  font-weight: var(--type-weight-medium);
+  letter-spacing: .04em;
+  line-height: var(--type-leading-ui);
+  color: var(--type-muted);
+}
+/* The handwritten note is a decorative image-side accent, never body copy. */
+.lp.sage-home .sage-handwritten-note {
+  font-size: var(--type-heading-3);
+  line-height: 1.15;
+  color: var(--type-text);
+}
+.lp.sage-home .sage-memory-main figcaption {
+  font-family: var(--display);
+  font-size: var(--type-image-caption);
+  font-weight: var(--type-weight-semibold);
+  font-style: normal;
+  line-height: 1.2;
+  background: linear-gradient(transparent, #20261ee6);
+}
+.lp.sage-home :is(.sage-collage-status, .sage-collage-toggle) {
+  font-family: var(--body);
+  font-size: var(--type-ui);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-leading-ui);
+  color: var(--type-text);
+}
+.lp.sage-home .sage-collage-status span {
+  font-size: var(--type-caption);
+  line-height: var(--type-leading-ui);
+  letter-spacing: .04em;
+  color: var(--type-muted);
+}
+.lp.sage-home .lp-plan h3 {
+  font-family: var(--body);
+  font-size: var(--type-card);
+  font-weight: var(--type-weight-semibold);
+  line-height: 1.3;
+  letter-spacing: var(--type-tracking-body);
+  margin-bottom: var(--type-space-sm);
+}
+.lp.sage-home :is(.lp-plan-number, .lp-pill) {
+  font-family: var(--body);
+  font-size: var(--type-caption);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-leading-ui);
+  letter-spacing: .04em;
+}
+.lp.sage-home .lp-price-note { font-weight: var(--type-weight-medium); }
+.lp.sage-home .lp-plan-tag { min-height: calc(2em * var(--type-leading-body)); }
+.lp.sage-home .lp-plan-number { color: var(--type-muted); }
+.lp.sage-home :is(.lp-plan-tag, .lp-feats, .lp-feats li) {
+  font-family: var(--body);
+  font-size: var(--type-body);
+  font-weight: var(--type-weight-regular);
+  line-height: var(--type-leading-body);
+  color: var(--type-text);
+}
+.lp.sage-home .lp-feats { gap: var(--type-space-sm); }
+.lp.sage-home .lp-feats li + li { margin-top: 0; }
+.lp.sage-home .lp-price b {
+  font-family: var(--body);
+  font-size: var(--type-price);
+  font-weight: var(--type-weight-medium);
+  line-height: 1.15;
+  letter-spacing: var(--type-tracking-heading);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.lp.sage-home :is(.lp-price span, .lp-price-note) {
+  font-size: var(--type-caption);
+  line-height: var(--type-leading-ui);
+  color: var(--type-muted);
+}
+.lp.sage-home .lp-toggle button {
+  font-family: var(--body);
+  font-size: var(--type-ui);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-leading-ui);
+  color: var(--type-text);
+  min-height: 44px;
+}
+.lp.sage-home .lp-toggle button[aria-pressed="true"] { color: #fff; }
+.lp.sage-home .sage-steps li > span {
+  font-size: var(--type-caption);
+  font-weight: var(--type-weight-medium);
+  letter-spacing: .04em;
+  line-height: var(--type-leading-ui);
+  color: var(--type-muted);
+}
+.lp.sage-home .sage-steps h3 { margin-block: var(--type-space-md) var(--type-space-sm); }
+.lp.sage-home .sage-steps p {
+  font-size: var(--type-body);
+  line-height: var(--type-leading-body);
+  color: var(--type-text);
+}
+.lp.sage-home .sage-faq summary {
+  font-family: var(--body);
+  font-size: var(--type-body-large);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-leading-ui);
+  color: var(--type-ink);
+}
+.lp.sage-home .sage-faq summary { padding-right: var(--type-space-sm); }
+.lp.sage-home .sage-faq summary span {
+  display: grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  font-size: var(--type-heading-3);
+  font-weight: var(--type-weight-regular);
+  line-height: 1;
+}
+.lp.sage-home .sage-faq details p {
+  font-size: var(--type-body);
+  line-height: var(--type-leading-body);
+  color: var(--type-text);
+}
+.lp.sage-home .sage-closing h2 { color: #fffaf0; }
+.lp.sage-home .sage-closing .sage-description { color: #fffaf0; }
+/* Let text wrap inside the original grids; never shrink it to make it fit. */
+.lp.sage-home :is(.sage-features li > div, .sage-steps li, .lp-plan, .sage-story-copy, .sage-gallery-copy) { min-width: 0; }
+.lp.sage-home :is(p, li, summary) { overflow-wrap: break-word; }
+@media (max-width: 1100px) and (min-width: 961px) {
+  .lp.sage-home .lph-header .lph-nav { gap: 16px; }
+  .lp.sage-home .sage-header-inner { gap: 18px; padding-inline: 28px; }
+}
+@media (max-width: 620px) {
+  .lp.sage-home .sage-hero .sage-description { margin-inline: auto; }
+  .lp.sage-home .sage-collage-controls { flex-wrap: wrap; gap: var(--type-space-sm); }
+  .lp.sage-home .sage-collage-status { max-width: 100%; }
+  .lp.sage-home .sage-collage-toggle { padding: 10px 0; white-space: normal; }
+  .lp.sage-home .lp-toggle button { padding-inline: 16px; }
+}
+
+/* Footer headings sit below section headings in the same type hierarchy. */
+.lp.sage-home .story-footer-title { font-size: var(--type-heading-3); }
+.lp.sage-home .story-footer-nav h3 {
+  font-size: var(--type-caption);
+  line-height: var(--type-leading-ui);
+  letter-spacing: var(--type-tracking-label);
+}
+@media (min-width: 621px) and (max-width: 860px) {
+  .lp.sage-home .lp-plan-tag { min-height: calc(3em * var(--type-leading-body)); }
+}
+@media (max-width: 620px) {
+  .lp.sage-home .lp-plan-tag { min-height: 0; }
+}
+
+@media (max-width: 620px) {
+  /* On phones the overlapping prints cover the caption inside the photo.
+     The same complete caption remains directly below in .sage-collage-status. */
+  .lp.sage-home .sage-memory-main figcaption { display: none; }
+}

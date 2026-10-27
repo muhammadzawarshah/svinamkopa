@@ -1020,10 +1020,11 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
   List<TeamTask> _tasks = [];
   List<TaskWedding>? _weddings;
   String? _tenantId;
+  DateTime? _deadline;
   bool _loading = true, _fetching = false, _busy = false;
   int _version = 0;
   String? _error;
-  ({String title, String id, String tenantId})? _retry;
+  ({String title, String id, String tenantId, String dueAt})? _retry;
   bool get _owner => StudioSession.user?.role == 'organizer_owner';
   @override
   void initState() {
@@ -1065,12 +1066,72 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
     }
   }
 
+  String _deadlineText(DateTime date) {
+    final local = date.toLocal();
+    String pad(int n) => n.toString().padLeft(2, '0');
+    return '${local.year}-${pad(local.month)}-${pad(local.day)} ${pad(local.hour)}:${pad(local.minute)} (${local.timeZoneName})';
+  }
+
+  Future<void> _pickDeadline() async {
+    final now = DateTime.now();
+    final initial = _deadline != null && _deadline!.isAfter(now)
+        ? _deadline!
+        : now.add(const Duration(days: 1));
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 10),
+      locale: const Locale('en'),
+    );
+    if (date == null || !mounted || !sessionActive) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time == null || !mounted || !sessionActive) return;
+    final deadline = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+    setState(() {
+      if (!deadline.isAfter(DateTime.now())) {
+        _error = 'Choose a deadline in the future.';
+      } else {
+        _deadline = deadline;
+        _error = null;
+      }
+    });
+  }
+
   Future<void> _create() async {
     final title = _draft.text.trim();
-    if (_busy || title.isEmpty || _tenantId == null || !sessionActive) return;
-    final attempt = _retry?.title == title && _retry?.tenantId == _tenantId
+    if (_busy ||
+        title.isEmpty ||
+        _tenantId == null ||
+        _deadline == null ||
+        !sessionActive) {
+      return;
+    }
+    final dueAt = _deadline!.toUtc().toIso8601String();
+    if (_retry?.dueAt != dueAt && !_deadline!.isAfter(DateTime.now())) {
+      setState(() => _error = 'Choose a deadline in the future.');
+      return;
+    }
+    final attempt =
+        _retry?.title == title &&
+            _retry?.tenantId == _tenantId &&
+            _retry?.dueAt == dueAt
         ? _retry!
-        : (title: title, id: newTeamMessageId(), tenantId: _tenantId!);
+        : (
+            title: title,
+            id: newTeamMessageId(),
+            tenantId: _tenantId!,
+            dueAt: dueAt,
+          );
     _retry = attempt;
     _version++;
     setState(() {
@@ -1083,12 +1144,14 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
         title: title,
         clientTaskId: attempt.id,
         tenantId: attempt.tenantId,
+        dueAt: attempt.dueAt,
       );
       if (!mounted || !sessionActive) return;
       _version++;
       setState(() {
         _tasks = [task, ..._tasks.where((row) => row.id != task.id)];
         _draft.clear();
+        _deadline = null;
         _retry = null;
       });
     } catch (error) {
@@ -1246,8 +1309,25 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                                   hintText: 'What needs to be done?',
                                 ),
                               ),
+                              OutlinedButton.icon(
+                                onPressed: _busy ? null : _pickDeadline,
+                                icon: const Icon(Icons.event_rounded),
+                                label: Text(
+                                  _deadline == null
+                                      ? 'Choose deadline'
+                                      : 'Deadline: ${_deadlineText(_deadline!)}',
+                                ),
+                              ),
+                              const Text(
+                                'Choose a date and time in your local time zone.',
+                                style: HomeTheme.small,
+                              ),
+                              const SizedBox(height: 8),
                               FilledButton(
-                                onPressed: _busy || _tenantId == null
+                                onPressed:
+                                    _busy ||
+                                        _tenantId == null ||
+                                        _deadline == null
                                     ? null
                                     : _create,
                                 child: const Text('Assign task'),
@@ -1319,7 +1399,7 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                                   ),
                                 ),
                                 subtitle: Text(
-                                  '${task.weddingName ?? 'Earlier task - wedding not specified'}\n${task.completedAt == null ? 'To do' : 'Completed ${MaterialLocalizations.of(context).formatMediumDate(task.completedAt!.toLocal())}'}',
+                                  '${task.weddingName ?? 'Earlier task - wedding not specified'}${task.dueAt == null ? '' : '\nDeadline: ${_deadlineText(task.dueAt!)}${task.completedAt == null && !task.dueAt!.isAfter(DateTime.now()) ? ' - Overdue' : ''}'}\n${task.completedAt == null ? 'To do' : 'Completed ${MaterialLocalizations.of(context).formatMediumDate(task.completedAt!.toLocal())}'}',
                                 ),
                               ),
                             ),

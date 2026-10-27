@@ -1,0 +1,27 @@
+.wa-page { max-width:1040px; }
+.wa-heading { margin-bottom:28px; }
+.wa-heading h1 { margin:12px 0; font-family:var(--font-serif),Georgia,serif; font-size:clamp(36px,4vw,52px); font-weight:500; line-height:1.12; }
+.wa-heading > p:last-child { color:var(--muted); font-size:16px; }
+.wa-private-note { display:flex; gap:12px; align-items:flex-start; margin-bottom:24px; padding:18px; border:1px solid var(--line); border-radius:14px; }
+.wa-private-note > svg { flex:none; margin-top:2px; color:var(--rose-deep); }
+.wa-private-note strong { font-size:15px; }
+.wa-private-note p { margin:6px 0 0; color:var(--muted); font-size:14px; line-height:1.65; }
+.wa-card { margin-bottom:22px; }
+.wa-card h2 { margin:0 0 8px; font-size:19px; font-weight:600; }
+.wa-card > p { font-size:15px; color:var(--muted); line-height:1.65; }
+.wa-presets { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:22px; }
+.wa-presets button { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:14px; border:1px solid var(--line); border-radius:12px; background:transparent; color:var(--ink); font:inherit; text-align:left; font-size:14px; cursor:pointer; }
+.wa-presets button[aria-pressed=true] { outline:2px solid var(--rose-deep); outline-offset:2px; }
+.wa-swatches { display:flex; width:100%; height:36px; border:1px solid #77777740; border-radius:8px; overflow:hidden; }
+.wa-swatches i { flex:1; }
+.wa-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:22px; margin:26px 0; }
+.wa-field { display:flex; flex-direction:column; gap:10px; min-width:0; font-size:15px; font-weight:500; }
+.wa-color-control { display:flex; align-items:center; gap:12px; }
+.wa-color-control input { width:52px; height:44px; padding:3px; border:1px solid var(--line); border-radius:9px; background:transparent; cursor:pointer; }
+.wa-color-control output { font-size:14px; font-variant-numeric:tabular-nums; font-weight:400; }
+.wa-field small { color:var(--muted); font-size:13px; line-height:1.6; font-weight:400; }
+.wa-actions { display:flex; flex-wrap:wrap; gap:12px; padding-top:22px; border-top:1px solid var(--line); }
+.wa-reset { margin-left:auto; }
+.wa-feedback { font-size:14px; }
+@media(max-width:720px) { .wa-presets { grid-template-columns:1fr 1fr; } .wa-reset { margin-left:0; } }
+@media(max-width:400px) { .wa-fields { grid-template-columns:1fr; } .wa-actions .pf-btn { width:100%; } }

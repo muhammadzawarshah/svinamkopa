@@ -1,5 +1,6 @@
 'use client';
 
+import type { WorkspaceColors } from './workspace-theme';
 import type { StaffJobRole } from './staff-job-roles';
 import { API_URL } from './config';
 import {
@@ -251,7 +252,7 @@ export type TeamChatContact = {
 };
 export type TaskWedding = { id: string; name: string };
 export type InboxNotification = { id: string; tenantId: string | null; type: string; title: string; body: string; createdAt: string; readAt: string | null };
-export type TeamTask = { tenantId: string | null; weddingName: string | null; id: string; organizerId: string; assigneeId: string; title: string; createdAt: string; completedAt: string | null };
+export type TeamTask = { dueAt: string | null; overdueNotifiedAt: string | null; tenantId: string | null; weddingName: string | null; id: string; organizerId: string; assigneeId: string; title: string; createdAt: string; completedAt: string | null };
 export type TeamChatHistory = { messages: TeamChatMessage[]; hasMore: boolean };
 
 export type Team = {
@@ -331,6 +332,9 @@ async function request<T>(path: string, init?: RequestInit & { auth?: boolean })
 export type StorageSummary = { usedBytes:number; reservedBytes:number; limitBytes:number|null; remainingBytes:number|null; configured:boolean; canDownload:boolean; trialDays:number; eventLimit:null };
 export type WeddingDateAlert = { id:string; tenantId:string; weddingName:string; oldDate:string; newDate:string; createdAt:string; readAt:string|null };
 export const platformApi = {
+  workspaceTheme: (signal?: AbortSignal) => request<{ colors: WorkspaceColors | null }>('/platform/workspace-theme', { signal, cache: 'no-store' }),
+  saveWorkspaceTheme: (colors: WorkspaceColors) => request<{ colors: WorkspaceColors }>('/platform/workspace-theme', { method: 'PATCH', body: JSON.stringify({ colors }) }),
+  resetWorkspaceTheme: () => request<{ colors: null }>('/platform/workspace-theme', { method: 'DELETE' }),
   storage: (tenantId:string) => request<StorageSummary>(`/platform/customer-data/${encodeURIComponent(tenantId)}`),
   downloadWedding: async (tenantId:string) => {
     const result=await request<{path:string}>(`/platform/customer-data/${encodeURIComponent(tenantId)}/download-link`,{method:'POST'});
@@ -423,7 +427,7 @@ export const platformApi = {
     request<Entitlement>('/billing/cancel', { method: 'POST', body: JSON.stringify({ tenantId }) }),
 
   chatTasks: (peerId: string, signal?: AbortSignal) => request<TeamTask[]>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks`, { signal }),
-  createChatTask: (peerId: string, title: string, clientTaskId: string, tenantId: string) => request<TeamTask>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks`, { method: 'POST', body: JSON.stringify({ title, clientTaskId, tenantId }) }),
+  createChatTask: (peerId: string, title: string, clientTaskId: string, tenantId: string, dueAt: string) => request<TeamTask>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks`, { method: 'POST', body: JSON.stringify({ title, clientTaskId, tenantId, dueAt }) }),
   completeChatTask: (peerId: string, taskId: string) => request<TeamTask>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks/${encodeURIComponent(taskId)}/complete`, { method: 'POST' }),
   chatContacts: (signal?: AbortSignal) => request<TeamChatContact[]>('/platform/team-chat/contacts', { signal }),
   chatMessages: (peerId: string, before?: string, signal?: AbortSignal) =>

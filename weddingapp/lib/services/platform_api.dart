@@ -535,6 +535,7 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
     required String title,
     required String clientTaskId,
     required String tenantId,
+    required String dueAt,
   }) async => TeamTask.fromJson(
     await _send(
           'POST',
@@ -543,6 +544,7 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
             'title': title,
             'clientTaskId': clientTaskId,
             'tenantId': tenantId,
+            'dueAt': dueAt,
           },
         )
         as Map<String, dynamic>,

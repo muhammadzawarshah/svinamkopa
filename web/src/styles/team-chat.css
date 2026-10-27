@@ -111,3 +111,10 @@
 .tc-task-wedding { display:grid; gap:6px; width:100%; font-size:11px; color:var(--muted); }
 .tc-task-wedding select { width:100%; min-width:0; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); }
 .tc-task-wedding-name { display:block; margin-bottom:5px; color:#708456; font-size:10px; font-weight:600; }
+
+.tc-task-deadline { display:grid; gap:6px; width:100%; font-size:14px; color:var(--ink); }
+.tc-task-deadline input { width:100%; min-width:0; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); font:inherit; font-size:16px; }
+.tc-task-deadline > span { color:var(--muted); font-size:13px; }
+.tc-task-due { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:5px 0; color:var(--muted); font-size:13px; }
+.tc-task-due strong { border-radius:99px; padding:2px 8px; color:#8e332e; background:#fbece9; font-size:12px; font-weight:600; }
+.tc-task-list .is-overdue { border-color:#dcb3a4; background:#fffaf5; }

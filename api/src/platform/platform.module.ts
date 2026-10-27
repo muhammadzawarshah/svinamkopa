@@ -1,3 +1,4 @@
+import { WorkspaceThemeModule } from './workspace-theme/workspace-theme.module';
 import { CustomizationModule } from './customization/customization.module';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { PlatformAdminModule } from './admin/platform-admin.module';
@@ -19,7 +20,7 @@ import { TenantMiddleware } from './tenancy/tenant.middleware';
  * for every request in the application, including the wedding-side routes.
  */
 @Module({
-  imports: [CustomizationModule,
+  imports: [WorkspaceThemeModule, CustomizationModule,
     MailModule,
     TenancyModule,
     PlatformAuthModule,

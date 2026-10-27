@@ -30,6 +30,7 @@ class TaskFake extends FakeChatApi implements TeamTaskApi {
     required String title,
     required String clientTaskId,
     required String tenantId,
+    required String dueAt,
   }) async {
     ids.add(clientTaskId);
     if (failCreate) {
@@ -42,6 +43,7 @@ class TaskFake extends FakeChatApi implements TeamTaskApi {
       assigneeId: peerId,
       tenantId: tenantId,
       weddingName: 'Ayesha & Hamza',
+      dueAt: DateTime.parse(dueAt),
     );
     tasks = [task, ...tasks];
     return task;
@@ -61,6 +63,7 @@ class TaskFake extends FakeChatApi implements TeamTaskApi {
       assigneeId: task.assigneeId,
       tenantId: task.tenantId,
       weddingName: task.weddingName,
+      dueAt: task.dueAt,
       completedAt: DateTime.utc(2026, 10, 26),
     );
     tasks = tasks.map((row) => row.id == taskId ? done : row).toList();
@@ -96,6 +99,21 @@ void main() {
       await tester.tap(find.text('Ayesha & Hamza').last);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Confirm the florist');
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Assign task'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.text('Choose deadline'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Assign task'));
       await tester.tap(find.text('Assign task'));
       await tester.pumpAndSettle();
       expect(find.text('Try again'), findsOneWidget);
@@ -314,6 +332,7 @@ void main() {
             'title': 'Prepare flowers',
             'clientTaskId': 'retry-id',
             'tenantId': 'wedding-one',
+            'dueAt': '2027-01-01T12:00:00Z',
           });
         }
         return http.Response(jsonEncode(task), 201);
@@ -326,6 +345,7 @@ void main() {
       title: 'Prepare flowers',
       clientTaskId: 'retry-id',
       tenantId: 'wedding-one',
+      dueAt: '2027-01-01T12:00:00Z',
     );
     expect(
       (await api.completeChatTask('planner', 'task')).completedAt,

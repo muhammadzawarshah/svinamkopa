@@ -11,3 +11,13 @@
 .on-links { display:flex; flex-wrap:wrap; gap:18px; margin-top:12px; font-size:11px; color:#62794d; }
 .on-empty { display:grid; justify-items:center; gap:12px; padding:70px 20px; border:1px solid var(--line); border-radius:18px; background:white; text-align:center; color:#788467; } .on-empty h2 { margin:0; font-size:20px; } .on-empty p { margin:0; font-size:13px; }
 @media(max-width:600px) { .on-heading { align-items:flex-start; flex-direction:column; } .on-list > li { padding:15px; gap:10px; flex-wrap:wrap; } .on-icon { width:34px; height:34px; } .on-list > li > button { margin-left:44px; } }
+
+/* Long task/deadline updates keep a readable measure on small screens. */
+.on-list h2 { font-size:16px; line-height:1.45; }
+.on-list p { font-size:16px; }
+.on-list time, .on-links { font-size:13px; }
+.on-new { font-size:12px; }
+@media(max-width:600px) {
+  .on-list > li { display:grid; grid-template-columns:34px minmax(0,1fr); }
+  .on-list > li > button { grid-column:2; justify-self:start; margin-left:0; }
+}

@@ -1,0 +1,62 @@
+/* Applied only to the authenticated organizer's shell, never the document,
+   organization, staff dashboard, marketing page or public wedding site. */
+.pf.pf-workspace[data-workspace-theme] {
+  --paper:var(--ws-background); --bg:var(--ws-background); --pf-bg:var(--ws-background);
+  --surface:var(--ws-surface); --surface-2:var(--ws-soft); --pf-panel:var(--ws-surface); --pf-panel-2:var(--ws-soft);
+  --ink:var(--ws-on-background); --ink-2:var(--ws-muted-background); --text:var(--ws-on-background);
+  --text-70:var(--ws-muted-background); --text-45:var(--ws-muted-background); --pf-text:var(--ws-on-background);
+  --muted:var(--ws-muted-background); --pf-muted:var(--ws-muted-background); --line:var(--ws-line-background); --pf-line:var(--ws-line-background);
+  --rose:var(--ws-accent); --rose-deep:var(--ws-accent-ink); --rose-wash:var(--ws-soft); --gold:var(--ws-accent);
+  --pf-accent:var(--ws-accent); --gold-ink:var(--ws-on-accent); --gold-wash:var(--ws-soft);
+  background:var(--ws-background); color:var(--ws-on-background);
+}
+.pf.pf-workspace[data-workspace-theme] :is(.ow,.ot-page,.on-page,.studio-profile-page) {
+  --paper:var(--ws-background); --bg:var(--ws-background); --surface:var(--ws-surface); --surface-2:var(--ws-soft);
+  --ink:var(--ws-on-background); --ink-2:var(--ws-muted-background); --muted:var(--ws-muted-background);
+  --text:var(--ws-on-background); --text-70:var(--ws-muted-background); --text-45:var(--ws-muted-background);
+  --rose:var(--ws-accent); --rose-deep:var(--ws-accent-ink); --rose-wash:var(--ws-soft);
+  --gold:var(--ws-accent); --gold-dk:var(--ws-accent-hover); --gold-ink:var(--ws-on-accent); --gold-wash:var(--ws-soft);
+  --line:var(--ws-line-background); color:var(--ws-on-background);
+}
+.pf.pf-workspace[data-workspace-theme] .studio-topbar {
+  --ink:var(--ws-on-header); --muted:var(--ws-muted-header); --line:var(--ws-line-header);
+  background:var(--ws-header); color:var(--ws-on-header); border-color:var(--ws-line-header);
+}
+.pf.pf-workspace[data-workspace-theme] .studio-rail {
+  --ink:var(--ws-on-sidebar); --muted:var(--ws-muted-sidebar); --line:var(--ws-line-sidebar);
+  background:var(--ws-sidebar); color:var(--ws-on-sidebar); border-color:var(--ws-line-sidebar);
+}
+.pf.pf-workspace[data-workspace-theme] .studio-rail :is(.studio-nav-label,.studio-rail-note p,.studio-rail-footer) { color:var(--ws-muted-sidebar); }
+.pf.pf-workspace[data-workspace-theme] .studio-rail nav a { color:var(--ws-on-sidebar); }
+.pf.pf-workspace[data-workspace-theme] .studio-rail nav :is(a:hover,a[aria-current]) { background:var(--ws-sidebar-active); color:var(--ws-sidebar-active-ink); }
+.pf.pf-workspace[data-workspace-theme] .studio-rail-note { background:var(--ws-sidebar); border-color:var(--ws-line-sidebar); }
+.pf.pf-workspace[data-workspace-theme] .studio-rail-note strong { color:var(--ws-on-sidebar); }
+.pf.pf-workspace[data-workspace-theme] :is(.pf-card,.pf-stat,.ow-stat,.ow-row,.ow-branding,.ow-masthead,.ow-panel,.ot-panel,.ot-stats,.on-list>li,.on-empty,.studio-profile-dropdown,.team-chat,.tc-message,.tc-task-list>li,.wedding-setup-status) {
+  --ink:var(--ws-on-surface); --ink-2:var(--ws-muted-surface); --muted:var(--ws-muted-surface);
+  --text:var(--ws-on-surface); --text-70:var(--ws-muted-surface); --text-45:var(--ws-muted-surface);
+  --pf-text:var(--ws-on-surface); --pf-muted:var(--ws-muted-surface); --line:var(--ws-line-surface); --pf-line:var(--ws-line-surface);
+  background:var(--ws-surface); color:var(--ws-on-surface); border-color:var(--ws-line-surface);
+}
+.pf.pf-workspace[data-workspace-theme] :is(.ow-stat-value,.ow-stat-label,.ow-stat-caption,.ot-panel h2,.ot-person-copy strong,.studio-profile-details strong) { color:var(--ws-on-surface); }
+.pf.pf-workspace[data-workspace-theme] :is(.ow-stat-caption,.ot-panel-heading p,.ot-person-copy>span,.studio-profile-details>span,.studio-profile-details small) { color:var(--ws-muted-surface); }
+.pf.pf-workspace[data-workspace-theme] :is(.ot-description,.ot-eyebrow,.ot-back) { color:var(--ws-muted-background); }
+.pf.pf-workspace[data-workspace-theme] .ow-stat-upcoming { background:var(--ws-accent); border-color:var(--ws-accent); }
+.pf.pf-workspace[data-workspace-theme] .ow-stat-upcoming :is(.ow-stat-value,.ow-stat-label,.ow-stat-caption,.ow-stat-icon) { color:var(--ws-on-accent); }
+.pf.pf-workspace[data-workspace-theme] :is(.pf-btn,.ow-btn-quiet) { background:var(--ws-surface); color:var(--ws-on-surface); border-color:var(--ws-line-surface); }
+.pf.pf-workspace[data-workspace-theme] :is(.pf-btn-primary,.ow-btn:not(.ow-btn-quiet),.tc-compose-row button) { background:var(--ws-accent); border-color:var(--ws-accent); color:var(--ws-on-accent); }
+.pf.pf-workspace[data-workspace-theme] :is(.pf-btn-primary:hover,.ow-btn:not(.ow-btn-quiet):hover,.tc-compose-row button:hover) { background:var(--ws-accent-hover); border-color:var(--ws-accent-hover); }
+.pf.pf-workspace[data-workspace-theme] :is(.ow-input,.pf-input,.pf-select,.tc-task-wedding select,.tc-task-deadline input,.tc-task-form textarea,.ot-role-select,.ot-search,.studio-icon-button) { background:var(--ws-surface); color:var(--ws-on-surface); border-color:var(--ws-line-surface); }
+.pf.pf-workspace[data-workspace-theme] :is(.ow-segment,.ow-datechip,.tc-date span,.tc-tabs button[aria-selected=true],.tc-contact.is-selected,.tc-message.is-own,.studio-avatar,.on-icon) { background:var(--ws-soft); color:var(--ws-on-soft); border-color:var(--ws-line-surface); }
+.pf.pf-workspace[data-workspace-theme] .ow-segment button[aria-pressed=true] { background:var(--ws-accent); color:var(--ws-on-accent); }
+.pf.pf-workspace[data-workspace-theme] :is(.on-links,.ow-back,.wa-private-note>svg) { color:var(--ws-accent-ink); }
+.pf.pf-workspace[data-workspace-theme] .on-bell>span { background:var(--ws-accent); color:var(--ws-on-accent); }
+.pf.pf-workspace[data-workspace-theme] :is(.tc-sidebar,.tc-message-scroll,.tc-composer) { background:var(--ws-background); color:var(--ws-on-background); }
+.pf.pf-workspace[data-workspace-theme] :is(.tc-thread-head,.tc-compose-row) { background:var(--ws-surface); color:var(--ws-on-surface); border-color:var(--ws-line-surface); }
+.pf.pf-workspace[data-workspace-theme] .tc-thread-head { --pf-text:var(--ws-on-surface); --pf-muted:var(--ws-muted-surface); }
+.pf.pf-workspace[data-workspace-theme] .tc-compose-row textarea { color:var(--ws-on-surface); }
+.pf.pf-workspace[data-workspace-theme] .tc-compose-row textarea::placeholder { color:var(--ws-muted-surface); }
+.pf.pf-workspace[data-workspace-theme] :is(.tc-message-meta,.tc-task-list small,.tc-task-due) { color:var(--ws-muted-surface); }
+.pf.pf-workspace[data-workspace-theme] .studio-profile-dropdown>a { color:var(--ws-on-surface); }
+.pf.pf-workspace[data-workspace-theme] :is(.pf-table-wrap,.ot-table) { background:var(--ws-surface); color:var(--ws-on-surface); }
+.pf.pf-workspace[data-workspace-theme] :is(.pf-table th,.ot-table th) { background:var(--ws-soft); color:var(--ws-on-soft); }
+.pf.pf-workspace[data-workspace-theme] :is(a,button,input,select,textarea):focus-visible { outline-color:var(--ws-accent-ink); }

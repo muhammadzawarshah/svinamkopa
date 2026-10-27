@@ -12,6 +12,8 @@ export class TeamTaskEntity {
   @Column({ type: 'uuid', nullable: true }) tenantId!: string | null;
   @Column({ type: 'text', nullable: true }) weddingName!: string | null;
   @Column({ type: 'text' }) title!: string;
+  @Column({ type: 'timestamptz', nullable: true }) dueAt!: Date | null;
+  @Column({ type: 'timestamptz', nullable: true }) overdueNotifiedAt!: Date | null;
   @CreateDateColumn({ type: 'timestamptz' }) createdAt!: Date;
   @Column({ type: 'timestamptz', nullable: true }) completedAt!: Date | null;
 }

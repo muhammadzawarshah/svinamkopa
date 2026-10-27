@@ -136,17 +136,21 @@ class TeamTask {
     required this.assigneeId,
     this.tenantId,
     this.weddingName,
+    this.dueAt,
     this.completedAt,
   });
   final String id, title, assigneeId;
   final String? tenantId, weddingName;
-  final DateTime? completedAt;
+  final DateTime? dueAt, completedAt;
   factory TeamTask.fromJson(Map<String, dynamic> json) => TeamTask(
     id: json['id'] as String,
     title: json['title'] as String,
     assigneeId: json['assigneeId'] as String,
     tenantId: json['tenantId'] as String?,
     weddingName: json['weddingName'] as String?,
+    dueAt: json['dueAt'] == null
+        ? null
+        : DateTime.parse(json['dueAt'] as String),
     completedAt: json['completedAt'] == null
         ? null
         : DateTime.parse(json['completedAt'] as String),

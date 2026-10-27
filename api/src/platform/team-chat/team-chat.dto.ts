@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import { IsISO8601, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 
 export class SendTeamMessageDto {
   @IsString()
@@ -9,6 +9,10 @@ export class SendTeamMessageDto {
   @IsUUID('4') clientMessageId!: string;
 }
 export class CreateTeamTaskDto {
+  @IsISO8601({ strict: true, strictSeparator: true })
+  @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/, { message: 'Choose a deadline with a date, time and time zone' })
+  @Length(20, 35)
+  dueAt!: string;
   @IsUUID('4') tenantId!: string;
   @IsString()
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)

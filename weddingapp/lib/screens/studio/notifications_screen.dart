@@ -139,6 +139,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget _tile(AppNotification item) {
     final (icon, color) = switch (item.type) {
       'task_completed' => (Icons.task_alt_rounded, HomeColors.green),
+      'task_assigned' => (Icons.assignment_rounded, HomeColors.rose),
+      'task_overdue' => (Icons.schedule_rounded, HomeColors.rose),
       'storage' => (Icons.cloud_outlined, HomeColors.amber),
       'expiry' => (Icons.event_busy_outlined, HomeColors.red),
       'billing' => (Icons.receipt_long_outlined, HomeColors.green),
