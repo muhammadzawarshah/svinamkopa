@@ -147,7 +147,7 @@ const sections = [
   },
 ];
 
-export const metadata = { title: "Terms and Conditions | Wedding Studio" };
+export const metadata = { title: "Terms and Conditions | Svinamkopa" };
 
 export default function TermsAndConditionsPage() {
   return <LegalDocument kind="terms" title="Terms and Conditions" accent="Conditions" intro="Please read these terms before using the platform." sections={sections} />;

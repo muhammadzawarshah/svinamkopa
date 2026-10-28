@@ -21,7 +21,7 @@ const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', wei
  * link they shared, carried somebody else's wedding.
  */
 export const metadata: Metadata = {
-  title: 'Wedding Studio',
+  title: 'Svinamkopa',
   description: 'Wedding websites and shared guest memories, for every couple.',
 };
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

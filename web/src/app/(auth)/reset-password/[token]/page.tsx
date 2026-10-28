@@ -2,7 +2,7 @@ import { AuthShell } from '@/components/auth/AuthShell';
 import { authPhoto } from '@/components/auth/useAuthPhoto';
 import { ResetPasswordForm } from '@/components/auth/ResetPasswordForm';
 
-export const metadata = { title: 'Choose a new password · Wedding Studio' };
+export const metadata = { title: 'Choose a new password · Svinamkopa' };
 
 export default async function ResetPasswordPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

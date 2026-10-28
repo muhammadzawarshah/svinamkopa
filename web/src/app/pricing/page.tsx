@@ -18,7 +18,7 @@ import '@/styles/landing-sage.css';
 import '@/styles/marketing-typography.css';
 
 export const metadata = {
-  title: 'Wedding Studio',
+  title: 'Svinamkopa',
   description: 'A wedding website and a shared guest memories feed, in one private space.',
 };
 /** Handwritten face for the "Real Moments" note beside the hero phones. */
