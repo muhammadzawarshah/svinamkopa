@@ -8,6 +8,7 @@ import {
   CreditCard,
   Image as ImageIcon,
   LayoutDashboard,
+  MessageCircle,
   ShieldCheck,
   Users,
   AlertTriangle,
@@ -22,19 +23,21 @@ import { WeddingDateAlerts } from '@/components/platform/WeddingDateAlerts';
 import { PackagesPanel } from '@/components/platform/PackagesPanel';
 import { PaymentsPanel } from '@/components/platform/PaymentsPanel';
 import { NotificationsPanel } from '@/components/platform/NotificationsPanel';
+import { ChatWorkspace } from '@/components/platform/TeamChatApp';
 import { formatMoney } from '@/lib/money';
 import { platformApi, type Account, type PlatformOverview } from '@/lib/platform-api';
-import { readPlatformUser } from '@/lib/platform-session';
+import { readPlatformUser, type PlatformUser } from '@/lib/platform-session';
 
 // ---- navigation structure -----------------------------------------------
 
 const MAIN_TABS = [
-  { key: 'overview',   label: 'Overview',         icon: LayoutDashboard },
-  { key: 'accounts',   label: 'Accounts',          icon: Users },
-  { key: 'organizers', label: 'Organisers',         icon: Briefcase },
-  { key: 'payments',   label: 'Payments',           icon: CreditCard },
-  { key: 'logins',     label: 'Sign-in activity',   icon: ShieldCheck },
-  { key: 'notifications', label: 'Notifications',   icon: Bell },
+  { key: 'overview',      label: 'Overview',         icon: LayoutDashboard },
+  { key: 'accounts',      label: 'Accounts',          icon: Users },
+  { key: 'organizers',    label: 'Organisers',         icon: Briefcase },
+  { key: 'messages',      label: 'Organizer Chat',     icon: MessageCircle },
+  { key: 'payments',      label: 'Payments',           icon: CreditCard },
+  { key: 'logins',        label: 'Sign-in activity',   icon: ShieldCheck },
+  { key: 'notifications', label: 'Notifications',      icon: Bell },
 ] as const;
 
 const CONFIG_TABS = [
@@ -51,6 +54,7 @@ const SECTION_META: Record<TabKey, { eyebrow: string; title: string; desc: strin
   overview:   { eyebrow: 'Platform',      title: 'Overview',            desc: 'Live numbers across every account on the platform.' },
   accounts:   { eyebrow: 'Manage',        title: 'Accounts',            desc: 'Customer workspaces — grant packages, suspend or remove.' },
   organizers: { eyebrow: 'Manage',        title: 'Organisers',          desc: 'Wedding-agency accounts and the weddings they run.' },
+  messages:   { eyebrow: 'Direct Chat',   title: 'Organiser Messages',  desc: 'Direct conversation with every wedding organiser registered on the platform.' },
   payments:   { eyebrow: 'Manage',        title: 'Payments',            desc: 'Every transaction across the platform, successful or not.' },
   logins:     { eyebrow: 'Manage',        title: 'Sign-in activity',    desc: 'Every authentication attempt — watch for repeated failures.' },
   notifications: { eyebrow: 'Manage',     title: 'Notifications',       desc: 'Send an announcement to customers\' apps and inboxes.' },
@@ -68,19 +72,17 @@ const SECTION_META: Record<TabKey, { eyebrow: string; title: string; desc: strin
 export default function SuperAdminPage() {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>('overview');
-  const [allowed, setAllowed] = useState(false);
+  const [currentUser, setCurrentUser] = useState<PlatformUser | null>(null);
 
   useEffect(() => {
     const user = readPlatformUser();
-    // The API enforces this too — this only avoids rendering a console that
-    // would answer 403 to every request in it.
     if (!user) router.replace('/login?next=%2Fsuperadmin');
     else if (user.role !== 'platform_super_admin') router.replace('/dashboard');
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    else setAllowed(true);
+    else setCurrentUser(user);
   }, [router]);
 
-  if (!allowed) {
+  if (!currentUser) {
     return (
       <PlatformShell>
         <p className="pf-empty">Checking your access…</p>
@@ -183,7 +185,6 @@ export default function SuperAdminPage() {
               <p className="pf-admin-section-desc">{meta.desc}</p>
             </div>
             <div className="pf-admin-section-actions">
-              {/* Export buttons per tab — wired to the real CSV endpoint */}
               {tab === 'accounts'   && <ExportButton kind="accounts" />}
               {tab === 'organizers' && <ExportButton kind="organizations" />}
               {tab === 'payments'   && <ExportButton kind="payments" />}
@@ -193,14 +194,15 @@ export default function SuperAdminPage() {
 
           {/* Section content */}
           <div className="pf-admin-content">
-            {tab === 'overview'   && <OverviewPanel onNavigate={setTab} />}
-            {tab === 'accounts'   && <AccountsPanel />}
-            {tab === 'organizers' && <OrganizersPanel />}
-            {tab === 'payments'   && <PaymentsPanel onNavigate={(t) => setTab(t as TabKey)} />}
-            {tab === 'logins'     && <LoginsPanel />}
+            {tab === 'overview'      && <OverviewPanel onNavigate={setTab} />}
+            {tab === 'accounts'      && <AccountsPanel />}
+            {tab === 'organizers'    && <OrganizersPanel />}
+            {tab === 'messages'      && <ChatWorkspace user={currentUser} embedded />}
+            {tab === 'payments'      && <PaymentsPanel onNavigate={(t) => setTab(t as TabKey)} />}
+            {tab === 'logins'        && <LoginsPanel />}
             {tab === 'notifications' && <NotificationsPanel />}
-            {tab === 'packages'   && <PackagesPanel />}
-            {tab === 'images'     && <SiteImagesPanel />}
+            {tab === 'packages'      && <PackagesPanel />}
+            {tab === 'images'        && <SiteImagesPanel />}
           </div>
         </div>
       </div>
@@ -247,13 +249,10 @@ function OverviewPanel({ onNavigate }: { onNavigate: (tab: TabKey) => void }) {
   const load = useCallback(() => {
     Promise.all([
       platformApi.adminOverview(),
-      // Fetch trial accounts to build the attention panel.
       platformApi.adminAccounts({ limit: 200 }),
     ])
       .then(([overview, page]) => {
         setData(overview);
-        // Capture the timestamp here (inside the async callback, not in render)
-        // so AttentionRow receives a stable value.
         const now = Date.now();
         setSnapshotMs(now);
         const FOURTEEN_DAYS = 14 * 24 * 60 * 60 * 1000;
@@ -261,7 +260,7 @@ function OverviewPanel({ onNavigate }: { onNavigate: (tab: TabKey) => void }) {
           .filter((a) => a.plan?.isTrial && a.plan.expiresAt)
           .filter((a) => {
             const ms = new Date(a.plan!.expiresAt!).getTime() - now;
-            return ms <= FOURTEEN_DAYS; // include already-expired
+            return ms <= FOURTEEN_DAYS;
           })
           .sort((a, b) =>
             new Date(a.plan!.expiresAt!).getTime() - new Date(b.plan!.expiresAt!).getTime(),
@@ -292,20 +291,16 @@ function OverviewPanel({ onNavigate }: { onNavigate: (tab: TabKey) => void }) {
 
   return (
     <>
-      {/* KPI strip */}
       <div className="pf-grid pf-grid-4">
-        <Stat value={data.accounts}           label="Weddings" />
+        <Stat value={data.accounts}            label="Weddings" />
         <Stat value={data.organizers}          label="Organisers" />
         <Stat value={data.activeSubscriptions} label="Paying" accent="paying" />
-        <Stat value={data.trials}             label="On free trial" accent="trial" />
+        <Stat value={data.trials}              label="On free trial" accent="trial" />
       </div>
 
       <WeddingDateAlerts />
 
-      {/* Two-column second row: Revenue + Attention */}
       <div className="pf-grid studio-admin-summary" style={{ marginTop: 18 }}>
-
-        {/* Revenue panel */}
         <div className="pf-card">
           <p className="pf-card-title" style={{ marginBottom: 14 }}>Revenue</p>
           {revenue.length === 0 ? (
@@ -320,7 +315,6 @@ function OverviewPanel({ onNavigate }: { onNavigate: (tab: TabKey) => void }) {
           )}
         </div>
 
-        {/* Attention: trials ending in the next 14 days */}
         <div className="pf-admin-attention">
           <p className="pf-admin-attention-title">
             <AlertTriangle size={14} />
@@ -336,7 +330,6 @@ function OverviewPanel({ onNavigate }: { onNavigate: (tab: TabKey) => void }) {
         </div>
       </div>
 
-      {/* Active packages strip */}
       <h2 className="pf-section-title" style={{ marginTop: 28, marginBottom: 12, fontSize: 15, fontWeight: 700 }}>
         Active packages
       </h2>
@@ -346,7 +339,6 @@ function OverviewPanel({ onNavigate }: { onNavigate: (tab: TabKey) => void }) {
         <Stat value={data.byPlan.complete ?? 0}  label="Complete" />
       </div>
 
-      {/* Accounts link */}
       <p style={{ marginTop: 20, fontSize: 13 }}>
         <button
           type="button"

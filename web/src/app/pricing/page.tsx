@@ -11,7 +11,7 @@ import { PricingSection } from '@/components/marketing/PricingSection';
 import { WeddingMemoriesCollage } from '@/components/marketing/WeddingMemoriesCollage';
 import { HeroSessionCta, LandingHeaderActions, LandingHeroCta } from '@/components/marketing/SessionNav';
 import { LandingLangProvider, LandingLangToggle, LandingStoreButtons } from '@/components/marketing/LandingLang';
-import { isLang, type Lang } from '@/lib/i18n';
+import { isLang, LANG_COOKIE, type Lang } from '@/lib/i18n';
 import { LANDING_COPY, LANDING_DEFAULT_LANG, LANDING_LANG_COOKIE } from '@/lib/landing-i18n';
 import '@/styles/landing.css';
 import '@/styles/landing-sage.css';
@@ -60,7 +60,8 @@ async function photoSources(): Promise<(key: string, fallback?: string) => strin
 
 export default async function PricingPage() {
   const photo = await photoSources();
-  const cookieLang = (await cookies()).get(LANDING_LANG_COOKIE)?.value;
+  const cookieStore = await cookies();
+  const cookieLang = cookieStore.get(LANDING_LANG_COOKIE)?.value ?? cookieStore.get(LANG_COOKIE)?.value;
   const lang: Lang = isLang(cookieLang) ? cookieLang : LANDING_DEFAULT_LANG;
   const c = LANDING_COPY[lang];
   return (
@@ -115,9 +116,9 @@ export default async function PricingPage() {
             <div className="sage-story-copy"><p className="sage-eyebrow">{c.story.eyebrow}</p><h2 id="story-title">{c.story.title1}<br />{c.story.title2}</h2><p className="sage-description">{c.story.description}</p><a className="sage-button sage-button-outline" href="#how">{c.story.button} <ArrowRight /></a></div>
           </div>
         </section>
-        <section className="sage-gallery" id="gallery" aria-labelledby="gallery-title">
+        <section className="sage-gallery" id="our-gallery" aria-labelledby="gallery-title">
           <div className="sage-container sage-gallery-grid">
-            <div className="sage-gallery-copy"><p className="sage-eyebrow">{c.gallery.eyebrow}</p><h2 id="gallery-title">{c.gallery.title1}<br />{c.gallery.title2}</h2><p className="sage-description">{c.gallery.description}</p><a className="sage-button" href="#more-moments">{c.gallery.button} <ArrowRight /></a></div>
+            <div className="sage-gallery-copy"><p className="sage-eyebrow">{c.gallery.eyebrow}</p><h2 id="gallery-title">{c.gallery.title1}<br />{c.gallery.title2}</h2><p className="sage-description">{c.gallery.description}</p><a className="sage-button" href="#gallery">{c.gallery.button} <ArrowRight /></a></div>
             <div className="sage-gallery-photos">
               <figure className="sage-gallery-tall"><Image src={photo('detail', '/marketing/western-sage/detail.webp')} alt="A bride in an ivory lace wedding dress beneath a sunlit stone garden arch" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
               <figure><Image src={photo('ribbon-2', '/marketing/western-sage/ribbon-2.webp')} alt="Delicate ivory and blush wedding flowers" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>

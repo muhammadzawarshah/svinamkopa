@@ -76,3 +76,32 @@ test('revoked account, suspended organization and changed ownership cannot updat
  await organizations.update(orgA.id,{ownerUserId:ownerA.id});await users.update(ownerA.id,{active:false});assert.equal((await request(ownerA,'PATCH',{colors})).status,401);
  await users.update(ownerA.id,{active:true,role:PlatformRole.OrganizerStaff});assert.equal((await request(ownerA,'PATCH',{colors})).status,403);
 });
+
+test('organizer dashboard on-page design is editable only by the signed-in organizer owner and isolated from everyone else', async () => {
+  const users = db.getRepository(PlatformUserEntity);
+  await users.update(ownerA.id, { active: true, role: PlatformRole.OrganizerOwner });
+  for (const who of [null, staff, couple, admin]) {
+    for (const method of ['GET', 'PATCH', 'DELETE']) {
+      assert.equal((await request(who, method, method === 'PATCH' ? { content: { texts: {}, images: {}, styles: {} } } : undefined, '/design')).status, who ? 403 : 401);
+    }
+  }
+  const content = {
+    texts: { t_1234abcd: 'My custom organizer heading' },
+    images: { i_1234abcd: `/uploads/1700000000000-${randomUUID()}-org-${ownerA.id}.webp` },
+    styles: { page: { background: '#f5efe6', button: '#4f6d5a' } },
+    layout: { g_1234abcd: ['b_87654321', 'b_1234abcd'] },
+  };
+  const saved = await request(ownerA, 'PATCH', { content }, '/design');
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.userId, ownerA.id);
+  assert.deepEqual(saved.body.design, content);
+  assert.deepEqual((await request(ownerA, 'GET', undefined, '/design')).body.design, content);
+  assert.deepEqual((await request(ownerB, 'GET', undefined, '/design')).body.design, { texts: {}, images: {}, styles: {} });
+  // Organizer B cannot use Organizer A's uploaded image
+  assert.equal((await request(ownerB, 'PATCH', { content }, '/design')).status, 400);
+  // Resetting Organizer A's design leaves Organizer B's colors untouched
+  const reset = await request(ownerA, 'DELETE', undefined, '/design');
+  assert.equal(reset.status, 200);
+  assert.deepEqual(reset.body.design, { texts: {}, images: {}, styles: {} });
+  assert.equal((await request(ownerB)).body.colors.accent, '#654321');
+});

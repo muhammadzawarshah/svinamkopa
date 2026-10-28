@@ -10,43 +10,52 @@ type Memory = { src: string; alt: string; caption: string };
 export function WeddingMemoriesCollage({ memories }: { memories: Memory[] }) {
   const copy = useLandingCopy().memories;
   const [current, setCurrent] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(true);
+  const [hovered, setHovered] = useState(false);
   const count = memories.length;
   const move = (direction: number) => {
-    setPlaying(false);
     setCurrent(index => (index + direction + count) % count);
   };
 
   useEffect(() => {
-    if (!playing || count < 2) return;
-    const timer = window.setInterval(() => setCurrent(index => (index + 1) % count), 4000);
-    const pauseWhenHidden = () => { if (document.hidden) setPlaying(false); };
-    document.addEventListener('visibilitychange', pauseWhenHidden);
+    if (!playing || hovered || count < 2) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        setCurrent(index => (index + 1) % count);
+      }
+    }, 3500);
     return () => {
       window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', pauseWhenHidden);
     };
-  }, [playing, count]);
+  }, [playing, hovered, count, current]);
 
   if (!count) return null;
   const active = memories[current];
 
   return (
-    <section className="sage-memories" aria-labelledby="memories-title">
+    <section className="sage-memories" id="gallery" aria-labelledby="memories-title">
       <div className="sage-container sage-section-heading">
         <p className="sage-eyebrow">{copy.eyebrow}</p>
         <h2 id="memories-title">{copy.title}</h2>
         <p className="sage-description">{copy.description}</p>
       </div>
       <div className="sage-container">
-        <div className="sage-collage" role="region" aria-roledescription="carousel" aria-label={copy.label} tabIndex={0}
+        <div
+          className="sage-collage"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label={copy.label}
+          tabIndex={0}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
           onKeyDown={event => {
             if (event.altKey || event.ctrlKey || event.metaKey) return;
             if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
               event.preventDefault();
               move(event.key === 'ArrowLeft' ? -1 : 1);
             }
-          }}>
+          }}
+        >
           <div className="sage-collage-backdrop" aria-hidden="true"><Image src={active.src} alt="" fill sizes="1100px" /></div>
           <div className="sage-filmstrip sage-filmstrip-top" aria-hidden="true" />
           <div className="sage-filmstrip sage-filmstrip-bottom" aria-hidden="true" />
@@ -55,7 +64,7 @@ export function WeddingMemoriesCollage({ memories }: { memories: Memory[] }) {
             const memory = memories[index];
             return <button type="button" className={`sage-memory-frame sage-memory-frame-${position + 1}`} key={position}
               aria-label={`Show ${memory.caption.toLowerCase()}`}
-              onClick={() => { setCurrent(index); setPlaying(false); }}>
+              onClick={() => setCurrent(index)}>
               <Image src={memory.src} alt="" fill sizes="(max-width: 620px) 30vw, 280px" />
             </button>;
           })}

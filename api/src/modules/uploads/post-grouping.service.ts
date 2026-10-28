@@ -173,7 +173,7 @@ export class PostGroupingService {
     // person's name is not a phrase to translate. English is the source, so it
     // short-circuits and costs nothing.
     const lang = query.lang ?? 'en';
-    if (lang !== 'en' && TranslationService.isSupported(lang) && feed.length) {
+    if (TranslationService.isSupported(lang) && feed.length) {
       const captions = feed.map((post) => post.caption ?? '');
       const translated = await this.translation.translateMany(captions, lang).catch(() => captions);
       feed.forEach((post, index) => {

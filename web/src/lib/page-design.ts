@@ -1,8 +1,26 @@
 import { PageLayoutSurface } from './page-layout';
 export type PageDesign = { layout?: Record<string, string[]>; texts: Record<string, string>; images: Record<string, string>; styles: Record<string, { background?: string; text?: string; button?: string; buttonText?: string }> };
-export type SiteDesign = { tenantId: string; version: number; pages: Partial<Record<'website' | 'memories', PageDesign>> };
+export type SiteDesign = { tenantId?: string; userId?: string; version: number; pages: Partial<Record<'website' | 'memories' | 'organizer', PageDesign>> };
 export const emptyPage = (): PageDesign => ({ texts: {}, images: {}, styles: {} });
+const organizerDesignKey = (userId: string) => `svinamkopa-organizer-design:${userId}`;
+export function cacheOrganizerDesign(userId: string, design: PageDesign | null) {
+  try {
+    if (design) localStorage.setItem(organizerDesignKey(userId), JSON.stringify(design));
+    else localStorage.removeItem(organizerDesignKey(userId));
+  } catch { /* Server persistence still works when storage is unavailable. */ }
+}
+export function readCachedOrganizerDesign(userId: string): PageDesign | null {
+  try {
+    const raw = localStorage.getItem(organizerDesignKey(userId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PageDesign;
+    return parsed && typeof parsed === 'object' && parsed.texts && parsed.images && parsed.styles ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 const excluded = 'script,style,svg,textarea,input,select,option,[data-no-wedding-edit],[data-editor-ui],[id^="memory-post-"],.story-viewer,.feed-lightbox,.faces,.av,.face,.post-comments';
+const regionSelector = 'section,header,footer,aside,.hero,.cover-block,.profile,.intro-band,.action-band,.location-strip,.page,.card,.pf-card,.ow-stat,.ow-row,.ow-branding,.ow-panel,.ot-panel,.wa-private-note,.studio-rail-note';
 function hash(value: string) { let h = 2166136261; for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); }
 export class PageDesignSurface {
   private originals = new Map<Text, string>();
@@ -35,7 +53,7 @@ export class PageDesignSurface {
   layoutPath(element: Element) { return this.path(element); }
   textKey(node: Text) { return 't_' + hash(this.path(node.parentElement!) + '/text:' + [...node.parentNode!.childNodes].filter(item => item.nodeType === Node.TEXT_NODE).indexOf(node)); }
   imageKey(image: HTMLImageElement) { return 'i_' + hash(this.path(image)); }
-  region(element: Element) { const region = element.closest('section,header,footer,.hero,.cover-block,.profile,.intro-band,.action-band,.location-strip,.page,.card') as HTMLElement | null; return region && this.root.contains(region) ? region : this.root; }
+  region(element: Element) { const region = element.closest(regionSelector) as HTMLElement | null; return region && this.root.contains(region) ? region : this.root; }
   regionKey(element: Element) { const region = this.region(element); return region === this.root ? 'page' : 'r_' + hash(this.path(region)); }
   editable(node: Text) { return !!node.parentElement && !node.parentElement.closest(excluded) && (!!node.data.trim() || this.appliedTexts.has(node)); }
   apply(design: PageDesign) {
@@ -54,7 +72,7 @@ export class PageDesignSurface {
       if (node.data !== next) node.data = next;
       node.parentElement!.dataset.weddingText = key;
     }
-    for (const element of [this.root, ...this.root.querySelectorAll<HTMLElement>('section,header,footer,.hero,.cover-block,.profile,.intro-band,.action-band,.location-strip,.page,.card')]) element.dataset.weddingRegion = element === this.root ? 'page' : 'r_' + hash(this.path(element));
+    for (const element of [this.root, ...this.root.querySelectorAll<HTMLElement>(regionSelector)]) element.dataset.weddingRegion = element === this.root ? 'page' : 'r_' + hash(this.path(element));
     for (const image of this.root.querySelectorAll<HTMLImageElement>('img')) {
       if (image.closest('[id^="memory-post-"],.faces,.av,.face,.story-viewer')) continue;
       const key = this.imageKey(image); image.dataset.weddingImage = key;
@@ -91,12 +109,13 @@ export class PageDesignSurface {
     while (walker.nextNode()) if (this.editable(walker.currentNode as Text)) return walker.currentNode as Text;
     return null;
   }
-  destroy() { this.layout.destroy(); this.observer.disconnect(); cancelAnimationFrame(this.frame); this.root.removeAttribute('data-wedding-editing'); }
+  destroy() { this.apply(emptyPage()); this.layout.destroy(); this.observer.disconnect(); cancelAnimationFrame(this.frame); this.root.removeAttribute('data-wedding-editing'); }
 }
 export function pageDesignCss(page: string, styles: PageDesign['styles']): string {
   const root = `[data-wedding-edit-page="${page}"]`;
   return Object.entries(styles).map(([key, values]) => {
     const selector = key === 'page' ? root : `${root} [data-wedding-region="${key}"]`;
-    return `${values.background ? `${selector}{background-color:${values.background}!important;background-image:none!important;}` : ''}${values.text ? `${selector},${selector} :is(h1,h2,h3,h4,p,span,strong,small,em,label,li){color:${values.text}!important;}` : ''}${values.button ? `${selector} :is(button,.hero-cta,.primary-button,[class*="btn"],[role="button"]){background-color:${values.button}!important;border-color:${values.button}!important;}` : ''}${values.buttonText ? `${selector} :is(button,.hero-cta,.primary-button,[class*="btn"],[role="button"]),${selector} :is(button,.hero-cta,[class*="btn"]) *{color:${values.buttonText}!important;}` : ''}`;
+    const pageBgVars = key === 'page' && values.background ? `--paper:${values.background};--bg:${values.background};--pf-bg:${values.background};` : '';
+    return `${values.background ? `${selector}{${pageBgVars}background-color:${values.background}!important;background-image:none!important;}` : ''}${values.text ? `${selector},${selector} :is(h1,h2,h3,h4,p,span,strong,small,em,label,li,a,th,td){color:${values.text}!important;}` : ''}${values.button ? `${selector} :is(button,.hero-cta,.primary-button,[class*="btn"],[role="button"]){background-color:${values.button}!important;border-color:${values.button}!important;}` : ''}${values.buttonText ? `${selector} :is(button,.hero-cta,.primary-button,[class*="btn"],[role="button"]),${selector} :is(button,.hero-cta,[class*="btn"]) *{color:${values.buttonText}!important;}` : ''}`;
   }).join('\n');
 }

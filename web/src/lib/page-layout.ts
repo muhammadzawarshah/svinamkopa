@@ -1,7 +1,7 @@
 import type { PageDesign } from './page-design';
 export type LayoutItem = { key: string; label: string; element: HTMLElement };
 export type LayoutGroup = { key: string; label: string; parent: HTMLElement; items: LayoutItem[] };
-const names: Record<string, string> = { hero: 'Welcome section', 'hero-grid': 'Welcome columns', 'hero-content': 'Welcome text', 'hero-frames': 'Welcome photos', 'hero-eyebrow': 'Invitation heading', 'hero-title': 'Couple names', 'hero-rule': 'Divider', 'hero-tagline': 'Welcome message', 'hero-meta': 'Date and venue', 'hero-actions': 'Welcome buttons', 'action-band': 'Wedding links', 'intro-band': 'Introduction', 'location-strip': 'Venue', 'upload-section': 'Guest uploads', 'cover-block': 'Cover and wedding title', etabs: 'Event tabs', page: 'Memories feed', stories: 'Stories', comp: 'Share photos and videos' };
+const names: Record<string, string> = { hero: 'Welcome section', 'hero-grid': 'Welcome columns', 'hero-content': 'Welcome text', 'hero-frames': 'Welcome photos', 'hero-eyebrow': 'Invitation heading', 'hero-title': 'Couple names', 'hero-rule': 'Divider', 'hero-tagline': 'Welcome message', 'hero-meta': 'Date and venue', 'hero-actions': 'Welcome buttons', 'action-band': 'Wedding links', 'intro-band': 'Introduction', 'location-strip': 'Venue', 'upload-section': 'Guest uploads', 'cover-block': 'Cover and wedding title', etabs: 'Event tabs', page: 'Memories feed', stories: 'Stories', comp: 'Share photos and videos', ow: 'Dashboard sections', 'ow-stats': 'Overview cards', 'ow-grid': 'Wedding panels', 'ot-page': 'Team page sections', 'ot-layout': 'Team columns', 'wa-page': 'Appearance sections', 'on-page': 'Notification sections' };
 function hash(value: string) { let h = 2166136261; for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); }
 export function orderedItems(group: LayoutGroup, layout: PageDesign['layout']): LayoutItem[] {
   const rank = new Map((layout?.[group.key] ?? []).map((key, index) => [key, index]));
@@ -42,7 +42,7 @@ export class PageLayoutSurface {
       result.push({ key, label, parent, items });
     };
     add(this.root, 'Page sections', [...this.root.children].filter(element => element.matches('section,footer,.action-band,.intro-band,.location-strip,.cover-block,.etabs,.page')));
-    for (const parent of this.root.querySelectorAll<HTMLElement>('.hero-grid,.hero-content,.hero-actions,.intro-band,.action-band,.location-strip,.page > main')) {
+    for (const parent of this.root.querySelectorAll<HTMLElement>('.hero-grid,.hero-content,.hero-actions,.intro-band,.action-band,.location-strip,.page > main,.ow,.ow-stats,.ow-grid,.ot-page,.ot-layout,.wa-page,.on-page')) {
       add(parent, names[[...parent.classList].find(name => names[name]) ?? ''] || 'Stories and sharing', [...parent.children]);
     }
     return result;

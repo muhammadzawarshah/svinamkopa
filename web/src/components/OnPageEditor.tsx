@@ -3,9 +3,17 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ImagePlus, LayoutPanelTop, Paintbrush, Pencil, RotateCcw, Save, X } from 'lucide-react';
-import { API_URL, tenantHeaders } from '@/lib/config';
-import { PLATFORM_SESSION_EVENT, readPlatformToken } from '@/lib/platform-session';
-import { PageDesignSurface, emptyPage, pageDesignCss, type PageDesign, type SiteDesign } from '@/lib/page-design';
+import { API_URL, resolveMedia, tenantHeaders } from '@/lib/config';
+import { PLATFORM_SESSION_EVENT, readPlatformToken, readPlatformUser } from '@/lib/platform-session';
+import {
+  PageDesignSurface,
+  cacheOrganizerDesign,
+  emptyPage,
+  pageDesignCss,
+  readCachedOrganizerDesign,
+  type PageDesign,
+  type SiteDesign,
+} from '@/lib/page-design';
 import { PageLayoutEditor } from './PageLayoutEditor';
 import { moveLayoutItem, type LayoutGroup } from '@/lib/page-layout';
 import '@/styles/on-page-editor.css';
@@ -16,9 +24,15 @@ const serverMounted = () => false;
 
 type Selection = { textKey?: string; value: string; imageKey?: string; regionKey: string };
 const labels = { background: 'Background', text: 'Text color', button: 'Button color', buttonText: 'Button text' };
-export function OnPageEditor({ page, tenant }: { page: 'website' | 'memories'; tenant?: string }) {
+export function OnPageEditor({ page, tenant, userId }: { page: 'website' | 'memories' | 'organizer'; tenant?: string; userId?: string }) {
   const mounted = useSyncExternalStore(subscribeToMount, clientMounted, serverMounted);
-  const [document, setDocument] = useState<SiteDesign | null>(null);
+  const [document, setDocument] = useState<SiteDesign | null>(() => {
+    if (page === 'organizer' && userId) {
+      const cached = readCachedOrganizerDesign(userId);
+      return cached ? { userId, version: 0, pages: { organizer: cached } } : null;
+    }
+    return null;
+  });
   const [canEdit, setCanEdit] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<PageDesign>(emptyPage);
@@ -40,15 +54,37 @@ export function OnPageEditor({ page, tenant }: { page: 'website' | 'memories'; t
     const model = new PageDesignSurface(root, page); surface.current = model;
     const refresh = async () => {
       if (editingRef.current || window.document.visibilityState === 'hidden') return;
+      if (page === 'organizer') {
+        const token = readPlatformToken();
+        const user = readPlatformUser();
+        if (!token || !userId || user?.role !== 'organizer_owner' || user.id !== userId) {
+          setCanEdit(false); setEditing(false); editingRef.current = false; setDocument(null);
+          return;
+        }
+        try {
+          const response = await fetch(`${API_URL}/platform/workspace-theme/design`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal });
+          if (response.ok) {
+            const value = await response.json() as { userId: string; canEdit: boolean; design: PageDesign };
+            if (!controller.signal.aborted && !editingRef.current && readPlatformToken() === token && value.userId === userId) {
+              setDocument({ userId, version: 0, pages: { organizer: value.design } });
+              cacheOrganizerDesign(userId, value.design);
+              setCanEdit(value.canEdit === true);
+            }
+          } else if (!controller.signal.aborted) {
+            setCanEdit(false); setEditing(false); editingRef.current = false;
+          }
+        } catch { /* Keep the saved organizer dashboard design available while offline. */ }
+        return;
+      }
       try { const response = await fetch(`${API_URL}/site/customization`, { headers: tenantHeaders(tenant), cache: 'no-store', signal: controller.signal }); if (response.ok) { const value = await response.json() as SiteDesign; if (!controller.signal.aborted && !editingRef.current) setDocument(value); } } catch { /* Keep the saved page available while offline. */ }
     };
     void refresh();
     const timer = window.setInterval(refresh, 10000);
     window.addEventListener('focus', refresh);
     return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener('focus', refresh); model.destroy(); surface.current = null; };
-  }, [page, tenant]);
+  }, [page, tenant, userId]);
   useEffect(() => {
-    if (!document?.tenantId) return;
+    if (page === 'organizer' || !document?.tenantId) return;
     let active = true;
     const check = async () => {
       const token = readPlatformToken();
@@ -61,7 +97,7 @@ export function OnPageEditor({ page, tenant }: { page: 'website' | 'memories'; t
     };
     void check(); window.addEventListener(PLATFORM_SESSION_EVENT, check); window.addEventListener('storage', check);
     return () => { active = false; window.removeEventListener(PLATFORM_SESSION_EVENT, check); window.removeEventListener('storage', check); };
-  }, [document?.tenantId]);
+  }, [page, document?.tenantId]);
   useEffect(() => {
     editingRef.current = editing;
     const model = surface.current;
@@ -100,6 +136,16 @@ export function OnPageEditor({ page, tenant }: { page: 'website' | 'memories'; t
     setBusy(true); setError('');
     try {
       const token = readPlatformToken();
+      if (page === 'organizer') {
+        const response = await fetch(`${API_URL}/platform/workspace-theme/design`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ content: draft }) });
+        const result = await response.json() as { userId?: string; design?: PageDesign; message?: string };
+        if (!response.ok || !result.design) throw new Error(result.message ?? 'Could not save changes');
+        if (readPlatformToken() !== token || !userId || result.userId !== userId) return;
+        setDocument({ userId, version: 0, pages: { organizer: result.design } });
+        cacheOrganizerDesign(userId, result.design);
+        setEditing(false); editingRef.current = false; setSelected(null); setNotice('Saved for your dashboard');
+        return;
+      }
       const response = await fetch(`${API_URL}/platform/weddings/${document.tenantId}/customization`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ page, expectedVersion: document.version, content: draft }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message ?? 'Could not save changes');
@@ -114,6 +160,14 @@ export function OnPageEditor({ page, tenant }: { page: 'website' | 'memories'; t
     const imageKey = selected.imageKey; const token = readPlatformToken();
     setBusy(true); setError('');
     try {
+      if (page === 'organizer') {
+        const data = new FormData(); data.append('file', image);
+        const response = await fetch(`${API_URL}/platform/workspace-theme/media`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: data });
+        const result = await response.json() as { url?: string; message?: string };
+        if (!response.ok || !result.url) throw new Error(result.message ?? 'Could not upload image');
+        if (editingRef.current && readPlatformToken() === token) setDraft(previous => ({ ...previous, images: { ...previous.images, [imageKey]: resolveMedia(result.url!) } }));
+        return;
+      }
       const sessionResponse = await fetch('/api/access/session', { method: 'POST', headers: { Authorization: `Bearer ${token}`, ...tenantHeaders(tenant) } });
       const session = await sessionResponse.json() as { accessToken?: string };
       if (!sessionResponse.ok || !session.accessToken) throw new Error('Your wedding editing session could not be opened');
@@ -126,17 +180,20 @@ export function OnPageEditor({ page, tenant }: { page: 'website' | 'memories'; t
     finally { setBusy(false); if (file.current) file.current.value = ''; }
   }
   if (!mounted) return null;
+  const saveHint = page === 'organizer'
+    ? 'Preview changes here, then Save changes. Only you will see these edits on your organizer dashboard.'
+    : 'Preview changes here, then Save changes to share them with your wedding.';
   return createPortal(<div data-editor-ui="true" className="we-ui">
     <style>{pageDesignCss(page, current.styles)}</style>
     {canEdit && <div className={`we-toolbar${editing ? ' is-editing' : ''}`} data-page={page}>
-      {editing ? <><span className="we-toolbar-note">Click to edit. Use Layout to move blocks.</span><button type="button" aria-pressed={layoutOpen} onClick={() => { setLayoutGroups(surface.current?.layout.groups() ?? []); setLayoutOpen(!layoutOpen); setSelected(null); }} disabled={busy}><LayoutPanelTop size={15}/>Layout</button><button type="button" onClick={() => { setLayoutOpen(false); setSelected({ regionKey: 'page', value: '' }); }} disabled={busy}><Paintbrush size={15}/>Colors</button><button type="button" onClick={cancel} disabled={busy}><X size={15}/>Cancel</button><button type="button" className="we-save" disabled={busy || !dirty} onClick={() => void save()}><Save size={15}/>{busy ? 'Saving...' : 'Save changes'}</button></> : <button type="button" className="we-edit" onClick={start}><Pencil size={15}/>Edit this page</button>}
+      {editing ? <><span className="we-toolbar-note">Click to edit. Use Layout to move blocks.</span><button type="button" aria-pressed={layoutOpen} onClick={() => { setLayoutGroups(surface.current?.layout.groups() ?? []); setLayoutOpen(!layoutOpen); setSelected(null); }} disabled={busy}><LayoutPanelTop size={15}/>Layout</button><button type="button" onClick={() => { setLayoutOpen(false); setSelected({ regionKey: 'page', value: '' }); }} disabled={busy}><Paintbrush size={15}/>Colors</button><button type="button" onClick={() => { setDraft(emptyPage()); setLayoutOpen(false); setSelected(null); }} disabled={busy}><RotateCcw size={15}/>Reset</button><button type="button" onClick={cancel} disabled={busy}><X size={15}/>Cancel</button><button type="button" className="we-save" disabled={busy || !dirty} onClick={() => void save()}><Save size={15}/>{busy ? 'Saving...' : 'Save changes'}</button></> : <button type="button" className="we-edit" onClick={start}><Pencil size={15}/>{page === 'organizer' ? 'Edit dashboard' : 'Edit this page'}</button>}
     </div>}
     {canEdit && editing && layoutOpen && <PageLayoutEditor groups={layoutGroups} layout={draft.layout} busy={busy} onClose={() => setLayoutOpen(false)} onMove={(group, source, target) => setDraft(previous => ({ ...previous, layout: moveLayoutItem(previous.layout, group, source, target) }))} onReset={group => setDraft(previous => { const layout = { ...previous.layout }; delete layout[group.key]; return { ...previous, layout }; })}/>}
     {canEdit && editing && selected && <section className="we-panel" aria-label="Edit page element"><header><strong>{selected.imageKey ? 'Change image' : selected.textKey ? 'Edit text' : 'Page colors'}</strong><button type="button" aria-label="Close editor" onClick={() => setSelected(null)}><X size={17}/></button></header>
       {selected.textKey && <><label htmlFor="we-text">Text</label><textarea id="we-text" rows={4} disabled={busy} maxLength={3000} value={selected.value} onChange={event => setSelected({ ...selected, value: event.target.value })}/><button type="button" className="we-apply" disabled={busy} onClick={() => { setDraft(previous => ({ ...previous, texts: { ...previous.texts, [selected.textKey!]: selected.value } })); setSelected(null); }}><Check size={14}/>Apply text</button></>}
       {selected.imageKey && <><input ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" hidden onChange={event => void upload(event.target.files?.[0])}/><button type="button" className="we-apply" disabled={busy} onClick={() => file.current?.click()}><ImagePlus size={16}/>{busy ? 'Uploading...' : 'Upload image'}</button><button type="button" className="we-reset" disabled={busy} onClick={() => setDraft(previous => { const images = { ...previous.images }; delete images[selected.imageKey!]; return { ...previous, images }; })}><RotateCcw size={13}/>Use original image</button></>}
       <fieldset disabled={busy}><legend>{selected.regionKey === 'page' ? 'Page colors' : 'Section colors'}</legend>{(Object.keys(labels) as Array<keyof typeof labels>).map(property => <label className="we-color" key={property}><span>{labels[property]}</span><input type="color" aria-label={labels[property]} value={draft.styles[selected.regionKey]?.[property] ?? (property === 'background' || property === 'buttonText' ? '#ffffff' : property === 'button' ? '#7c8069' : '#555c4c')} onChange={event => setDraft(previous => ({ ...previous, styles: { ...previous.styles, [selected.regionKey]: { ...previous.styles[selected.regionKey], [property]: event.target.value } } }))}/></label>)}</fieldset><button type="button" className="we-reset" disabled={busy} onClick={() => setDraft(previous => { const styles = { ...previous.styles }; delete styles[selected.regionKey]; return { ...previous, styles }; })}><RotateCcw size={13}/>Reset colors</button>
-      <p className="we-hint">Preview changes here, then Save changes to share them with your wedding.</p>
+      <p className="we-hint">{saveHint}</p>
     </section>}
     {(error || notice) && <div className={`we-notice${error ? ' is-error' : ''}`} role={error ? 'alert' : 'status'}>{error || notice}<button type="button" onClick={() => { setError(''); setNotice(''); }} aria-label="Dismiss"><X size={14}/></button></div>}
   </div>, window.document.body);

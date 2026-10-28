@@ -71,11 +71,27 @@ export class InviteClientDto {
 }
 
 export class UpdateStaffJobRoleDto {
-  @IsEnum(StaffJobRole, { message: 'Choose a valid team role' }) jobRole!: StaffJobRole;
+  @IsString({ message: 'Choose a valid team role' })
+  @Length(2, 80, { message: 'Enter a role of 2 to 80 characters' })
+  jobRole!: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(2, 80, { message: 'Enter a custom role of 2 to 80 characters' })
+  customJobRole?: string;
 }
 
 export class InviteStaffDto {
-  @IsOptional() @IsEnum(StaffJobRole, { message: 'Choose a valid team role' }) jobRole?: StaffJobRole;
+  @IsOptional()
+  @IsString({ message: 'Choose a valid team role' })
+  @Length(2, 80, { message: 'Enter a role of 2 to 80 characters' })
+  jobRole?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(2, 80, { message: 'Enter a custom role of 2 to 80 characters' })
+  customJobRole?: string;
+
   @IsEmail({}, { message: 'Enter a valid email address' }) @Length(3, 160) email!: string;
   @IsOptional() @IsString() @Length(2, 120) fullName?: string;
 }

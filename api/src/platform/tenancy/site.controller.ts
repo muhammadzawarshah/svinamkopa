@@ -49,9 +49,11 @@ export class SiteController {
       throw new NotFoundException('This wedding site is not available');
     }
     const entitlement = await this.subscriptions.entitlement(tenantId);
+    const organization = await this.tenants.organizationForTenant(tenantId);
     return {
       tenant: { id: tenant.id, name: tenant.name, slug: tenant.slug },
       logoUrl: await this.tenants.branding(tenantId),
+      organization,
       features: entitlement.features,
       status: entitlement.status,
       isTrial: entitlement.isTrial,

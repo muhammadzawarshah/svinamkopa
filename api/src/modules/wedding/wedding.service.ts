@@ -41,7 +41,7 @@ export class WeddingService {
    * objects so the JSON response is unaffected.
    */
   private async localize<T extends Record<string, unknown>>(items: T[], fields: string[], lang: string): Promise<T[]> {
-    if (lang === 'en' || !items.length) return items;
+    if (!items.length || !TranslationService.isSupported(lang)) return items;
     const texts: string[] = [];
     const positions: Array<[number, string]> = [];
     items.forEach((item, i) => {

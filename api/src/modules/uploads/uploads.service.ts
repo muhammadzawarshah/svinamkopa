@@ -177,7 +177,7 @@ export class UploadsService {
    * translated once and then read from the database.
    */
   private async localizeUploads<T extends { caption?: string | null }>(rows: T[], lang: string): Promise<T[]> {
-    if (lang === 'en' || !TranslationService.isSupported(lang) || !rows.length) return rows;
+    if (!TranslationService.isSupported(lang) || !rows.length) return rows;
     const captions = rows.map((row) => row.caption ?? '');
     const translated = await this.translation.translateMany(captions, lang).catch(() => captions);
     return rows.map((row, index) => ({ ...row, caption: translated[index] ?? row.caption }));

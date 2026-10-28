@@ -64,6 +64,15 @@ export class TenantService {
     return organization?.status === TenantStatus.Active ? organization.logoUrl || null : null;
   }
 
+  /** Resolve organization info for a wedding workspace. */
+  async organizationForTenant(tenantId: string): Promise<{ id: string; name: string; logoUrl: string | null } | null> {
+    const tenant = await this.byId(tenantId);
+    if (!tenant.organizationId) return null;
+    const organization = await this.organizations.findOne({ where: { id: tenant.organizationId } });
+    if (!organization || organization.status !== TenantStatus.Active) return null;
+    return { id: organization.id, name: organization.name, logoUrl: organization.logoUrl ?? null };
+  }
+
   /**
    * Turns a name into a URL-safe slug, appending a counter when the obvious one
    * is taken. Reserved words are prefixed rather than rejected so signup never

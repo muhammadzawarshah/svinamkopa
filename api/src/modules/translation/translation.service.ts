@@ -1,24 +1,27 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHash } from 'crypto';
 import { Repository } from 'typeorm';
 import { TranslationCacheEntity } from '../../database/entities';
 
-/** Languages the site can be shown in. English is the source (no translation). */
 export const SUPPORTED_LANGS = ['en', 'lv'] as const;
 export type Lang = (typeof SUPPORTED_LANGS)[number];
 
 const LANG_NAMES: Record<string, string> = { lv: 'Latvian', en: 'English' };
 
 /**
- * Translates the couple's content into a target language using the same OpenAI
- * key the chatbot uses, caching every result so each string is only translated
- * once per language. Falls back to the original English text on any failure so
- * the site never breaks because a translation could not be produced.
+ * AI Translation Agent powered by OpenRouter API (with OpenAI fallback).
+ * Performs bidirectional translation between English (EN) and Latvian (LV):
+ * - If user enters Latvian text and viewer selects English (EN) -> translates to English.
+ * - If user enters English text and viewer selects Latvian (LV) -> translates to Latvian.
+ * - If text is already in the target language -> kept unchanged.
+ * - Every translation is permanently cached in PostgreSQL (TranslationCacheEntity).
  */
 @Injectable()
 export class TranslationService {
+  private readonly logger = new Logger(TranslationService.name);
+
   constructor(
     @InjectRepository(TranslationCacheEntity)
     private readonly cache: Repository<TranslationCacheEntity>,
@@ -26,30 +29,67 @@ export class TranslationService {
   ) {}
 
   static isSupported(lang: string | undefined | null): lang is Lang {
-    return !!lang && (SUPPORTED_LANGS as readonly string[]).includes(lang);
+    return !!lang && (SUPPORTED_LANGS as readonly string[]).includes(lang as Lang);
   }
 
   private key(lang: string, text: string) {
-    return createHash('sha256').update(`${lang}::${text}`).digest('hex');
+    return createHash('sha256').update(lang + '::' + text.trim()).digest('hex');
   }
 
-  /** Strings we never translate (URLs, pure numbers/dates/times, empty). */
+  /** Strings we never translate (URLs, pure numbers/dates/times, empty, symbols). */
   private passthrough(text: string): boolean {
     const s = (text ?? '').trim();
     if (!s) return true;
     if (/^https?:\/\//i.test(s)) return true;
-    if (/^[\d\s.,:/–—-]+$/.test(s)) return true;
+    if (/^[\d\s.,:/–—\-+@#*()_\[\]]+$/.test(s)) return true;
     return false;
   }
 
   /**
-   * Translates each string to [lang]. English (or unsupported) returns the
-   * input unchanged. Preserves array order and length.
+   * Returns current AI agent status and provider info.
    */
-  async translateMany(texts: string[], lang: string): Promise<string[]> {
-    if (lang === 'en' || !TranslationService.isSupported(lang) || texts.length === 0) {
-      return texts;
+  getStatus() {
+    const openrouterKey = this.config.get<string>('OPENROUTER_API_KEY')?.trim();
+    const openaiKey = this.config.get<string>('OPENAI_API_KEY')?.trim();
+    const openrouterModel = this.config.get<string>('OPENROUTER_MODEL', 'google/gemini-2.5-flash');
+    const openaiModel = this.config.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
+
+    if (openrouterKey && openrouterKey.length > 0) {
+      return {
+        configured: true,
+        provider: 'openrouter' as const,
+        model: openrouterModel,
+        supportedLangs: SUPPORTED_LANGS,
+        status: 'Active (OpenRouter AI Agent)',
+      };
     }
+    if (openaiKey && openaiKey.length > 0) {
+      return {
+        configured: true,
+        provider: 'openai' as const,
+        model: openaiModel,
+        supportedLangs: SUPPORTED_LANGS,
+        status: 'Active (OpenAI Fallback)',
+      };
+    }
+    return {
+      configured: false,
+      provider: 'none' as const,
+      model: openrouterModel,
+      supportedLangs: SUPPORTED_LANGS,
+      status: 'Awaiting OPENROUTER_API_KEY in api/.env',
+    };
+  }
+
+  /**
+   * Translates an array of strings into the target language bidirectionally.
+   * If target is 'en' and input is Latvian -> outputs English.
+   * If target is 'lv' and input is English -> outputs Latvian.
+   * If input is already in target language -> outputs input.
+   */
+  async translateMany(texts: string[], targetLang: string): Promise<string[]> {
+    if (!texts || texts.length === 0) return [];
+    if (!TranslationService.isSupported(targetLang)) return texts;
 
     const result = [...texts];
     const missingIndexes: number[] = [];
@@ -61,7 +101,7 @@ export class TranslationService {
         result[i] = text;
         continue;
       }
-      const hash = this.key(lang, text);
+      const hash = this.key(targetLang, text);
       const cached = await this.cache.findOne({ where: { hash } }).catch(() => null);
       if (cached) {
         result[i] = cached.translated;
@@ -71,66 +111,119 @@ export class TranslationService {
       }
     }
 
-    if (missingTexts.length) {
-      const translated = await this.callOpenAi(missingTexts, lang).catch(() => null);
+    if (missingTexts.length > 0) {
+      const translated = await this.callAiAgent(missingTexts, targetLang).catch((err) => {
+        this.logger.warn('AI Translation Agent notice: ' + (err instanceof Error ? err.message : String(err)));
+        return null;
+      });
+
       if (translated && translated.length === missingTexts.length) {
         for (let j = 0; j < missingTexts.length; j++) {
           const idx = missingIndexes[j];
           const value = translated[j] ?? missingTexts[j];
           result[idx] = value;
+          const hash = this.key(targetLang, missingTexts[j]);
           await this.cache
-            .save(this.cache.create({ hash: this.key(lang, missingTexts[j]), lang, translated: value }))
+            .save(this.cache.create({ hash, lang: targetLang, translated: value }))
             .catch(() => undefined);
         }
       }
-      // On failure the missing entries keep their original English text.
     }
 
     return result;
   }
 
-  /** Translates a single string (convenience over [translateMany]). */
-  async translate(text: string, lang: string): Promise<string> {
-    const [out] = await this.translateMany([text], lang);
+  /** Translates a single string */
+  async translate(text: string, targetLang: string): Promise<string> {
+    const [out] = await this.translateMany([text], targetLang);
     return out ?? text;
   }
 
-  private async callOpenAi(texts: string[], lang: string): Promise<string[]> {
-    const apiKey = this.config.get<string>('OPENAI_API_KEY');
-    if (!apiKey) throw new Error('OPENAI_API_KEY missing');
-    const model = this.config.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
-    const langName = LANG_NAMES[lang] ?? lang;
+  private async callAiAgent(texts: string[], targetLang: string): Promise<string[]> {
+    const openrouterKey = this.config.get<string>('OPENROUTER_API_KEY')?.trim();
+    const openaiKey = this.config.get<string>('OPENAI_API_KEY')?.trim();
 
-    const system = [
-      `You are a professional translator for a wedding website. Translate each string in the input JSON array "t" from English into ${langName}.`,
-      'Rules:',
-      `- Keep the tone warm, natural and correct ${langName}.`,
-      '- Preserve formatting markers EXACTLY: **bold**, *italic*, "## " headings, "- " bullets, and blank lines.',
-      '- For links [text](url): translate the visible text but keep the url unchanged.',
-      '- Do NOT translate personal names, brand names, email addresses, phone numbers, or URLs.',
-      '- Return ONLY a JSON object of the form {"t": [ ... ]} with the translations in the SAME order and SAME length as the input.',
+    if (!openrouterKey && !openaiKey) {
+      // Graceful fallback when API key is not yet added in .env
+      return texts;
+    }
+
+    const targetLangName = LANG_NAMES[targetLang] ?? targetLang;
+
+    const systemPrompt = [
+      'You are an expert bilingual translation AI agent for a modern wedding platform.',
+      'Your job is seamless bidirectional translation between English (EN) and Latvian (LV).',
+      'Target Language: ' + targetLangName + ' (' + targetLang.toUpperCase() + ').',
+      '',
+      'Instructions for each string in the input JSON array "t":',
+      '1. If Target is "en":',
+      '   - If input is in Latvian (or mixed), translate it warmly, naturally and accurately into English.',
+      '   - If input is ALREADY in English, keep it EXACTLY as-is.',
+      '2. If Target is "lv":',
+      '   - If input is in English (or mixed), translate it warmly, naturally and accurately into authentic Latvian with correct diacritics and macrons (ā, č, ē, ģ, ī, ķ, ļ, ņ, š, ū, ž).',
+      '   - If input is ALREADY in Latvian, keep it EXACTLY as-is.',
+      '3. Preserve all names of people (e.g. Eleanor, Aija, Abhi, Jānis), brands, URLs, emails, phone numbers, and markdown formatting (**bold**, *italic*, headings, lists).',
+      '4. Return strictly a JSON object: {"t": ["string1", "string2", ...]} matching the exact same length and order as input.',
     ].join('\n');
 
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    let endpointUrl: string;
+    let headers: Record<string, string>;
+    let model: string;
+
+    if (openrouterKey) {
+      endpointUrl = 'https://openrouter.ai/api/v1/chat/completions';
+      model = this.config.get<string>('OPENROUTER_MODEL', 'google/gemini-2.5-flash');
+      const appUrl = this.config.get<string>('APP_URL', 'http://localhost:3000');
+      headers = {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + openrouterKey,
+        'HTTP-Referer': appUrl,
+        'X-Title': 'Svinamkopa Wedding AI Translation Agent',
+      };
+    } else {
+      endpointUrl = 'https://api.openai.com/v1/chat/completions';
+      model = this.config.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
+      headers = {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + openaiKey,
+      };
+    }
+
+    const response = await fetch(endpointUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      headers,
       body: JSON.stringify({
         model,
         temperature: 0.2,
         response_format: { type: 'json_object' },
         messages: [
-          { role: 'system', content: system },
+          { role: 'system', content: systemPrompt },
           { role: 'user', content: JSON.stringify({ t: texts }) },
         ],
       }),
     });
 
-    if (!response.ok) throw new Error(`OpenAI translate failed: ${response.status}`);
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      throw new Error('AI Agent call failed (' + response.status + '): ' + errText.slice(0, 200));
+    }
+
     const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
     const content = data.choices?.[0]?.message?.content?.trim();
-    if (!content) throw new Error('Empty translation response');
-    const parsed = JSON.parse(content) as { t?: unknown };
-    if (!Array.isArray(parsed.t)) throw new Error('Malformed translation response');
+    if (!content) throw new Error('Empty response from AI Agent');
+
+    let parsed: { t?: unknown };
+    try {
+      parsed = JSON.parse(content);
+    } catch {
+      const cleaned = content.replace(/^```[a-z]*\n?/i, '').replace(/\n?```$/i, '');
+      parsed = JSON.parse(cleaned);
+    }
+
+    if (!Array.isArray(parsed?.t)) {
+      throw new Error('Malformed AI Agent translation output');
+    }
+
     return parsed.t.map((v) => (typeof v === 'string' ? v : String(v ?? '')));
   }
 }

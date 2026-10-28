@@ -425,3 +425,229 @@ test('a lost assignment response can be retried after its deadline without dupli
   assert.equal(retry.status, 201); assert.equal(retry.body.id, first.body.id);
   assert.equal((await db.query('SELECT count(*)::int AS count FROM platform_notifications WHERE "dedupeKey"=$1', ['team-task-assigned:' + first.body.id]))[0].count, 1);
 });
+
+
+test('only the main organizer can create, update or delete chat groups; staff and outsiders are forbidden', async () => {
+  const chosenIds = [staffA[0].id, staffA[2].id, staffA[4].id];
+  // Staff member cannot create a group
+  assert.equal((await request(staffA[0], '/groups', 'POST', { name: 'Staff Attempt', memberIds: chosenIds })).status, 403);
+  // Couple cannot create or list groups
+  assert.equal((await request(couple, '/groups', 'POST', { name: 'Couple Attempt', memberIds: chosenIds })).status, 403);
+  assert.equal((await request(couple, '/groups')).status, 403);
+  assert.equal((await request(null, '/groups')).status, 401);
+
+  // Main organizer cannot include members from another organization or empty member list
+  assert.equal((await request(ownerA, '/groups', 'POST', { name: 'Foreign Member', memberIds: [staffA[0].id, staffB.id] })).status, 404);
+  assert.equal((await request(ownerA, '/groups', 'POST', { name: 'Empty Group', memberIds: [] })).status, 400);
+  assert.equal((await request(ownerA, '/groups', 'POST', { name: '   ', memberIds: chosenIds })).status, 400);
+
+  // Main organizer creates a group with 3 chosen members
+  const created = await request(ownerA, '/groups', 'POST', { name: 'Ceremony Coordination', memberIds: chosenIds });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.name, 'Ceremony Coordination');
+  assert.equal(created.body.organizerId, ownerA.id);
+  assert.equal(created.body.memberCount, 4); // organizer + 3 chosen members
+  assert.deepEqual(
+    created.body.members.map(m => m.id).sort(),
+    [ownerA.id, ...chosenIds].sort(),
+  );
+
+  // Staff cannot update or delete the group (whether member or non-member)
+  assert.equal((await request(staffA[0], `/groups/${created.body.id}`, 'PATCH', { name: 'Renamed by staff' })).status, 403);
+  assert.equal((await request(staffA[1], `/groups/${created.body.id}`, 'PATCH', { name: 'Renamed by non-member staff' })).status, 403);
+  assert.equal((await request(staffA[0], `/groups/${created.body.id}`, 'DELETE')).status, 403);
+  // Another organization's owner cannot update or delete the group
+  await db.getRepository(OrganizationEntity).update(orgB.id, { status: TenantStatus.Active });
+  assert.equal((await request(ownerB, `/groups/${created.body.id}`, 'PATCH', { name: 'Hijacked' })).status, 404);
+  assert.equal((await request(ownerB, `/groups/${created.body.id}`, 'DELETE')).status, 404);
+});
+
+test('group chat visibility, messaging, unread counts and member updates work only for group members', async () => {
+  const group = (await request(ownerA, '/groups', 'POST', {
+    name: 'VIP Decor & Photo Team',
+    memberIds: [staffA[0].id, staffA[1].id],
+  })).body;
+
+  // Included staff see the group; excluded staff and other organizations do not
+  const staff0Groups = (await request(staffA[0], '/groups')).body;
+  assert.ok(staff0Groups.some(g => g.id === group.id));
+  const staff3Groups = (await request(staffA[3], '/groups')).body;
+  assert.ok(!staff3Groups.some(g => g.id === group.id));
+  assert.equal((await request(staffA[3], `/groups/${group.id}/messages`)).status, 404);
+  assert.equal((await request(staffA[3], `/groups/${group.id}/messages`, 'POST', { body: 'Let me in', clientMessageId: randomUUID() })).status, 404);
+
+  // Organizer and included members can exchange messages in the group
+  const msg1Id = randomUUID();
+  const [msg1, msg1Retry] = await Promise.all([
+    request(ownerA, `/groups/${group.id}/messages`, 'POST', { body: 'Welcome to the group!', clientMessageId: msg1Id }),
+    request(ownerA, `/groups/${group.id}/messages`, 'POST', { body: 'Welcome to the group!', clientMessageId: msg1Id }),
+  ]);
+  assert.equal(msg1.status, 201);
+  assert.equal(msg1Retry.status, 201);
+  assert.equal(msg1.body.id, msg1Retry.body.id);
+  assert.equal(msg1.body.senderName, ownerA.fullName);
+
+  // Unread count is 1 for staffA[0] and staffA[1], 0 for sender ownerA
+  assert.equal((await request(ownerA, '/groups')).body.find(g => g.id === group.id).unreadCount, 0);
+  assert.equal((await request(staffA[0], '/groups')).body.find(g => g.id === group.id).unreadCount, 1);
+
+  // staffA[0] replies in the group
+  const msg2 = await request(staffA[0], `/groups/${group.id}/messages`, 'POST', { body: 'Stage flowers are ready.', clientMessageId: randomUUID() });
+  assert.equal(msg2.status, 201);
+
+  // Mark read for staffA[1]
+  assert.equal((await request(staffA[1], `/groups/${group.id}/ groups`)).status, 404);
+  const history = await request(staffA[1], `/groups/${group.id}/messages`);
+  assert.equal(history.status, 200);
+  assert.equal(history.body.messages.length, 2);
+  assert.equal((await request(staffA[1], `/groups/${group.id}/read`, 'POST', { throughId: msg2.body.id })).status, 201);
+  assert.equal((await request(staffA[1], '/groups')).body.find(g => g.id === group.id).unreadCount, 0);
+
+  // Main organizer updates the group to add staffA[3] and remove staffA[1], or even keep just 1 member
+  const updated = await request(ownerA, `/groups/${group.id}`, 'PATCH', {
+    name: 'Focused Photo Group',
+    memberIds: [staffA[0].id, staffA[3].id],
+  });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.name, 'Focused Photo Group');
+  assert.equal((await request(staffA[1], `/groups/${group.id}/messages`)).status, 404);
+  assert.equal((await request(staffA[3], `/groups/${group.id}/messages`)).status, 200);
+
+  // Main organizer deletes the group
+  const deleted = await request(ownerA, `/groups/${group.id}`, 'DELETE');
+  assert.equal(deleted.status, 200);
+  assert.equal(deleted.body.deleted, true);
+  assert.equal((await request(ownerA, `/groups/${group.id}/messages`)).status, 404);
+});
+
+
+test('super admin and support team appear by default in every organizer chat and see all organizers in their own chat', async () => {
+  await db.getRepository(OrganizationEntity).update(orgB.id, { status: TenantStatus.Active });
+  const superAdmin = await account(null, PlatformRole.SuperAdmin, { fullName: 'Super Admin' });
+  const supportTeam = await account(null, PlatformRole.Support, { fullName: 'Support Team' });
+
+  // Newly created organizer immediately has Super Admin & Support Team pinned in contacts even with 0 staff
+  const orgC = await db.getRepository(OrganizationEntity).save({ name: 'Brand New Organizer Agency', slug: randomUUID(), ownerUserId: randomUUID() });
+  const ownerC = await account(orgC.id, PlatformRole.OrganizerOwner, { id: orgC.ownerUserId, fullName: 'New Organizer C' });
+
+  const ownerCContacts = await request(ownerC, '/contacts');
+  assert.equal(ownerCContacts.status, 200);
+  assert.equal(ownerCContacts.body.length, 2);
+  assert.equal(ownerCContacts.body[0].id, superAdmin.id);
+  assert.equal(ownerCContacts.body[0].pinned, true);
+  assert.equal(ownerCContacts.body[1].id, supportTeam.id);
+  assert.equal(ownerCContacts.body[1].pinned, true);
+
+  // Staff members do NOT see Super Admin or Support Team and cannot message them
+  const staffContacts = await request(staffA[0], '/contacts');
+  assert.deepEqual(staffContacts.body.map(c => c.id), [ownerA.id]);
+  assert.equal((await send(staffA[0], superAdmin, 'Staff to Super Admin')).status, 404);
+  assert.equal((await send(staffA[0], supportTeam, 'Staff to Support Team')).status, 404);
+
+  // Super Admin and Support Team see all active main organizers (ownerA, ownerB, ownerC)
+  for (const deskUser of [superAdmin, supportTeam]) {
+    const deskContacts = await request(deskUser, '/contacts');
+    assert.equal(deskContacts.status, 200);
+    for (const orgOwner of [ownerA, ownerB, ownerC]) {
+      const match = deskContacts.body.find(c => c.id === orgOwner.id);
+      assert.ok(match, `Expected ${deskUser.fullName} to see ${orgOwner.fullName}`);
+      assert.ok(match.organizationName);
+    }
+  }
+
+  // Organizer chats with Super Admin and Support Team; each thread is isolated per organizer
+  const toSuper = await send(ownerC, superAdmin, 'Hello Super Admin, I just created my organizer profile!');
+  assert.equal(toSuper.status, 201);
+  const fromSuper = await send(superAdmin, ownerC, 'Welcome aboard! Let me know if you need anything.');
+  assert.equal(fromSuper.status, 201);
+
+  const toSupport = await send(ownerC, supportTeam, 'Hi Support Team, can you help me with my first wedding setup?');
+  assert.equal(toSupport.status, 201);
+  const fromSupport = await send(supportTeam, ownerC, 'Happy to help! Here are the steps.');
+  assert.equal(fromSupport.status, 201);
+
+  // Verify ownerA cannot see ownerC's messages with Super Admin or Support Team
+  const ownerASuperHistory = await request(ownerA, `/${superAdmin.id}/messages`);
+  assert.equal(ownerASuperHistory.status, 200);
+  assert.equal(ownerASuperHistory.body.messages.length, 0);
+
+  const ownerCSuperHistory = await request(ownerC, `/${superAdmin.id}/messages`);
+  assert.equal(ownerCSuperHistory.status, 200);
+  assert.equal(ownerCSuperHistory.body.messages.length, 2);
+});
+
+test('group tasks can be assigned by organizer, and completing a group task posts a group message and notifies all group members including organizer', async () => {
+  const group = (await request(ownerA, '/groups', 'POST', {
+    name: 'Catering & Stage Group',
+    memberIds: [staffA[0].id, staffA[1].id],
+  })).body;
+
+  // Staff cannot assign a group task; non-member cannot view group tasks
+  assert.equal(
+    (await request(staffA[0], `/groups/${group.id}/tasks`, 'POST', {
+      title: 'Staff trying to assign',
+      clientTaskId: randomUUID(),
+      tenantId: weddingA.id,
+      dueAt: defaultDueAt,
+    })).status,
+    403,
+  );
+  assert.equal((await request(staffA[3], `/groups/${group.id}/tasks`)).status, 404);
+
+  // Main organizer assigns a task to the group
+  const clientTaskId = randomUUID();
+  const [createdTask, retryTask] = await Promise.all([
+    request(ownerA, `/groups/${group.id}/tasks`, 'POST', {
+      title: 'Finalize stage lighting and floral arch',
+      clientTaskId,
+      tenantId: weddingA.id,
+      dueAt: defaultDueAt,
+    }),
+    request(ownerA, `/groups/${group.id}/tasks`, 'POST', {
+      title: 'Finalize stage lighting and floral arch',
+      clientTaskId,
+      tenantId: weddingA.id,
+      dueAt: defaultDueAt,
+    }),
+  ]);
+  assert.equal(createdTask.status, 201);
+  assert.equal(retryTask.status, 201);
+  assert.equal(createdTask.body.id, retryTask.body.id);
+  assert.equal(createdTask.body.title, 'Finalize stage lighting and floral arch');
+  assert.equal(createdTask.body.weddingName, weddingA.name);
+  assert.equal(createdTask.body.completedAt, null);
+
+  // Group members and organizer can list the group tasks
+  const listForMember = await request(staffA[0], `/groups/${group.id}/tasks`);
+  assert.equal(listForMember.status, 200);
+  assert.equal(listForMember.body.length, 1);
+  assert.equal(listForMember.body[0].id, createdTask.body.id);
+
+  // Non-member cannot complete the group task
+  assert.equal((await request(staffA[3], `/groups/${group.id}/tasks/${createdTask.body.id}/complete`, 'POST')).status, 404);
+
+  // Group member completes the group task
+  const completed = await request(staffA[0], `/groups/${group.id}/tasks/${createdTask.body.id}/complete`, 'POST');
+  assert.equal(completed.status, 201);
+  assert.ok(completed.body.completedAt);
+  assert.equal(completed.body.completedByUserId, staffA[0].id);
+  assert.equal(completed.body.completedByName, staffA[0].fullName);
+
+  // Automatic messages were posted into the group chat (assignment + completion)
+  const groupMessages = await request(ownerA, `/groups/${group.id}/messages`);
+  assert.equal(groupMessages.status, 200);
+  assert.equal(groupMessages.body.messages.length, 2);
+  assert.match(groupMessages.body.messages[0].body, /assigned group task "Finalize stage lighting and floral arch"/);
+  assert.match(groupMessages.body.messages[1].body, /completed group task "Finalize stage lighting and floral arch"/);
+
+  // Notifications for task completion were delivered to all group members INCLUDING the organizer (ownerA, staffA[0], staffA[1]), and NOT non-member staffA[3]
+  const notifRows = await db.query(
+    'SELECT "userId", type, title, body FROM platform_notifications WHERE "dedupeKey" = $1',
+    [`group-task-completed:${createdTask.body.id}`],
+  );
+  assert.deepEqual(
+    notifRows.map(r => r.userId).sort(),
+    [ownerA.id, staffA[0].id, staffA[1].id].sort(),
+  );
+  assert.ok(!notifRows.some(r => r.userId === staffA[3].id));
+});

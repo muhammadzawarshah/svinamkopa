@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { WeddingConfigEntity } from '../../database/entities';
 import { OrganizationEntity, TenantEntity } from '../entities';
-import { TenantStatus } from '../platform.enums';
+import { PlatformRole, TenantStatus } from '../platform.enums';
 import { MembershipService } from '../tenancy/membership.service';
 import type { PlatformPrincipal } from '../auth/platform-user.decorator';
 import type { PageDesign, SiteDesign } from './customization.types';
@@ -22,6 +22,9 @@ export class CustomizationService {
     return { tenantId, ...(config?.siteCustomization ?? { version: 0, pages: {} }) };
   }
   async editor(user: PlatformPrincipal, tenantId: string) {
+    if (user.role === PlatformRole.OrganizerOwner || user.role === PlatformRole.OrganizerStaff) {
+      throw new ForbiddenException('Organizers can only customize their own organizer dashboard');
+    }
     const access = await this.membership.requireAccess(user, tenantId);
     const document = await this.read(tenantId);
     return { ...document, canEdit: access.permissions === null || access.permissions.includes('settings') };
@@ -69,6 +72,9 @@ export class CustomizationService {
     return result;
   }
   async save(user: PlatformPrincipal, tenantId: string, page: 'website' | 'memories', expectedVersion: number, content: unknown) {
+    if (user.role === PlatformRole.OrganizerOwner || user.role === PlatformRole.OrganizerStaff) {
+      throw new ForbiddenException('Organizers can only customize their own organizer dashboard');
+    }
     const access = await this.membership.requireAccess(user, tenantId);
     if (access.permissions !== null && !access.permissions.includes('settings')) throw new ForbiddenException('Only wedding owners and authorized editors can customize this page');
     await this.read(tenantId);

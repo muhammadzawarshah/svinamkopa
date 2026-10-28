@@ -30,7 +30,8 @@ export type PlatformRole =
   | 'organizer_staff'
   /** The couple an organiser built a site for, joined to that one wedding. */
   | 'client'
-  | 'platform_super_admin';
+  | 'platform_super_admin'
+  | 'platform_support';
 
 export type PlatformUser = {
   id: string;
@@ -53,10 +54,11 @@ export type PlatformOrganization = {
   logoUrl?: string | null;
 };
 
-/** Organisers land in their own console; everyone else in the dashboard. */
+/** Organisers, support, and super-admins land in their own consoles; everyone else in the dashboard. */
 export function homePathFor(user: PlatformUser | null): string {
   if (!user) return '/login';
   if (user.role === 'platform_super_admin') return '/superadmin';
+  if (user.role === 'platform_support') return '/support';
   if (user.role === 'organizer_owner' || user.role === 'organizer_staff') return '/organizer';
   return '/dashboard';
 }
@@ -129,7 +131,21 @@ export function isPlatformSuperAdmin(): boolean {
   return readPlatformUser()?.role === 'platform_super_admin';
 }
 
+export function isPlatformSupport(user: PlatformUser | null = readPlatformUser()): boolean {
+  return user?.role === 'platform_support';
+}
+
 /** True for both organiser roles — the two that see the organiser console. */
 export function isOrganizer(user: PlatformUser | null = readPlatformUser()): boolean {
   return user?.role === 'organizer_owner' || user?.role === 'organizer_staff';
+}
+
+/** True for any role that participates in the platform/team chat system. */
+export function canAccessTeamChat(user: PlatformUser | null = readPlatformUser()): boolean {
+  return (
+    user?.role === 'organizer_owner' ||
+    user?.role === 'organizer_staff' ||
+    user?.role === 'platform_super_admin' ||
+    user?.role === 'platform_support'
+  );
 }

@@ -7,7 +7,17 @@ export const STAFF_JOB_ROLES = [
   { value: 'other', label: 'Other' },
 ] as const;
 
-export type StaffJobRole = (typeof STAFF_JOB_ROLES)[number]['value'];
+export type PresetStaffJobRole = (typeof STAFF_JOB_ROLES)[number]['value'];
+export type StaffJobRole = PresetStaffJobRole | (string & {});
+
+export function isPresetStaffJobRole(value?: string | null): boolean {
+  if (!value) return false;
+  return STAFF_JOB_ROLES.some(role => role.value !== 'other' && role.value === value);
+}
+
 export function staffJobRoleLabel(value?: string | null): string {
-  return STAFF_JOB_ROLES.find(role => role.value === value)?.label ?? 'Other';
+  const found = STAFF_JOB_ROLES.find(role => role.value === value);
+  if (found) return found.label;
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : 'Other';
 }

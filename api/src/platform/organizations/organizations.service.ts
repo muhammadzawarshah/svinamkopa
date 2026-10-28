@@ -615,6 +615,7 @@ export class OrganizationsService {
 
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + INVITE_TTL_DAYS * 86_400_000);
+    const resolvedRole = this.resolveJobRole(dto.jobRole, dto.customJobRole);
     await this.invites.delete({ organizationId: organization.id, email, acceptedAt: IsNull() });
     await this.invites.save(
       this.invites.create({
@@ -623,7 +624,7 @@ export class OrganizationsService {
         email,
         tokenHash: hashToken(token),
         role: TenantMemberRole.OrganizerStaff,
-        jobRole: dto.jobRole ?? StaffJobRole.Other,
+        jobRole: resolvedRole,
         // Team members are given access one wedding at a time, so an
         // organisation invitation carries no site permissions of its own.
         permissions: null,
@@ -646,15 +647,35 @@ export class OrganizationsService {
     return { email, inviteUrl, expiresAt, emailed: delivery.sent };
   }
 
+  /** Resolves either a preset StaffJobRole or a custom role label (when "Other" is chosen). */
+  private resolveJobRole(jobRole?: string | null, customJobRole?: string | null): string {
+    const custom = customJobRole?.trim();
+    if (custom) {
+      if (custom.length < 2 || custom.length > 80) {
+        throw new BadRequestException('Enter a custom role of 2 to 80 characters');
+      }
+      return custom;
+    }
+    const raw = jobRole?.trim();
+    if (!raw) return StaffJobRole.Other;
+    if ((Object.values(StaffJobRole) as string[]).includes(raw)) {
+      return raw;
+    }
+    if (raw.length < 2 || raw.length > 80) {
+      throw new BadRequestException('Enter a custom role of 2 to 80 characters');
+    }
+    return raw;
+  }
+
   /** Updates the staff job label without changing wedding permissions. */
-  async updateStaffJobRole(user: PlatformPrincipal, staffUserId: string, jobRole: StaffJobRole) {
+  async updateStaffJobRole(user: PlatformPrincipal, staffUserId: string, jobRole: string, customJobRole?: string) {
     this.requireOwner(user);
     const organization = await this.requireOrganization(user);
     const person = await this.users.findOne({ where: { id: staffUserId, organizationId: organization.id } });
     if (!person || person.role !== PlatformRole.OrganizerStaff) {
       throw new NotFoundException('That person is not a team member in your business');
     }
-    person.jobRole = jobRole;
+    person.jobRole = this.resolveJobRole(jobRole, customJobRole);
     await this.users.save(person);
     return { id: person.id, jobRole: person.jobRole };
   }
@@ -726,6 +747,7 @@ export class OrganizationsService {
         email: invite.email,
         weddingName: null,
         organizerName: organization?.name ?? null,
+        organizerLogo: organization?.logoUrl ?? null,
         access: 'full' as const,
         expiresAt: invite.expiresAt,
       };
@@ -740,6 +762,7 @@ export class OrganizationsService {
       email: invite.email,
       weddingName: tenant?.name ?? 'your wedding',
       organizerName: organization?.name ?? null,
+      organizerLogo: organization?.logoUrl ?? null,
       access: this.accessLabel(this.normalizePermissions(invite.permissions)),
       expiresAt: invite.expiresAt,
     };

@@ -12,6 +12,7 @@ import { AccessModule } from './modules/access/access.module';
 import { AccessCodesModule } from './modules/access-codes/access-codes.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ChatbotModule } from './modules/chatbot/chatbot.module';
+import { TranslationModule } from './modules/translation/translation.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { WeddingModule } from './modules/wedding/wedding.module';
 import { PlatformModule } from './platform/platform.module';
@@ -42,6 +43,7 @@ import { PlatformAuthService } from './platform/auth/platform-auth.service';
     WeddingModule,
     UploadsModule,
     ChatbotModule,
+    TranslationModule,
     AdminModule,
     AccessCodesModule,
     // Accounts, packages, payments and the platform dashboard. Also installs
@@ -239,6 +241,7 @@ export class AppModule implements OnApplicationBootstrap {
     try {
       await this.moduleRef.get(PlansService, { strict: false }).seed();
       await this.moduleRef.get(PlatformAuthService, { strict: false }).ensurePlatformSuperAdmin();
+      await this.moduleRef.get(PlatformAuthService, { strict: false }).ensurePlatformSupport();
     } catch (error) {
       this.logger.warn(`Platform seeding skipped: ${(error as Error).message}`);
     }

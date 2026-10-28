@@ -1,13 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, CalendarDays, Clock3, Mail, MessageCircle, Send, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import { CalendarDays, Check, Clock3, Mail, MessageCircle, Send, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
 import '@/styles/team-page.css';
-import { STAFF_JOB_ROLES, staffJobRoleLabel, type StaffJobRole } from '@/lib/staff-job-roles';
+import {
+  isPresetStaffJobRole,
+  STAFF_JOB_ROLES,
+  staffJobRoleLabel,
+  type PresetStaffJobRole,
+  type StaffJobRole,
+} from '@/lib/staff-job-roles';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { PlatformShell } from '@/components/platform/PlatformShell';
-import { platformApi, type Team } from '@/lib/platform-api';
+import { platformApi, type StaffMember, type Team } from '@/lib/platform-api';
 import { readPlatformToken, readPlatformUser } from '@/lib/platform-session';
 
 /**
@@ -36,9 +42,6 @@ export default function TeamPage() {
       router.replace('/organizer');
       return;
     }
-    // Fetch-on-mount, the same as every other screen here — see the note in
-    // hooks/useAdminDashboard for why this rule is disabled rather than
-    // worked around.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load()
       .catch((loadError) => setError(loadError instanceof Error ? loadError.message : 'Could not load your team'))
@@ -47,15 +50,17 @@ export default function TeamPage() {
 
   if (loading) return <PlatformShell><p className="pf-empty">Loading your team…</p></PlatformShell>;
 
-  async function updateRole(id: string, jobRole: StaffJobRole) {
+  async function updateRole(id: string, jobRole: StaffJobRole, customJobRole?: string) {
     setError('');
     setUpdatingRole(id);
     try {
-      await platformApi.updateStaffJobRole(id, jobRole);
+      await platformApi.updateStaffJobRole(id, jobRole, customJobRole);
       await load();
     } catch (roleError) {
       setError(roleError instanceof Error ? roleError.message : 'Could not update their role');
-    } finally { setUpdatingRole(null); }
+    } finally {
+      setUpdatingRole(null);
+    }
   }
 
   async function remove(id: string, name: string) {
@@ -71,32 +76,136 @@ export default function TeamPage() {
   return (
     <PlatformShell>
       <div className="ot-page">
-        <Link href="/organizer" className="ot-back"><ArrowLeft size={14} />My weddings</Link>
         <header className="ot-header">
-          <div><p className="ot-eyebrow">Your people, together</p><h1>Team members</h1><p className="ot-description">The people behind every well-planned celebration.</p></div>
-          <div className="ot-header-meta"><span><Users size={14} />{team?.members.length ?? 0} members</span>{(team?.invites.length ?? 0) > 0 && <span><Mail size={14} />{team?.invites.length} pending</span>}</div>
+          <div>
+            <h1>Team members</h1>
+            <p className="ot-description">The people behind every well-planned celebration.</p>
+          </div>
+          <div className="ot-header-meta">
+            <span><Users size={14} />{team?.members.length ?? 0} members</span>
+            {(team?.invites.length ?? 0) > 0 && <span><Mail size={14} />{team?.invites.length} pending</span>}
+          </div>
         </header>
         {error && <p className="pf-error" role="alert">{error}</p>}
         <div className="ot-layout">
           <div className="ot-directory-column">
             <section className="ot-panel ot-directory" aria-label="Team members">
-              <div className="ot-panel-heading"><div><h2>Member directory</h2><p>Roles, wedding access and conversations in one place.</p></div><span className="ot-count">{team?.members.length ?? 0}</span></div>
+              <div className="ot-panel-heading">
+                <div>
+                  <h2>Member directory</h2>
+                  <p>Roles, wedding access and conversations in one place.</p>
+                </div>
+                <span className="ot-count">{team?.members.length ?? 0}</span>
+              </div>
               <table className="ot-table">
-                <thead><tr><th>Member</th><th>Team role</th><th>Wedding access</th><th><span className="ot-sr-only">Actions</span></th></tr></thead>
-                <tbody>{(team?.members ?? []).map(member => <tr key={member.id}>
-                  <td data-label="Member"><div className="ot-person"><span className={`ot-avatar${member.role === 'organizer_owner' ? ' is-owner' : ''}`}>{(member.fullName || member.email).trim().split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase()}</span><span className="ot-person-copy"><strong title={member.fullName}>{member.fullName || member.email}</strong><span title={member.email}>{member.email}</span></span></div></td>
-                  <td data-label="Team role">{member.role === 'organizer_owner' ? <span className="ot-owner-badge"><ShieldCheck size={13} />Organizer owner</span> : <select className="pf-select ot-role-select" aria-label={`Team role for ${member.fullName || member.email}`} value={member.jobRole ?? 'other'} disabled={updatingRole !== null} onChange={event => void updateRole(member.id, event.target.value as StaffJobRole)}>{STAFF_JOB_ROLES.map(role => <option key={role.value} value={role.value}>{role.label}</option>)}</select>}</td>
-                  <td data-label="Wedding access"><div className="ot-access">{member.role === 'organizer_owner' ? <span className="ot-all-weddings"><CalendarDays size={12} />All weddings</span> : member.weddings.length ? member.weddings.map(wedding => <Link key={wedding.id} href={`/organizer/weddings/${wedding.id}`} className="ot-wedding-link" title={`${wedding.name} - ${wedding.access}`}>{wedding.name}<small>{wedding.access}</small></Link>) : <span className="ot-unassigned">Not assigned yet</span>}<small className="ot-last-login"><Clock3 size={10}/>{member.lastLoginAt ? `Signed in ${new Date(member.lastLoginAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Not signed in yet'}</small></div></td>
-                  <td data-label="Actions"><div className="ot-actions">{member.role !== 'organizer_owner' && member.active && <Link href={`/organizer/messages?member=${encodeURIComponent(member.id)}`} className="ot-icon-action" aria-label={`Message ${member.fullName || member.email}`} title={`Message ${member.fullName || member.email}`}><MessageCircle size={16}/></Link>}{member.role !== 'organizer_owner' && <button type="button" className="ot-icon-action ot-remove" onClick={() => remove(member.id, member.fullName)} aria-label={`Remove ${member.fullName || member.email}`} title={`Remove ${member.fullName || member.email}`}><Trash2 size={15}/></button>}</div></td>
-                </tr>)}</tbody>
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Team role</th>
+                    <th>Wedding access</th>
+                    <th><span className="ot-sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(team?.members ?? []).map(member => (
+                    <tr key={member.id}>
+                      <td data-label="Member">
+                        <div className="ot-person">
+                          <span className={`ot-avatar${member.role === 'organizer_owner' ? ' is-owner' : ''}`}>
+                            {(member.fullName || member.email).trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
+                          </span>
+                          <span className="ot-person-copy">
+                            <strong title={member.fullName}>{member.fullName || member.email}</strong>
+                            <span title={member.email}>{member.email}</span>
+                          </span>
+                        </div>
+                      </td>
+                      <td data-label="Team role">
+                        {member.role === 'organizer_owner' ? (
+                          <span className="ot-owner-badge"><ShieldCheck size={13} />Organizer owner</span>
+                        ) : (
+                          <StaffRoleCell
+                            member={member}
+                            disabled={updatingRole !== null}
+                            onSave={(role, custom) => updateRole(member.id, role, custom)}
+                          />
+                        )}
+                      </td>
+                      <td data-label="Wedding access">
+                        <div className="ot-access">
+                          {member.role === 'organizer_owner' ? (
+                            <span className="ot-all-weddings"><CalendarDays size={12} />All weddings</span>
+                          ) : member.weddings.length ? (
+                            member.weddings.map(wedding => (
+                              <Link key={wedding.id} href={`/organizer/weddings/${wedding.id}`} className="ot-wedding-link" title={`${wedding.name} - ${wedding.access}`}>
+                                {wedding.name}<small>{wedding.access}</small>
+                              </Link>
+                            ))
+                          ) : (
+                            <span className="ot-unassigned">Not assigned yet</span>
+                          )}
+                          <small className="ot-last-login">
+                            <Clock3 size={10} />
+                            {member.lastLoginAt
+                              ? `Signed in ${new Date(member.lastLoginAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}`
+                              : 'Not signed in yet'}
+                          </small>
+                        </div>
+                      </td>
+                      <td data-label="Actions">
+                        <div className="ot-actions">
+                          {member.role !== 'organizer_owner' && member.active && (
+                            <Link
+                              href={`/organizer/messages?member=${encodeURIComponent(member.id)}`}
+                              className="ot-icon-action"
+                              aria-label={`Message ${member.fullName || member.email}`}
+                              title={`Message ${member.fullName || member.email}`}
+                            >
+                              <MessageCircle size={16} />
+                            </Link>
+                          )}
+                          {member.role !== 'organizer_owner' && (
+                            <button
+                              type="button"
+                              className="ot-icon-action ot-remove"
+                              onClick={() => remove(member.id, member.fullName)}
+                              aria-label={`Remove ${member.fullName || member.email}`}
+                              title={`Remove ${member.fullName || member.email}`}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
               </table>
-              {!team?.members.length && <div className="ot-empty"><Users size={24}/><p>Your team members will appear here.</p></div>}
+              {!team?.members.length && (
+                <div className="ot-empty"><Users size={24} /><p>Your team members will appear here.</p></div>
+              )}
             </section>
-            {(team?.invites.length ?? 0) > 0 && <section className="ot-panel ot-pending" aria-label="Pending invitations"><div className="ot-pending-heading"><Mail size={17}/><h2>Pending invitations</h2><span>{team?.invites.length}</span></div>{team?.invites.map(invite => <div key={invite.id} className="ot-invite-row"><div><strong>{invite.email}</strong><span>{staffJobRoleLabel(invite.jobRole)}</span></div><small>Expires {new Date(invite.expiresAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}</small></div>)}</section>}
+            {(team?.invites.length ?? 0) > 0 && (
+              <section className="ot-panel ot-pending" aria-label="Pending invitations">
+                <div className="ot-pending-heading">
+                  <Mail size={17} />
+                  <h2>Pending invitations</h2>
+                  <span>{team?.invites.length}</span>
+                </div>
+                {team?.invites.map(invite => (
+                  <div key={invite.id} className="ot-invite-row">
+                    <div>
+                      <strong>{invite.email}</strong>
+                      <span>{staffJobRoleLabel(invite.jobRole)}</span>
+                    </div>
+                    <small>Expires {new Date(invite.expiresAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}</small>
+                  </div>
+                ))}
+              </section>
+            )}
           </div>
           <aside className="ot-invite-column" aria-label="Invite and access information">
             <InviteStaffForm onInvited={load} />
-            <div className="ot-access-note"><ShieldCheck size={17}/><div><h3>You control their access</h3><p>After they join, open a wedding and invite them with the same email. They only see the weddings and sections you assign.</p></div></div>
           </aside>
         </div>
       </div>
@@ -104,9 +213,87 @@ export default function TeamPage() {
   );
 }
 
+function StaffRoleCell({
+  member,
+  disabled,
+  onSave,
+}: {
+  member: StaffMember;
+  disabled: boolean;
+  onSave: (jobRole: StaffJobRole, customJobRole?: string) => Promise<void>;
+}) {
+  const isPreset = isPresetStaffJobRole(member.jobRole);
+  const currentSelect: PresetStaffJobRole = isPreset ? (member.jobRole as PresetStaffJobRole) : 'other';
+  const currentCustom = !isPreset && member.jobRole && member.jobRole !== 'other' ? member.jobRole : '';
+
+  const [selectValue, setSelectValue] = useState<PresetStaffJobRole>(currentSelect);
+  const [customValue, setCustomValue] = useState(currentCustom);
+
+  useEffect(() => {
+    const preset = isPresetStaffJobRole(member.jobRole);
+    setSelectValue(preset ? (member.jobRole as PresetStaffJobRole) : 'other');
+    setCustomValue(!preset && member.jobRole && member.jobRole !== 'other' ? member.jobRole : '');
+  }, [member.jobRole]);
+
+  function handleSelectChange(next: PresetStaffJobRole) {
+    setSelectValue(next);
+    if (next !== 'other') {
+      void onSave(next);
+    }
+  }
+
+  function submitCustom(event: React.FormEvent) {
+    event.preventDefault();
+    const trimmed = customValue.trim();
+    if (!trimmed) return;
+    void onSave('other', trimmed);
+  }
+
+  return (
+    <div className="ot-role-cell">
+      <select
+        className="pf-select ot-role-select"
+        aria-label={`Team role for ${member.fullName || member.email}`}
+        value={selectValue}
+        disabled={disabled}
+        onChange={event => handleSelectChange(event.target.value as PresetStaffJobRole)}
+      >
+        {STAFF_JOB_ROLES.map(role => (
+          <option key={role.value} value={role.value}>
+            {role.value === 'other' && currentCustom ? `Other (${currentCustom})` : role.label}
+          </option>
+        ))}
+      </select>
+      {selectValue === 'other' && (
+        <form className="ot-custom-role-inline" onSubmit={submitCustom}>
+          <input
+            type="text"
+            className="pf-input ot-custom-role-input"
+            placeholder="Enter custom role (e.g. Makeup Artist)…"
+            maxLength={80}
+            value={customValue}
+            disabled={disabled}
+            onChange={event => setCustomValue(event.target.value)}
+            aria-label={`Custom role for ${member.fullName || member.email}`}
+          />
+          <button
+            type="submit"
+            className="pf-btn pf-btn-primary ot-custom-role-save"
+            disabled={disabled || customValue.trim().length < 2 || customValue.trim() === currentCustom}
+            title="Save custom role"
+          >
+            <Check size={14} /> Save
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
 function InviteStaffForm({ onInvited }: { onInvited: () => Promise<void> }) {
   const [email, setEmail] = useState('');
-  const [jobRole, setJobRole] = useState<StaffJobRole | ''>('');
+  const [jobRole, setJobRole] = useState<PresetStaffJobRole | ''>('');
+  const [customRole, setCustomRole] = useState('');
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -117,13 +304,18 @@ function InviteStaffForm({ onInvited }: { onInvited: () => Promise<void> }) {
     setError('');
     setMessage('');
     setInviteUrl(null);
+    if (jobRole === 'other' && customRole.trim().length < 2) {
+      setError('Please enter a custom role (at least 2 characters).');
+      return;
+    }
     setBusy(true);
     try {
-      const result = await platformApi.inviteStaff({ email, jobRole: jobRole as StaffJobRole });
+      const result = await platformApi.inviteStaff({
+        email,
+        jobRole: jobRole as StaffJobRole,
+        ...(jobRole === 'other' ? { customJobRole: customRole.trim() } : {}),
+      });
       setInviteUrl(result.inviteUrl);
-      // Say plainly whether we sent it: an organiser who thinks an email went
-      // out and then waits for a reply is worse off than one who knows to
-      // paste the link themselves.
       setMessage(
         result.emailed
           ? `Invitation emailed to ${result.email}.`
@@ -131,6 +323,7 @@ function InviteStaffForm({ onInvited }: { onInvited: () => Promise<void> }) {
       );
       setEmail('');
       setJobRole('');
+      setCustomRole('');
       await onInvited();
     } catch (inviteError) {
       setError(inviteError instanceof Error ? inviteError.message : 'Could not send that invitation');
@@ -141,16 +334,57 @@ function InviteStaffForm({ onInvited }: { onInvited: () => Promise<void> }) {
 
   return (
     <form className="ot-panel ot-invite-form" onSubmit={submit}>
-      <span className="ot-invite-mark"><UserPlus size={23} strokeWidth={1.6}/></span>
+      <span className="ot-invite-mark"><UserPlus size={23} strokeWidth={1.6} /></span>
       <h2>Grow your team</h2>
-      <p className="ot-invite-description">Invite someone to help bring your weddings to life.</p>
-      <div className="pf-field"><label className="pf-label" htmlFor="staffEmail">Email address</label><div className="ot-email-field"><Mail size={15} aria-hidden="true"/><input id="staffEmail" type="email" className="pf-input" placeholder="name@example.com" value={email} onChange={event => setEmail(event.target.value)} required /></div></div>
-      <div className="pf-field"><label className="pf-label" htmlFor="staffJobRole">Team role</label><select id="staffJobRole" className="pf-select" value={jobRole} onChange={event => setJobRole(event.target.value as StaffJobRole)} required disabled={busy}><option value="" disabled>Choose their role</option>{STAFF_JOB_ROLES.map(role => <option key={role.value} value={role.value}>{role.label}</option>)}</select></div>
+      <div className="pf-field">
+        <label className="pf-label" htmlFor="staffEmail">Email address</label>
+        <div className="ot-email-field">
+          <Mail size={15} aria-hidden="true" />
+          <input id="staffEmail" type="email" className="pf-input" placeholder="name@example.com" value={email} onChange={event => setEmail(event.target.value)} required />
+        </div>
+      </div>
+      <div className="pf-field">
+        <label className="pf-label" htmlFor="staffJobRole">Team role</label>
+        <select
+          id="staffJobRole"
+          className="pf-select"
+          value={jobRole}
+          onChange={event => setJobRole(event.target.value as PresetStaffJobRole)}
+          required
+          disabled={busy}
+        >
+          <option value="" disabled>Choose their role</option>
+          {STAFF_JOB_ROLES.map(role => <option key={role.value} value={role.value}>{role.label}</option>)}
+        </select>
+      </div>
+      {jobRole === 'other' && (
+        <div className="pf-field">
+          <label className="pf-label" htmlFor="staffCustomRole">Specify role</label>
+          <input
+            id="staffCustomRole"
+            type="text"
+            className="pf-input"
+            placeholder="e.g. Makeup artist, DJ, Catering manager…"
+            minLength={2}
+            maxLength={80}
+            value={customRole}
+            onChange={event => setCustomRole(event.target.value)}
+            required
+            disabled={busy}
+          />
+        </div>
+      )}
       {error && <p className="pf-error" role="alert">{error}</p>}
       {message && <p className="pf-ok" role="status">{message}</p>}
-      {inviteUrl && <div className="pf-field"><label className="pf-label" htmlFor="staffInviteLink">Invitation link</label><input id="staffInviteLink" className="pf-input" readOnly value={inviteUrl} onFocus={event => event.target.select()} /></div>}
-      <button className="pf-btn pf-btn-primary ot-invite-submit" disabled={busy}><Send size={15}/>{busy ? 'Sending...' : 'Send invitation'}</button>
-      <p className="ot-invite-footnote"><ShieldCheck size={12}/>Wedding access is assigned separately.</p>
+      {inviteUrl && (
+        <div className="pf-field">
+          <label className="pf-label" htmlFor="staffInviteLink">Invitation link</label>
+          <input id="staffInviteLink" className="pf-input" readOnly value={inviteUrl} onFocus={event => event.target.select()} />
+        </div>
+      )}
+      <button className="pf-btn pf-btn-primary ot-invite-submit" disabled={busy}>
+        <Send size={15} />{busy ? 'Sending...' : 'Send invitation'}
+      </button>
     </form>
   );
 }

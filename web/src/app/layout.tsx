@@ -6,6 +6,7 @@ import { SubscriberNavigationGuard } from '@/components/platform/SubscriberNavig
 import { AccessGate } from '@/components/AccessGate';
 import { LanguageProvider } from '@/components/LanguageProvider';
 import { LANG_COOKIE, isLang, type Lang } from '@/lib/i18n';
+import { LANDING_DEFAULT_LANG, LANDING_LANG_COOKIE } from '@/lib/landing-i18n';
 import './globals.css';
 import '@/styles/workspace.css';
 const serif = Cormorant_Garamond({ subsets: ['latin'], variable: '--font-serif', weight: ['400', '500', '600'], style: ['normal', 'italic'], display: 'swap' });
@@ -25,9 +26,9 @@ export const metadata: Metadata = {
 };
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const cookieStore = await cookies();
-  const cookieLang = cookieStore.get(LANG_COOKIE)?.value;
+  const cookieLang = cookieStore.get(LANG_COOKIE)?.value ?? cookieStore.get(LANDING_LANG_COOKIE)?.value;
   const initialRole = cookieStore.get('platform-role')?.value;
-  const lang: Lang = isLang(cookieLang) ? cookieLang : 'en';
+  const lang: Lang = isLang(cookieLang) ? cookieLang : LANDING_DEFAULT_LANG;
   return (
     <html lang={lang}>
       <body className={`${serif.variable} ${sans.variable} ${fraunces.variable}`}>

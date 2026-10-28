@@ -17,6 +17,7 @@ const ROLE_COOKIE = 'platform-role';
 
 const RULES: Array<{ prefix: string; allow: string[]; fallback: string }> = [
   { prefix: '/superadmin', allow: ['platform_super_admin'], fallback: '/dashboard' },
+  { prefix: '/support', allow: ['platform_support', 'platform_super_admin'], fallback: '/dashboard' },
   { prefix: '/organizer', allow: ['organizer_owner', 'organizer_staff'], fallback: '/dashboard' },
 ];
 
@@ -37,4 +38,4 @@ export function middleware(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/superadmin/:path*', '/organizer/:path*'] };
+export const config = { matcher: ['/superadmin/:path*', '/support/:path*', '/organizer/:path*'] };

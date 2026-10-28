@@ -13,6 +13,7 @@ export type CustomerWorkspace = {
   entitlement: Entitlement | null;
   canEdit: boolean;
   managedByOrganizer: boolean;
+  organization?: { id: string; name: string; logoUrl: string | null } | null;
 };
 type Item = { label: string; href: string; icon: LucideIcon; external?: boolean };
 const planNames = { complete: 'Complete', website: 'Wedding Website', memories: 'Memories' };
@@ -43,8 +44,9 @@ export function CustomerSidebar({ workspace, closeMenu }: { workspace?: Customer
     return <Link key={label} href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} aria-current={active ? 'page' : undefined} onClick={closeMenu} title={external ? `${label} (opens in a new tab)` : undefined}><span className="studio-nav-icon"><Icon size={18} strokeWidth={1.7} /></span><span>{label}</span>{external && <ArrowUpRight size={13} className="studio-nav-external" aria-hidden="true" />}</Link>;
   };
   const active = features.length > 0;
+  const organizerTitle = workspace?.organization?.name ? `Organized by ${workspace.organization.name}` : 'Your celebration';
   return <>
-    <div className="studio-wedding-card"><span className="studio-wedding-mark"><Heart size={19} strokeWidth={1.5} /></span><div><small>Your celebration</small><strong>{tenant?.name ?? 'Your wedding'}</strong></div></div>
+    <div className="studio-wedding-card"><span className="studio-wedding-mark"><Heart size={19} strokeWidth={1.5} /></span><div><small title={organizerTitle}>{organizerTitle}</small><strong>{tenant?.name ?? 'Your wedding'}</strong></div></div>
     <nav className="studio-customer-nav" aria-label="Wedding dashboard">
       <div className="studio-nav-group"><p className="studio-nav-label">Your wedding</p><div className="studio-nav-items">{wedding.map(render)}</div></div>
       <div className="studio-nav-group"><p className="studio-nav-label">Manage account</p><div className="studio-nav-items">{account.map(render)}</div></div>

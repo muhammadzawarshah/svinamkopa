@@ -1137,3 +1137,73 @@ footer p {
     animation: none !important;
   }
 }
+
+
+/* Wedding Site Header - Co-branded Organizer Block in Navbar */
+.site-header-branding {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.site-org-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.site-org-divider {
+  width: 1px;
+  height: 34px;
+  background: #dedfd3;
+  margin-right: 4px;
+}
+.site-org-logo-wrap {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid #dedfd3;
+  display: grid;
+  place-items: center;
+  background: #fcfaf6;
+  box-shadow: 0 2px 8px rgba(85, 92, 76, 0.06);
+  flex-shrink: 0;
+}
+.site-org-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.site-org-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.site-org-name {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.site-org-sub {
+  font-family: var(--font-sans), sans-serif;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #7a7f72;
+  font-weight: 600;
+}
+@media (max-width: 820px) {
+  .site-org-sub { display: none; }
+  .site-org-name { max-width: 140px; font-size: 15px; }
+}
+@media (max-width: 600px) {
+  .site-org-block { display: none; }
+}

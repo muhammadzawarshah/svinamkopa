@@ -55,19 +55,25 @@ export class PlatformAuthService {
 
   /**
    * Creates (or repairs) the platform owner's account from environment
-   * variables. Doing it at boot rather than in a seed script means a fresh
-   * deployment has a working super-admin login on first start, and rotating
-   * PLATFORM_SUPERADMIN_PASSWORD is a restart rather than a database session.
+   * variables (falling back to the demo credentials in development). Doing it
+   * at boot rather than in a seed script means a fresh deployment has a
+   * working super-admin login on first start, and every organiser immediately
+   * sees the Super Admin in their default chat contacts.
    */
   async ensurePlatformSuperAdmin() {
-    const email = this.config.get<string>('PLATFORM_SUPERADMIN_EMAIL')?.trim().toLowerCase();
-    const password = this.config.get<string>('PLATFORM_SUPERADMIN_PASSWORD');
+    const isProd = this.config.get('NODE_ENV') === 'production';
+    const email = (
+      this.config.get<string>('PLATFORM_SUPERADMIN_EMAIL')?.trim().toLowerCase() ||
+      (!isProd ? 'superadmin@wedding-demo.test' : '')
+    );
+    const password = (
+      this.config.get<string>('PLATFORM_SUPERADMIN_PASSWORD') ||
+      (!isProd ? 'SuperAdmin1234' : '')
+    );
     if (!email || !password) return;
 
     const existing = await this.users.findOne({ where: { email } });
     if (existing) {
-      // Only touch the password when it no longer matches the configured one,
-      // so a normal restart does not invalidate the owner's active session.
       if (!(await bcrypt.compare(password, existing.passwordHash))) {
         existing.passwordHash = await bcrypt.hash(password, BCRYPT_COST);
         existing.tokenVersion += 1;
@@ -80,14 +86,56 @@ export class PlatformAuthService {
     await this.users.save(
       this.users.create({
         email,
-        fullName: 'Platform Administrator',
+        fullName: 'Super Admin',
         passwordHash: await bcrypt.hash(password, BCRYPT_COST),
         role: PlatformRole.SuperAdmin,
         tenantId: null,
+        organizationId: null,
         active: true,
       }),
     );
     this.logger.log(`Platform super-admin created for ${email}`);
+  }
+
+  /**
+   * Creates (or repairs) the platform Support Team account so every organiser
+   * has a default Support Team conversation available right from signup.
+   */
+  async ensurePlatformSupport() {
+    const isProd = this.config.get('NODE_ENV') === 'production';
+    const email = (
+      this.config.get<string>('PLATFORM_SUPPORT_EMAIL')?.trim().toLowerCase() ||
+      (!isProd ? 'support@wedding-demo.test' : '')
+    );
+    const password = (
+      this.config.get<string>('PLATFORM_SUPPORT_PASSWORD') ||
+      (!isProd ? 'Support1234' : '')
+    );
+    if (!email || !password) return;
+
+    const existing = await this.users.findOne({ where: { email } });
+    if (existing) {
+      if (!(await bcrypt.compare(password, existing.passwordHash))) {
+        existing.passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+        existing.tokenVersion += 1;
+      }
+      existing.role = PlatformRole.Support;
+      existing.active = true;
+      await this.users.save(existing);
+      return;
+    }
+    await this.users.save(
+      this.users.create({
+        email,
+        fullName: 'Support Team',
+        passwordHash: await bcrypt.hash(password, BCRYPT_COST),
+        role: PlatformRole.Support,
+        tenantId: null,
+        organizationId: null,
+        active: true,
+      }),
+    );
+    this.logger.log(`Platform support team account created for ${email}`);
   }
 
   /**
@@ -148,8 +196,8 @@ export class PlatformAuthService {
    * the same shape.
    *
    * A name that is not obviously a pair is left alone rather than guessed at:
-   * half a couple in the bride field is worse than an empty one they will fill
-   * in themselves.
+   * "The Khan Wedding" becomes the site title, and the couple can fill in
+   * bride and groom names when they are ready.
    */
   private async seedWeddingDetails(tenantId: string, workspaceName: string) {
     const parts = workspaceName
@@ -162,22 +210,15 @@ export class PlatformAuthService {
       .catch(() => null);
   }
 
-  /**
-   * The organiser half of signup: an account and the business it owns.
-   *
-   * All three writes run in one transaction. The organisation stores
-   * `ownerUserId`, so the user has to exist first — and without the
-   * transaction a failure at the second step (two agencies racing for the same
-   * slug, say) would leave behind an account that is an organiser with no
-   * business, unable to create a wedding and unable to sign up again because
-   * its email is now taken.
-   */
   private async signupOrganizer(
     dto: SignupDto,
     email: string,
     passwordHash: string,
     context: { ip?: string; userAgent?: string },
   ) {
+    await this.ensurePlatformSuperAdmin().catch(() => undefined);
+    await this.ensurePlatformSupport().catch(() => undefined);
+
     const businessName = dto.organizationName?.trim() || dto.workspaceName?.trim() || dto.fullName.trim();
     // Weddings and businesses share one slug namespace; `uniqueSlug` checks both.
     const slug = await this.tenants.uniqueSlug(businessName);
@@ -187,7 +228,7 @@ export class PlatformAuthService {
         manager.create(PlatformUserEntity, {
           email,
           fullName: dto.fullName.trim(),
-        contactNumber: dto.contactNumber?.trim() || null,
+          contactNumber: dto.contactNumber?.trim() || null,
           passwordHash,
           role: PlatformRole.OrganizerOwner,
           tenantId: null,
@@ -255,15 +296,17 @@ export class PlatformAuthService {
     const user = await this.users.findOne({ where: { id: userId } });
     if (!user) throw new UnauthorizedException('Account not found');
 
-    const organization = user.organizationId
-      ? await this.organizations.findOne({ where: { id: user.organizationId } })
-      : null;
-
     // A client has no workspace of their own; the wedding they were invited to
     // is the one their dashboard shows.
     const memberships = await this.memberships.listForUser(user.id).catch(() => []);
     const primaryTenantId = user.tenantId ?? memberships[0]?.tenantId ?? null;
     const tenant = primaryTenantId ? await this.tenantRepo.findOne({ where: { id: primaryTenantId } }) : null;
+
+    const orgId = user.organizationId ?? tenant?.organizationId ?? null;
+    const organization = orgId
+      ? await this.organizations.findOne({ where: { id: orgId } })
+      : null;
+
     const entitlement = tenant ? await this.subscriptions.entitlement(tenant.id) : null;
     const guestCode = tenant ? await this.provisioning.guestCodeFor(tenant) : null;
     const membership = tenant ? memberships.find((row) => row.tenantId === tenant.id) ?? null : null;

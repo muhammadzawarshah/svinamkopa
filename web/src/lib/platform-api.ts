@@ -226,6 +226,7 @@ export type InvitePreview = {
   email: string;
   weddingName: string | null;
   organizerName: string | null;
+  organizerLogo?: string | null;
   access: AccessLevel;
   expiresAt: string;
 };
@@ -247,13 +248,31 @@ export type TeamChatMessage = {
   id: string; senderId: string; recipientId: string; body: string; createdAt: string; readAt: string | null;
 };
 export type TeamChatContact = {
-  id: string; fullName: string; email: string; role: 'organizer_owner' | 'organizer_staff'; jobRole: StaffJobRole;
+  id: string; fullName: string; email: string; role: 'organizer_owner' | 'organizer_staff' | 'platform_super_admin' | 'platform_support'; jobRole: StaffJobRole;
+  organizationId?: string | null; organizationName?: string | null; pinned?: boolean;
   unreadCount: number; lastMessage: Pick<TeamChatMessage, 'id' | 'body' | 'createdAt' | 'senderId' | 'readAt'> | null;
 };
 export type TaskWedding = { id: string; name: string };
 export type InboxNotification = { id: string; tenantId: string | null; type: string; title: string; body: string; createdAt: string; readAt: string | null };
-export type TeamTask = { dueAt: string | null; overdueNotifiedAt: string | null; tenantId: string | null; weddingName: string | null; id: string; organizerId: string; assigneeId: string; title: string; createdAt: string; completedAt: string | null };
+export type TeamTask = { dueAt: string | null; overdueNotifiedAt: string | null; tenantId: string | null; weddingName: string | null; id: string; groupId?: string | null; organizerId: string; assigneeId: string; title: string; createdAt: string; completedAt: string | null; completedByUserId?: string | null; completedByName?: string | null };
 export type TeamChatHistory = { messages: TeamChatMessage[]; hasMore: boolean };
+export type TeamChatGroupMember = {
+  id: string; fullName: string; email: string; role: 'organizer_owner' | 'organizer_staff'; jobRole: StaffJobRole;
+};
+export type TeamChatGroupMessage = {
+  id: string; groupId: string; senderId: string; senderName: string; senderRole: string; body: string; createdAt: string;
+};
+export type TeamChatGroup = {
+  id: string;
+  name: string;
+  organizerId: string;
+  createdAt: string;
+  members: TeamChatGroupMember[];
+  memberCount: number;
+  unreadCount: number;
+  lastMessage: { id: string; body: string; createdAt: string; senderId: string; senderName: string } | null;
+};
+export type TeamChatGroupHistory = { messages: TeamChatGroupMessage[]; hasMore: boolean };
 
 export type Team = {
   members: StaffMember[];
@@ -430,6 +449,22 @@ export const platformApi = {
   createChatTask: (peerId: string, title: string, clientTaskId: string, tenantId: string, dueAt: string) => request<TeamTask>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks`, { method: 'POST', body: JSON.stringify({ title, clientTaskId, tenantId, dueAt }) }),
   completeChatTask: (peerId: string, taskId: string) => request<TeamTask>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks/${encodeURIComponent(taskId)}/complete`, { method: 'POST' }),
   chatContacts: (signal?: AbortSignal) => request<TeamChatContact[]>('/platform/team-chat/contacts', { signal }),
+  chatGroups: (signal?: AbortSignal) => request<TeamChatGroup[]>('/platform/team-chat/groups', { signal }),
+  createChatGroup: (name: string, memberIds: string[]) =>
+    request<TeamChatGroup>('/platform/team-chat/groups', { method: 'POST', body: JSON.stringify({ name, memberIds }) }),
+  updateChatGroup: (groupId: string, body: { name?: string; memberIds?: string[] }) =>
+    request<TeamChatGroup>('/platform/team-chat/groups/' + encodeURIComponent(groupId), { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteChatGroup: (groupId: string) =>
+    request<{ deleted: true }>('/platform/team-chat/groups/' + encodeURIComponent(groupId), { method: 'DELETE' }),
+  chatGroupMessages: (groupId: string, before?: string, signal?: AbortSignal) =>
+    request<TeamChatGroupHistory>('/platform/team-chat/groups/' + encodeURIComponent(groupId) + '/messages' + (before ? '?before=' + encodeURIComponent(before) : ''), { signal }),
+  sendChatGroupMessage: (groupId: string, body: string, clientMessageId: string) =>
+    request<TeamChatGroupMessage>('/platform/team-chat/groups/' + encodeURIComponent(groupId) + '/messages', { method: 'POST', body: JSON.stringify({ body, clientMessageId }) }),
+  readChatGroupMessages: (groupId: string, throughId: string, signal?: AbortSignal) =>
+    request<{ read: true }>('/platform/team-chat/groups/' + encodeURIComponent(groupId) + '/read', { method: 'POST', body: JSON.stringify({ throughId }), signal }),
+  chatGroupTasks: (groupId: string, signal?: AbortSignal) => request<TeamTask[]>('/platform/team-chat/groups/' + encodeURIComponent(groupId) + '/tasks', { signal }),
+  createChatGroupTask: (groupId: string, title: string, clientTaskId: string, tenantId: string, dueAt: string) => request<TeamTask>('/platform/team-chat/groups/' + encodeURIComponent(groupId) + '/tasks', { method: 'POST', body: JSON.stringify({ title, clientTaskId, tenantId, dueAt }) }),
+  completeChatGroupTask: (groupId: string, taskId: string) => request<TeamTask>('/platform/team-chat/groups/' + encodeURIComponent(groupId) + '/tasks/' + encodeURIComponent(taskId) + '/complete', { method: 'POST' }),
   chatMessages: (peerId: string, before?: string, signal?: AbortSignal) =>
     request<TeamChatHistory>(`/platform/team-chat/${encodeURIComponent(peerId)}/messages${before ? `?before=${encodeURIComponent(before)}` : ''}`, { signal }),
   sendChatMessage: (peerId: string, body: string, clientMessageId: string) =>
@@ -480,14 +515,14 @@ export const platformApi = {
 
   // --- the organiser's team -------------------------------------------------
   team: () => request<Team>('/platform/org/staff'),
-  inviteStaff: (body: { email: string; jobRole: StaffJobRole }) =>
+  inviteStaff: (body: { email: string; jobRole: StaffJobRole; customJobRole?: string }) =>
     request<{ email: string; inviteUrl: string; expiresAt: string; emailed: boolean }>('/platform/org/staff', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  updateStaffJobRole: (userId: string, jobRole: StaffJobRole) =>
+  updateStaffJobRole: (userId: string, jobRole: StaffJobRole, customJobRole?: string) =>
     request<{ id: string; jobRole: StaffJobRole }>(`/platform/org/staff/${encodeURIComponent(userId)}/job-role`, {
-      method: 'PATCH', body: JSON.stringify({ jobRole }),
+      method: 'PATCH', body: JSON.stringify({ jobRole, ...(customJobRole ? { customJobRole } : {}) }),
     }),
   removeStaff: (userId: string) => request<unknown>(`/platform/org/staff/${userId}`, { method: 'DELETE' }),
   revokeInvite: (id: string, inviteId: string) =>

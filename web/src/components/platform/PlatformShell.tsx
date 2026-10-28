@@ -1,7 +1,8 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Bell, CalendarHeart, Heart, Menu, MessageCircle, Palette, ShieldCheck, Users, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Building2, CalendarHeart, Heart, Headset, Menu, MessageCircle, Palette, ShieldCheck, Users, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
@@ -25,6 +26,9 @@ import { useWorkspaceTheme } from './useWorkspaceTheme';
 import { workspaceThemeStyle } from '@/lib/workspace-theme';
 import '@/styles/workspace-theme.css';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { OnPageEditor } from '@/components/OnPageEditor';
+import { SiteLangSwitch } from '@/components/LanguageProvider';
+import { resolveMedia } from '@/lib/config';
 
 /** Product name — one place, so renaming the business is a one-line change. */
 export const PRODUCT_NAME = 'Svinamkopa';
@@ -50,14 +54,19 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<PlatformUser | null>(null);
-  const [branding, setBranding] = useState<{ organizationId: string; logoUrl: string | null } | null>(null);
+  const [branding, setBranding] = useState<{ organizationId: string; name: string | null; logoUrl: string | null } | null>(null);
   const [accountHome, setAccountHome] = useState<{ userId: string; href: string } | null>(null);
   const [ready, setReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const workspace = /^\/(dashboard|organizer|superadmin)(\/|$)/.test(pathname);
+  const workspace = /^\/(dashboard|organizer|superadmin|support)(\/|$)/.test(pathname);
 
   const personalColors = useWorkspaceTheme(user?.role === 'organizer_owner' && pathname.startsWith('/organizer') ? user.id : null);
   const isSuperAdmin = pathname === '/superadmin' || pathname.startsWith('/superadmin/');
+  const isSupport = pathname === '/support' || pathname.startsWith('/support/');
+  const isMessagesRoute =
+    pathname === '/organizer/messages' ||
+    pathname === '/support/messages' ||
+    pathname === '/superadmin/messages';
 
   useEffect(() => {
     const sync = () => setUser(readPlatformUser());
@@ -75,16 +84,35 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
   useEffect(() => {
     let active = true;
     const refresh = () => {
+      // 1. If organizer owner or staff
+      if (user?.organizationId && isOrganizer(user)) {
+        platformApi.organization().then(org => {
+          if (active) setBranding({ organizationId: org.id, name: org.name || null, logoUrl: org.logoUrl ?? null });
+        }).catch(() => { if (active) setBranding(null); });
+        return;
+      }
+      // 2. If client (couple) whose wedding belongs to an organizer
+      if (user && ['owner', 'client'].includes(user.role)) {
+        platformApi.me().then(account => {
+          if (active && account.organization) {
+            setBranding({
+              organizationId: account.organization.id,
+              name: account.organization.name || null,
+              logoUrl: account.organization.logoUrl ?? null,
+            });
+          } else if (active) {
+            setBranding(null);
+          }
+        }).catch(() => { if (active) setBranding(null); });
+        return;
+      }
       setBranding(null);
-      if (!user?.organizationId || !isOrganizer(user) || !pathname.startsWith('/organizer')) return;
-      platformApi.organization().then(org => {
-        if (active) setBranding({ organizationId: org.id, logoUrl: org.logoUrl ?? null });
-      }).catch(() => { if (active) setBranding(null); });
     };
     refresh();
     window.addEventListener(BRANDING_UPDATED_EVENT, refresh);
     return () => { active = false; window.removeEventListener(BRANDING_UPDATED_EVENT, refresh); };
-  }, [user, pathname]);
+  }, [user, customerWorkspace, pathname]);
+
   // Refresh existing logins too, so team labels do not require signing in again.
   useEffect(() => {
     let active = true;
@@ -107,6 +135,7 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
     window.addEventListener('focus', refresh);
     return () => { active = false; window.removeEventListener('focus', refresh); };
   }, [pathname]);
+
   useEffect(() => {
     if (customerWorkspace || !user || !['owner', 'client'].includes(user.role)) return;
     const token = readPlatformToken();
@@ -116,10 +145,21 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
     }).catch(() => undefined);
     return () => { active = false; };
   }, [customerWorkspace, user, pathname]);
+
   const paidHome = customerWorkspace ? paidWeddingHome(customerWorkspace) : accountHome?.userId === user?.id ? accountHome?.href : null;
-  const logoHome = user?.role === 'platform_super_admin' ? '/superadmin' : isOrganizer(user) ? '/organizer' : user ? (paidHome ?? '/dashboard') : '/';
+  const logoHome =
+    user?.role === 'platform_super_admin'
+      ? '/superadmin'
+      : user?.role === 'platform_support'
+        ? '/support'
+        : isOrganizer(user)
+          ? '/organizer'
+          : user
+            ? (paidHome ?? '/dashboard')
+            : '/';
   const memberRole = user?.role === 'organizer_staff' ? (user.jobRole ? staffJobRoleLabel(user.jobRole) : 'Team member') : null;
-  const organizerLogo = user?.organizationId === branding?.organizationId && pathname.startsWith('/organizer') ? branding?.logoUrl : null;
+  const organizerLogo = branding?.logoUrl ?? null;
+  const organizerName = branding?.name ?? null;
 
   const signOut = () => {
     clearPlatformSession();
@@ -128,34 +168,95 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
 
   if (workspace) {
     const organizer = pathname.startsWith('/organizer');
+    const organizerOwner = organizer && user?.role === 'organizer_owner';
     const customerSite = customerWorkspace?.tenant && (customerWorkspace.entitlement?.features.includes('website') || customerWorkspace.entitlement?.features.includes('memories'))
       ? `${customerWorkspace.entitlement?.features.includes('website') ? '/website' : '/memories'}?tenant=${encodeURIComponent(customerWorkspace.tenant.slug)}` : null;
-    const headerAction = organizer ? { href: '/organizer', label: 'View weddings' }
-      : isSuperAdmin ? { href: '/#packages', label: 'View packages' }
-      : customerSite ? { href: customerSite, label: customerWorkspace?.entitlement?.features.includes('website') ? 'View wedding' : 'View memories' }
-      : { href: '/dashboard/package', label: 'My package' };
-    const links = [{href:'/organizer',label:'My weddings',icon:CalendarHeart},{href:'/organizer/team',label:'Team members',icon:Users},{href:'/organizer/messages',label:'Messages',icon:MessageCircle},{href:'/organizer/notifications',label:'Notifications',icon:Bell},{href:'/organizer/appearance',label:'Appearance',icon:Palette}].filter(link => !['/organizer/team', '/organizer/appearance'].includes(link.href) || user?.role === 'organizer_owner');
-    return <div data-workspace-theme={personalColors ? 'custom' : undefined} style={personalColors ? workspaceThemeStyle(personalColors) : undefined} className={`pf pf-workspace${isSuperAdmin ? ' pf-workspace-admin' : ''}${pathname === '/organizer/messages' ? ' pf-workspace-messages' : ''}`}>
+    const headerAction = organizer
+      ? { href: '/organizer', label: 'View weddings' }
+      : isSupport
+        ? { href: '/support/messages', label: 'Open messages' }
+        : isSuperAdmin
+          ? { href: '/superadmin/messages', label: 'Organizer chat' }
+          : customerSite
+            ? { href: customerSite, label: customerWorkspace?.entitlement?.features.includes('website') ? 'View wedding' : 'View memories' }
+            : { href: '/dashboard/package', label: 'My package' };
+    const organizerLinks = [
+      { href: '/organizer', label: 'My weddings', icon: CalendarHeart },
+      { href: '/organizer/team', label: 'Team members', icon: Users },
+      { href: '/organizer/branding', label: 'Company branding', icon: Building2 },
+      { href: '/organizer/messages', label: 'Messages', icon: MessageCircle },
+      { href: '/organizer/notifications', label: 'Notifications', icon: Bell },
+      { href: '/organizer/appearance', label: 'Appearance', icon: Palette },
+    ].filter(link => !['/organizer/team', '/organizer/branding', '/organizer/appearance'].includes(link.href) || user?.role === 'organizer_owner');
+    const supportLinks = [
+      { href: '/support', label: 'Support desk', icon: Headset },
+      { href: '/support/messages', label: 'Organizer messages', icon: MessageCircle },
+    ];
+    const links = isSupport ? supportLinks : organizerLinks;
+    const showRail = !isSuperAdmin;
+
+    return <div data-workspace-theme={personalColors ? 'custom' : undefined} data-wedding-edit-page={organizerOwner ? 'organizer' : undefined} style={personalColors ? workspaceThemeStyle(personalColors) : undefined} className={`pf pf-workspace${isSuperAdmin && !isMessagesRoute ? ' pf-workspace-admin' : ''}${isMessagesRoute ? ' pf-workspace-messages' : ''}`}>
+      {organizerOwner && user && <OnPageEditor key={user.id} page="organizer" userId={user.id} />}
       <a className="studio-skip" href="#workspace-main">Skip to content</a>
       <div className="pf-shell">
         <header className="studio-topbar">
-          <Link href={logoHome} className="studio-brand"><span className="studio-brand-icon"><BrandLogo height={42} logoUrl={organizerLogo} /></span><span>Svinamkopa<small>Your moments, forever</small></span></Link>
-          <div className="studio-context"><span />{isSuperAdmin ? 'Platform administration' : organizer ? (memberRole ? `${memberRole} workspace` : 'Organiser workspace') : 'Your wedding workspace'}</div>
+          {/* Main website logo and name — ALWAYS at its original place */}
+          <Link href={logoHome} className="studio-brand" title={PRODUCT_NAME}>
+            <span className="studio-brand-icon"><BrandLogo height={42} /></span>
+            <span className="studio-brand-copy">
+              <strong className="studio-brand-name">{PRODUCT_NAME}</strong>
+              <small>{isSuperAdmin ? 'Platform administration' : 'Wedding Studio Suite'}</small>
+            </span>
+          </Link>
+
+          {/* Organizer / Studio branding adjusted cleanly in the navbar */}
+          {organizerName && (
+            <div className="studio-org-block" title={`Studio: ${organizerName}`}>
+              <span className="studio-org-divider" aria-hidden="true" />
+              {organizerLogo && (
+                <span className="studio-org-logo-wrap">
+                  <Image
+                    src={resolveMedia(organizerLogo)}
+                    alt={organizerName}
+                    width={38}
+                    height={38}
+                    className="studio-org-logo"
+                    unoptimized
+                  />
+                </span>
+              )}
+              <div className="studio-org-text">
+                <strong className="studio-org-name">{organizerName}</strong>
+                <small className="studio-org-sub">{isOrganizer(user) ? 'Studio' : 'Organized by'}</small>
+              </div>
+            </div>
+          )}
+
+          <div className="studio-context"><span />{isSuperAdmin ? 'Platform administration' : isSupport ? 'Support team workspace' : organizer ? (memberRole ? `${memberRole} workspace` : 'Organiser workspace') : 'Your wedding workspace'}</div>
           <div className="studio-top-actions">
+            <SiteLangSwitch />
             <Link href={headerAction.href} className="studio-package-link">{headerAction.label} <ArrowUpRight size={15} /></Link>
             {ready && user && isOrganizer(user) && <OrganizerNotificationBell key={user.id} />}
-            {ready && user && <AccountMenu key={`${user.id}:${pathname}`} user={user} roleLabel={isSuperAdmin ? 'Administrator' : organizer ? (memberRole ?? 'Wedding organiser') : user.role === 'client' ? 'Wedding client' : 'Wedding owner'} initials={initials(user)} onSignOut={signOut} />}
-            {!isSuperAdmin && <button type="button" className="studio-icon-button studio-menu-toggle" aria-expanded={menuOpen} aria-controls="studio-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20}/> : <Menu size={20}/>}</button>}
+            {ready && user && <AccountMenu key={`${user.id}:${pathname}`} user={user} roleLabel={isSuperAdmin ? 'Administrator' : isSupport ? 'Support team' : organizer ? (memberRole ?? 'Wedding organiser') : user.role === 'client' ? 'Wedding client' : 'Wedding owner'} initials={initials(user)} onSignOut={signOut} />}
+            {showRail && <button type="button" className="studio-icon-button studio-menu-toggle" aria-expanded={menuOpen} aria-controls="studio-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20}/> : <Menu size={20}/>}</button>}
           </div>
         </header>
-        <div className={`studio-workspace-body${isSuperAdmin ? ' studio-workspace-full' : ''}`}>
-          {!isSuperAdmin && <aside className={`studio-rail${!organizer ? ' studio-customer-rail' : ''}${menuOpen ? ' is-open' : ''}`} id="studio-navigation">
-            {!organizer ? <CustomerSidebar workspace={customerWorkspace} closeMenu={() => setMenuOpen(false)} /> : <>
-            <p className="studio-nav-label">Workspace</p>
+        <div className={`studio-workspace-body${!showRail ? ' studio-workspace-full' : ''}`}>
+          {showRail && <aside className={`studio-rail${!organizer && !isSupport ? ' studio-customer-rail' : ''}${menuOpen ? ' is-open' : ''}`} id="studio-navigation">
+            {!organizer && !isSupport ? (
+              <CustomerSidebar
+                workspace={customerWorkspace ? {
+                  ...customerWorkspace,
+                  organization: branding ? { id: branding.organizationId, name: branding.name ?? '', logoUrl: branding.logoUrl } : null,
+                } : undefined}
+                closeMenu={() => setMenuOpen(false)}
+              />
+            ) : <>
+            <p className="studio-nav-label">{isSupport ? 'Support Desk' : 'Workspace'}</p>
             <nav aria-label="Workspace navigation">{links.map(({href,label,icon:Icon})=><Link key={href} href={href} onClick={()=>setMenuOpen(false)} aria-current={!href.includes('#') && (pathname===href || (href==='/organizer' && pathname.startsWith('/organizer/weddings/'))) ? 'page' : undefined}><Icon size={18}/><span>{label}</span></Link>)}</nav>
-            <div className="studio-rail-note"><span className="studio-note-icon"><Heart size={20}/></span><strong>A little planning.<br/>A lifetime of memories.</strong><p>Everything for your special day, together in one place.</p></div>
+            <div className="studio-rail-note"><span className="studio-note-icon"><Heart size={20}/></span><strong>{isSupport ? <>Here for every organiser.<br/>Every single day.</> : <>A little planning.<br/>A lifetime of memories.</>}</strong><p>{isSupport ? 'Direct chat with every wedding organiser on the platform.' : 'Everything for your special day, together in one place.'}</p></div>
             </>}
-            <div className="studio-rail-footer"><ShieldCheck size={16}/><span>Your private workspace</span></div>
+            <div className="studio-rail-footer"><ShieldCheck size={16}/><span>{isSupport ? 'Official support desk' : 'Your private workspace'}</span></div>
           </aside>}
           <main className="studio-main" id="workspace-main" tabIndex={-1}>{children}</main>
         </div>
@@ -167,10 +268,28 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
     <div className="pf">
       <div className="pf-shell">
         <nav className="pf-nav">
-          <Link href={logoHome} className="pf-brand">
-            <span className="pf-brand-mark"><BrandLogo height={40} /></span>
-            {PRODUCT_NAME}
-          </Link>
+          <div className="pf-brand-group">
+            <Link href={logoHome} className="pf-brand">
+              <span className="pf-brand-mark"><BrandLogo height={40} /></span>
+              {PRODUCT_NAME}
+            </Link>
+            {organizerName && (
+              <div className="pf-org-badge" title={`Organization: ${organizerName}`}>
+                <span className="pf-org-separator" aria-hidden="true" />
+                {organizerLogo && (
+                  <Image
+                    src={resolveMedia(organizerLogo)}
+                    alt={organizerName}
+                    width={24}
+                    height={24}
+                    className="pf-org-logo"
+                    unoptimized
+                  />
+                )}
+                <span className="pf-org-name">{organizerName}</span>
+              </div>
+            )}
+          </div>
 
           {/* Platform mode badge — only on the superadmin console */}
           {isSuperAdmin && (
@@ -180,13 +299,10 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
           )}
 
           <div className="pf-nav-links">
+            <SiteLangSwitch />
             <Link href="/#packages" className="pf-btn pf-btn-sm">Packages</Link>
-            {/* Until the session has been read, render neither state — a flash
-                of "Sign in" for a signed-in customer looks like a logout. */}
             {ready && user && (
               <>
-                {/* An organiser has no single workspace to call a dashboard —
-                    their home is the list of weddings they run. */}
                 {isOrganizer(user) ? (
                   <Link
                     href="/organizer"
@@ -194,6 +310,14 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
                     aria-current={pathname === '/organizer' ? 'page' : undefined}
                   >
                     My weddings
+                  </Link>
+                ) : user.role === 'platform_support' ? (
+                  <Link
+                    href="/support"
+                    className="pf-btn pf-btn-sm"
+                    aria-current={isSupport ? 'page' : undefined}
+                  >
+                    Support desk
                   </Link>
                 ) : (
                   <Link href="/dashboard" className="pf-btn pf-btn-sm">Dashboard</Link>
@@ -207,7 +331,7 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
                     Platform
                   </Link>
                 )}
-                <AccountMenu key={`${user.id}:${pathname}`} user={user} roleLabel={user.role === 'organizer_staff' ? (memberRole ?? 'Team member') : user.role === 'organizer_owner' ? 'Wedding organiser' : user.role === 'platform_super_admin' ? 'Administrator' : user.role === 'client' ? 'Wedding client' : 'Wedding owner'} initials={initials(user)} onSignOut={signOut} />
+                <AccountMenu key={`${user.id}:${pathname}`} user={user} roleLabel={user.role === 'organizer_staff' ? (memberRole ?? 'Team member') : user.role === 'organizer_owner' ? 'Wedding organiser' : user.role === 'platform_super_admin' ? 'Administrator' : user.role === 'platform_support' ? 'Support team' : user.role === 'client' ? 'Wedding client' : 'Wedding owner'} initials={initials(user)} onSignOut={signOut} />
               </>
             )}
             {ready && !user && (
@@ -217,7 +341,6 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
               </>
             )}
 
-            {/* Admin initials + email — only visible on the superadmin console */}
             {isSuperAdmin && ready && user && (
               <div className="pf-admin-user">
                 <span className="pf-admin-user-email">{user.email}</span>

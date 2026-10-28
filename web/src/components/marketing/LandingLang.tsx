@@ -3,8 +3,9 @@
 import { createContext, useContext, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppleIcon } from '@/components/SiteHeader';
+import { useLang, writeSiteLangCookies } from '@/components/LanguageProvider';
 import { LANGS, type Lang } from '@/lib/i18n';
-import { LANDING_COPY, LANDING_DEFAULT_LANG, LANDING_LANG_COOKIE, type LandingCopy } from '@/lib/landing-i18n';
+import { LANDING_COPY, LANDING_DEFAULT_LANG, type LandingCopy } from '@/lib/landing-i18n';
 
 // Store listings, set per deployment once the apps are published.
 const APP_STORE_URL = process.env.NEXT_PUBLIC_APP_STORE_URL ?? 'https://www.apple.com/app-store/';
@@ -27,13 +28,10 @@ export function useLandingCopy(): LandingCopy {
 
 const NAMES: Record<Lang, string> = { en: 'English', lv: 'Latviešu' };
 
-function saveLandingLang(lang: Lang) {
-  document.cookie = `${LANDING_LANG_COOKIE}=${lang}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
-}
-
-/** LV / EN switch in the landing header. */
+/** LV / EN switch in the landing header. Syncs across the entire website. */
 export function LandingLangToggle() {
   const lang = useLandingLang();
+  const { setLang: setGlobalLang } = useLang();
   const copy = useLandingCopy();
   const router = useRouter();
   const [switching, startTransition] = useTransition();
@@ -42,12 +40,13 @@ export function LandingLangToggle() {
 
   function choose(next: Lang) {
     if (next === lang) return;
-    saveLandingLang(next);
+    writeSiteLangCookies(next);
+    setGlobalLang(next);
     startTransition(() => router.refresh());
   }
 
   return (
-    <div className="lph-lang" role="group" aria-label={copy.nav.language}>
+    <div className="lph-lang" role="group" aria-label={copy.nav.language} data-no-translate="true">
       {order.map((code) => (
         <button
           key={code}

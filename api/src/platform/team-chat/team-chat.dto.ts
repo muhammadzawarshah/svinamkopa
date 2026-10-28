@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsISO8601, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 
 export class SendTeamMessageDto {
   @IsString()
@@ -19,6 +19,32 @@ export class CreateTeamTaskDto {
   @Length(1, 500)
   title!: string;
   @IsUUID('4') clientTaskId!: string;
+}
+export class CreateTeamGroupDto {
+  @IsString()
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
+  @Length(1, 120, { message: 'Enter a group name of up to 120 characters' })
+  name!: string;
+
+  @IsArray()
+  @ArrayMinSize(1, { message: 'Select at least one team member for this group' })
+  @ArrayMaxSize(100)
+  @IsUUID('4', { each: true })
+  memberIds!: string[];
+}
+export class UpdateTeamGroupDto {
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
+  @Length(1, 120, { message: 'Enter a group name of up to 120 characters' })
+  name?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1, { message: 'Select at least one team member for this group' })
+  @ArrayMaxSize(100)
+  @IsUUID('4', { each: true })
+  memberIds?: string[];
 }
 export class TeamMessagePageDto {
   @IsOptional() @IsUUID() before?: string;

@@ -99,3 +99,13 @@ test('rejects malformed, injected, duplicate and oversized layout references', a
   }
   assert.equal((await service.read(one.id)).version, current.version);
 });
+
+test('organizers cannot customize wedding pages via OnPageEditor', async () => {
+  const current = await service.read(one.id);
+  const organizerOwner = { id: randomUUID(), role: PlatformRole.OrganizerOwner, organizationId: randomUUID() };
+  const organizerStaff = { id: randomUUID(), role: PlatformRole.OrganizerStaff, organizationId: randomUUID() };
+  await assert.rejects(() => service.editor(organizerOwner, one.id), { status: 403 });
+  await assert.rejects(() => service.editor(organizerStaff, one.id), { status: 403 });
+  await assert.rejects(() => service.save(organizerOwner, one.id, 'website', current.version, empty()), { status: 403 });
+  await assert.rejects(() => service.save(organizerStaff, one.id, 'website', current.version, empty()), { status: 403 });
+});

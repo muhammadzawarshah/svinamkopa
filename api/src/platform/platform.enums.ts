@@ -73,6 +73,8 @@ export enum PlatformRole {
   Client = 'client',
   /** Us. Sees every account, every payment, and sets the prices. */
   SuperAdmin = 'platform_super_admin',
+  /** Platform support desk — chats with and assists wedding organisers. */
+  Support = 'platform_support',
 }
 
 /** How one platform account is attached to one wedding. */

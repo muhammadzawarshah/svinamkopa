@@ -36,7 +36,7 @@
 /* --- shared type ---------------------------------------------------------- */
 .ow-eyebrow {
   font-family: var(--font-ow-mono), ui-monospace, monospace;
-  font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em;
+  font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.14em;
   color: var(--text-45); margin: 0;
 }
 .ow-h {
@@ -45,7 +45,7 @@
   font-variation-settings: "opsz" 48, "SOFT" 30, "WONK" 1;
   letter-spacing: -0.01em;
 }
-.ow-sub { margin: 0; color: var(--text-70); font-size: 14px; line-height: 1.6; }
+.ow-sub { margin: 0; color: var(--text-70); font-size: 14.5px; line-height: 1.6; }
 .ow-mono { font-family: var(--font-ow-mono), ui-monospace, monospace; }
 
 /* --- full-bleed shell ------------------------------------------------------
@@ -92,7 +92,7 @@
 /* --- back link ------------------------------------------------------------ */
 .ow-back {
   display: inline-block; margin: 22px 0 16px;
-  font-size: 13px; color: var(--text-45); transition: color 0.15s ease;
+  font-size: 14px; color: var(--text-45); transition: color 0.15s ease;
 }
 .ow-back:hover { color: var(--gold); }
 
@@ -120,7 +120,7 @@
   display: inline-flex; align-items: center; gap: 10px;
   padding: 7px 14px; border-radius: 999px;
   border: 1px solid var(--gold-line); background: var(--gold-wash);
-  color: var(--gold-bright); font-size: 12.5px; font-weight: 600;
+  color: var(--gold-bright); font-size: 13.5px; font-weight: 600;
 }
 .ow-pill a { color: var(--gold-bright); text-decoration: underline; text-underline-offset: 2px; }
 
@@ -157,7 +157,7 @@
   background: linear-gradient(90deg, var(--gold), var(--gold-bright));
   transition: width 0.4s ease;
 }
-.ow-progress-text { margin: 10px 0 0; font-size: 13.5px; color: var(--text-70); }
+.ow-progress-text { margin: 10px 0 0; font-size: 14px; color: var(--text-70); }
 .ow-progress-text strong { color: var(--text); font-weight: 600; }
 
 /* --- layout --------------------------------------------------------------- */
@@ -185,7 +185,7 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   padding: 11px 18px; border-radius: 10px; border: 1px solid transparent;
   background: var(--gold); color: var(--gold-ink);
-  font: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
+  font: inherit; font-weight: 700; font-size: 14.5px; cursor: pointer;
   transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 .ow-btn:hover { background: var(--gold-bright); transform: translateY(-1px); }
@@ -202,14 +202,14 @@
 .ow-btn-done { background: var(--green); color: #fff; }
 
 .ow-linkbtn {
-  background: none; border: 0; padding: 0; font: inherit; font-size: 13px;
+  background: none; border: 0; padding: 0; font: inherit; font-size: 13.5px;
   color: var(--text-45); text-decoration: underline; text-underline-offset: 3px;
   cursor: pointer; transition: color 0.15s ease;
 }
 .ow-linkbtn:hover { color: var(--red); }
 
 .ow-iconbtn {
-  width: 32px; height: 32px; display: inline-grid; place-items: center;
+  width: 34px; height: 34px; display: inline-grid; place-items: center;
   border-radius: 9px; border: 1px solid var(--line); background: var(--surface-2);
   color: var(--text-70); cursor: pointer;
   transition: transform 0.15s ease, color 0.15s ease, border-color 0.15s ease;
@@ -219,12 +219,12 @@
 
 /* --- section chips -------------------------------------------------------- */
 .ow-dashed { height: 0; margin: 20px 0; border: 0; border-top: 1px dashed var(--line); }
-.ow-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.ow-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
 .ow-chip {
   display: flex; align-items: center; gap: 8px;
   padding: 9px 12px; border-radius: 9px;
   border: 1px solid var(--line); background: var(--surface-2);
-  color: var(--text-45); font-size: 13px;
+  color: var(--text-45); font-size: 13.5px;
 }
 .ow-chip .ow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-45); flex: none; }
 .ow-chip.is-ready { background: var(--green-wash); border-color: rgba(119, 161, 112, 0.34); color: var(--text); }
@@ -235,33 +235,33 @@
 .ow-table { width: 100%; border-collapse: collapse; }
 .ow-table th {
   font-family: var(--font-ow-mono), ui-monospace, monospace;
-  font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em;
-  color: var(--text-45); font-weight: 400; text-align: left;
+  font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--text-45); font-weight: 500; text-align: left;
   padding: 0 14px 10px 0; border-bottom: 1px solid var(--line);
 }
-.ow-table td { padding: 14px 14px 14px 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; font-size: 14px; }
+.ow-table td { padding: 14px 14px 14px 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; font-size: 14.5px; }
 .ow-table tr:last-child td { border-bottom: 0; }
 .ow-table td:last-child, .ow-table th:last-child { padding-right: 0; text-align: right; }
 .ow-cell-main { display: block; font-weight: 600; }
-.ow-cell-sub { display: block; margin-top: 3px; font-size: 12.5px; color: var(--text-45); }
+.ow-cell-sub { display: block; margin-top: 3px; font-size: 13px; color: var(--text-45); }
 
 .ow-codepill {
   display: inline-block; padding: 3px 10px; border-radius: 7px;
   border: 1px solid var(--gold-line); background: var(--gold-wash);
-  color: var(--gold-bright); letter-spacing: 0.18em; font-size: 13px;
+  color: var(--gold-bright); letter-spacing: 0.18em; font-size: 13.5px;
 }
 
 /* --- fields --------------------------------------------------------------- */
 .ow-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .ow-field { display: grid; gap: 6px; min-width: 0; }
-.ow-label { font-size: 12.5px; color: var(--text-70); font-weight: 600; }
+.ow-label { font-size: 13.5px; color: var(--text-70); font-weight: 600; }
 .ow-input, .ow-select {
   /* `min-width: 0` matters as much as the width: a form control's intrinsic
      minimum is wider than you expect, so inside a flex row (the invite-link
      row) it refuses to shrink and pushes the button off the edge. */
   width: 100%; min-width: 0; padding: 10px 12px; border-radius: 9px;
   border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
-  font: inherit; font-size: 14px;
+  font: inherit; font-size: 14.5px;
 }
 .ow-input::placeholder { color: var(--text-45); }
 .ow-formfoot > * { min-width: 0; }
@@ -269,9 +269,9 @@
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-soft); flex-wrap: wrap;
 }
-.ow-help { margin: 0; font-size: 13px; color: var(--text-45); }
-.ow-error { margin: 12px 0 0; font-size: 13.5px; color: var(--red); }
-.ow-ok { margin: 12px 0 0; font-size: 13.5px; color: var(--green); }
+.ow-help { margin: 0; font-size: 13.5px; color: var(--text-45); }
+.ow-error { margin: 12px 0 0; font-size: 14px; color: var(--red); }
+.ow-ok { margin: 12px 0 0; font-size: 14px; color: var(--green); }
 
 /* --- guest code stub ------------------------------------------------------ */
 .ow-stub {
@@ -311,7 +311,7 @@
 .ow-share-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ow-share-text { min-width: 0; flex: 1; }
 .ow-share-url {
-  display: block; margin-top: 3px; font-size: 12px; color: var(--text-45);
+  display: block; margin-top: 3px; font-size: 13px; color: var(--text-45);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 /* The readonly invite link is long and meant to be read, so it wraps instead
@@ -360,7 +360,7 @@
   letter-spacing: -0.028em; margin: 10px 0 0;
   font-variation-settings: "opsz" 120, "SOFT" 40, "WONK" 1;
 }
-.ow-summary { margin: 10px 0 0; color: var(--text-70); font-size: 14.5px; }
+.ow-summary { margin: 10px 0 0; color: var(--text-70); font-size: 15px; }
 
 /* --- stat strip ----------------------------------------------------------- */
 /* One bordered container; the 1px gap lets the background show through as
@@ -384,7 +384,7 @@
 .ow-segment { display: inline-flex; padding: 3px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); }
 .ow-segment button {
   padding: 8px 14px; border: 0; border-radius: 8px; background: none;
-  color: var(--text-45); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+  color: var(--text-45); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
 .ow-segment button:hover { color: var(--text); }
@@ -398,7 +398,7 @@
 }
 .ow-cols span {
   font-family: var(--font-ow-mono), ui-monospace, monospace;
-  font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-45);
+  font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-45);
 }
 
 /* --- rows ----------------------------------------------------------------- */
@@ -422,7 +422,7 @@
 .ow-row.is-archived { opacity: 0.5; }
 
 .ow-datechip {
-  display: grid; justify-items: center; gap: 1px; padding: 8px 6px;
+  display: grid; justify-items: center; gap: 2px; padding: 8px 6px;
   border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2);
 }
 .ow-datechip b {
@@ -432,7 +432,7 @@
 }
 .ow-datechip span {
   font-family: var(--font-ow-mono), ui-monospace, monospace;
-  font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-45);
+  font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-45);
 }
 .ow-datechip.soon { background: var(--gold-wash); border-color: var(--gold-line); }
 .ow-datechip.soon b, .ow-datechip.soon span { color: var(--gold-bright); }
@@ -443,11 +443,11 @@
   font-variation-settings: "opsz" 48, "SOFT" 30, "WONK" 1;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.ow-meta { display: flex; align-items: center; gap: 10px; margin-top: 5px; font-size: 12.5px; color: var(--text-45); flex-wrap: wrap; }
+.ow-meta { display: flex; align-items: center; gap: 10px; margin-top: 5px; font-size: 13.5px; color: var(--text-45); flex-wrap: wrap; }
 .ow-meta .is-soon { color: var(--gold-bright); font-weight: 600; }
 .ow-minipill {
   font-family: var(--font-ow-mono), ui-monospace, monospace;
-  padding: 2px 8px; border-radius: 6px; letter-spacing: 0.14em; font-size: 11px;
+  padding: 2px 8px; border-radius: 6px; letter-spacing: 0.14em; font-size: 12px;
   border: 1px solid var(--gold-line); background: var(--gold-wash); color: var(--gold-bright);
 }
 
@@ -455,11 +455,11 @@
 .ow-setup-track { flex: 1; min-width: 0; height: 3px; border-radius: 999px; background: var(--line-soft); overflow: hidden; }
 .ow-setup-fill { height: 100%; border-radius: 999px; background: var(--gold); transition: width 0.4s ease; }
 .ow-setup-fill.is-done { background: var(--green); }
-.ow-setup-count { font-family: var(--font-ow-mono), ui-monospace, monospace; font-size: 12px; color: var(--text-45); flex: none; }
+.ow-setup-count { font-family: var(--font-ow-mono), ui-monospace, monospace; font-size: 13px; color: var(--text-45); flex: none; }
 
 .ow-status {
   display: inline-block; padding: 5px 11px; border-radius: 999px;
-  font-size: 12px; font-weight: 600; white-space: nowrap;
+  font-size: 13px; font-weight: 600; white-space: nowrap;
   border: 1px solid var(--line); background: var(--surface-2); color: var(--text-70);
 }
 .ow-status.is-live { border-color: rgba(119, 161, 112, 0.4); background: var(--green-wash); color: var(--green); }
@@ -473,7 +473,7 @@
 .ow-addtile {
   display: block; margin-top: 16px; padding: 20px; text-align: center;
   border: 1px dashed var(--line); border-radius: 14px;
-  color: var(--text-45); font-weight: 600; font-size: 14px;
+  color: var(--text-45); font-weight: 600; font-size: 14.5px;
   background: none; width: 100%; cursor: pointer; font-family: inherit;
   transition: border-color 0.15s ease, color 0.15s ease;
 }

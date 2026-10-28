@@ -78,7 +78,7 @@ export class OrganizationsController {
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: UpdateStaffJobRoleDto,
   ) {
-    return this.organizations.updateStaffJobRole(user, userId, dto.jobRole);
+    return this.organizations.updateStaffJobRole(user, userId, dto.jobRole, dto.customJobRole);
   }
 
   @Delete('staff/:userId')

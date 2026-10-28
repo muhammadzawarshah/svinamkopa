@@ -1,10 +1,11 @@
 'use client';
 
-import { WeddingLogo } from '@/components/brand/WeddingLogo';
+import Image from 'next/image';
+import { WeddingLogo, useWeddingBranding } from '@/components/brand/WeddingLogo';
 import Link from 'next/link';
 import { Download, Menu, Smartphone, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { MEDIA_BASE } from '@/lib/config';
+import { MEDIA_BASE, resolveMedia } from '@/lib/config';
 import { useLang } from '@/components/LanguageProvider';
 import { SiteHomeLink } from '@/components/SiteHomeLink';
 import { LangToggle } from '@/components/LangToggle';
@@ -22,6 +23,7 @@ const links = [
 
 export function SiteHeader() {
   const { t } = useLang();
+  const { organizationName, organizationLogo } = useWeddingBranding();
   const [open, setOpen] = useState(false);
   const [store, setStore] = useState<null | 'play' | 'apple'>(null);
 
@@ -34,10 +36,37 @@ export function SiteHeader() {
 
   return (
     <header className="site-header">
-      <SiteHomeLink className="brand">
-        <WeddingLogo className="site-brand-logo" size={56} />
-        <span>Svinamkopa</span>
-      </SiteHomeLink>
+      <div className="site-header-branding">
+        {/* Main website logo and name — ALWAYS at its original place */}
+        <SiteHomeLink className="brand">
+          <WeddingLogo className="site-brand-logo" size={54} alt="Svinamkopa" />
+          <span className="site-brand-title">Svinamkopa</span>
+        </SiteHomeLink>
+
+        {/* Organization Name & Logo adjusted together cleanly */}
+        {organizationName && (
+          <div className="site-org-block" title={`Organized by ${organizationName}`}>
+            <span className="site-org-divider" aria-hidden="true" />
+            {organizationLogo && (
+              <span className="site-org-logo-wrap">
+                <Image
+                  src={resolveMedia(organizationLogo)}
+                  alt={organizationName}
+                  width={38}
+                  height={38}
+                  className="site-org-logo"
+                  unoptimized
+                />
+              </span>
+            )}
+            <div className="site-org-text">
+              <strong className="site-org-name">{organizationName}</strong>
+              <small className="site-org-sub">{t('nav.organizedBy') || 'Organized by'}</small>
+            </div>
+          </div>
+        )}
+      </div>
+
       <nav className={open ? 'nav open' : 'nav'}>
         {links.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{t(label)}</a>)}
         <Link href="/memories" onClick={() => setOpen(false)}>{t('nav.memories')}</Link>

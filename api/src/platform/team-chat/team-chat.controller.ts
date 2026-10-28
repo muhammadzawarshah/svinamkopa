@@ -1,8 +1,15 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { PlatformAuthGuard } from '../auth/platform-auth.guard';
 import { CurrentUser, type PlatformPrincipal } from '../auth/platform-user.decorator';
-import { CreateTeamTaskDto, ReadTeamMessagesDto, SendTeamMessageDto, TeamMessagePageDto } from './team-chat.dto';
+import {
+  CreateTeamGroupDto,
+  CreateTeamTaskDto,
+  ReadTeamMessagesDto,
+  SendTeamMessageDto,
+  TeamMessagePageDto,
+  UpdateTeamGroupDto,
+} from './team-chat.dto';
 import { TeamChatService } from './team-chat.service';
 
 @Controller('platform/team-chat')
@@ -13,6 +20,75 @@ export class TeamChatController {
   taskWeddings(@CurrentUser() user: PlatformPrincipal) { return this.chat.taskWeddings(user); }
   @Get('contacts')
   contacts(@CurrentUser() user: PlatformPrincipal) { return this.chat.contacts(user); }
+  @Get('groups')
+  groups(@CurrentUser() user: PlatformPrincipal) { return this.chat.listGroups(user); }
+  @Post('groups')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  createGroup(@CurrentUser() user: PlatformPrincipal, @Body() dto: CreateTeamGroupDto) {
+    return this.chat.createGroup(user, dto);
+  }
+  @Patch('groups/:groupId')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  updateGroup(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+    @Body() dto: UpdateTeamGroupDto,
+  ) {
+    return this.chat.updateGroup(user, groupId, dto);
+  }
+  @Delete('groups/:groupId')
+  deleteGroup(@CurrentUser() user: PlatformPrincipal, @Param('groupId', ParseUUIDPipe) groupId: string) {
+    return this.chat.deleteGroup(user, groupId);
+  }
+  @Get('groups/:groupId/messages')
+  groupHistory(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+    @Query() query: TeamMessagePageDto,
+  ) {
+    return this.chat.groupHistory(user, groupId, query.before);
+  }
+  @Post('groups/:groupId/messages')
+  @Throttle({ default: { limit: 40, ttl: 60_000 } })
+  sendGroupMessage(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+    @Body() dto: SendTeamMessageDto,
+  ) {
+    return this.chat.sendGroupMessage(user, groupId, dto);
+  }
+  @Post('groups/:groupId/read')
+  readGroupMessages(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+    @Body() dto: ReadTeamMessagesDto,
+  ) {
+    return this.chat.markGroupRead(user, groupId, dto.throughId);
+  }
+  @Get('groups/:groupId/tasks')
+  groupTasks(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+  ) {
+    return this.chat.groupTaskList(user, groupId);
+  }
+  @Post('groups/:groupId/tasks')
+  @Throttle({ default: { limit: 40, ttl: 60_000 } })
+  createGroupTask(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+    @Body() dto: CreateTeamTaskDto,
+  ) {
+    return this.chat.createGroupTask(user, groupId, dto);
+  }
+  @Post('groups/:groupId/tasks/:taskId/complete')
+  completeGroupTask(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+    @Param('taskId', ParseUUIDPipe) taskId: string,
+  ) {
+    return this.chat.completeGroupTask(user, groupId, taskId);
+  }
   @Get(':peerId/tasks')
   tasks(@CurrentUser() user: PlatformPrincipal, @Param('peerId', ParseUUIDPipe) peerId: string) {
     return this.chat.taskList(user, peerId);

@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Heart, LockKeyhole } from 'lucide-react';
+import { SiteLangSwitch } from '@/components/LanguageProvider';
 
 const PRODUCT_NAME = 'Svinamkopa';
 
@@ -79,7 +80,10 @@ export function AuthShell({
             <span>{PRODUCT_NAME}</span>
           </Link>
           <Link href="/" className="au-back"><ArrowLeft aria-hidden="true" />Back to home</Link>
-          <span className="au-safe"><LockKeyhole aria-hidden="true" />Private &amp; secure</span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+            <SiteLangSwitch />
+            <span className="au-safe"><LockKeyhole aria-hidden="true" />Private &amp; secure</span>
+          </div>
         </div>
         <div className="au-form">{children}</div>
       </main>

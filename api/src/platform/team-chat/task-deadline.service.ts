@@ -63,7 +63,68 @@ export class TaskDeadlineService implements OnModuleDestroy {
             task.overdueNotifiedAt = now;
             await manager.save(task);
           }
-          return { count: tasks.length, deliveries };
+
+          const groupTasks: Array<{
+            id: string;
+            groupId: string;
+            organizationId: string;
+            organizerId: string;
+            tenantId: string | null;
+            weddingName: string | null;
+            title: string;
+            dueAt: Date;
+            completedAt: Date | null;
+            completedByName: string | null;
+          }> = await manager.query(
+            `SELECT id, "groupId", "organizationId", "organizerId", "tenantId", "weddingName", title, "dueAt", "completedAt", "completedByName"
+             FROM team_chat_group_tasks
+             WHERE "dueAt" <= $1
+               AND "overdueNotifiedAt" IS NULL
+               AND ("completedAt" IS NULL OR "completedAt" > "dueAt")
+             ORDER BY "dueAt" ASC, id ASC
+             LIMIT 100
+             FOR UPDATE SKIP LOCKED`,
+            [now],
+          );
+          for (const gTask of groupTasks) {
+            const groups: Array<{ name: string }> = await manager.query(
+              'SELECT name FROM team_chat_groups WHERE id = $1 LIMIT 1',
+              [gTask.groupId],
+            );
+            const groupName = groups[0]?.name ?? 'Group';
+            const memberRows: Array<{ id: string }> = await manager.query(
+              `SELECT DISTINCT u.id
+               FROM platform_users u
+               LEFT JOIN team_chat_group_members gm ON gm."userId" = u.id AND gm."groupId" = $1
+               WHERE u."organizationId" = $2
+                 AND u.active = true
+                 AND (gm."userId" IS NOT NULL OR u.id = $3)`,
+              [gTask.groupId, gTask.organizationId, gTask.organizerId],
+            );
+            const userIds = memberRows.map(row => row.id);
+            const wedding = gTask.weddingName ? ` for ${gTask.weddingName}` : '';
+            const deadline = formatTaskDeadline(new Date(gTask.dueAt));
+            const detail = `"${gTask.title}"${wedding} in "${groupName}"`;
+            const late = !!gTask.completedAt;
+            const body = late
+              ? `${gTask.completedByName ?? 'A group member'} completed group task ${detail} after its deadline (${deadline}).`
+              : `Group task ${detail} was not completed by its deadline (${deadline}).`;
+            const input: NotificationInput = {
+              type: 'task_overdue',
+              title: `Group task deadline missed · ${groupName}`,
+              body,
+              tenantId: gTask.tenantId,
+              dedupeKey: `group-task-overdue:${gTask.id}`,
+            };
+            const recipients = await this.notifications.enqueueUsers(manager, userIds, input);
+            deliveries.push({ recipients, input });
+            await manager.query(
+              'UPDATE team_chat_group_tasks SET "overdueNotifiedAt" = $1 WHERE id = $2',
+              [now, gTask.id],
+            );
+          }
+
+          return { count: tasks.length + groupTasks.length, deliveries };
         });
         for (const { recipients, input } of result.deliveries) {
           await this.notifications.pushToUsers(recipients, input)
