@@ -116,8 +116,8 @@ export default async function PricingPage() {
             <div className="sage-story-art">
               <div className="sage-arch">
                 <Image
-                  src="/marketing/our-story.jpg"
-                  alt="Bride and groom celebrating their wedding outdoors"
+                  src="/marketing/wedding/couple-laughing-bw.webp"
+                  alt="Black and white photo of the bride and groom laughing as they walk across the lawn"
                   fill
                   sizes="(max-width: 700px) 75vw, 36vw"
                   priority
@@ -151,27 +151,27 @@ export default async function PricingPage() {
           <div className="sage-container sage-gallery-grid">
             <div className="sage-gallery-copy"><p className="sage-eyebrow">{c.gallery.eyebrow}</p><h2 id="gallery-title">{c.gallery.title1}<br />{c.gallery.title2}</h2><p className="sage-description">{c.gallery.description}</p><a className="sage-button" href="#gallery">{c.gallery.button} <ArrowRight /></a></div>
             <div className="sage-gallery-photos">
-              <figure className="sage-gallery-tall"><Image src={photo('detail', '/marketing/western-sage/detail.webp')} alt="A bride in an ivory lace wedding dress beneath a sunlit stone garden arch" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
-              <figure><Image src={photo('ribbon-2', '/marketing/western-sage/ribbon-2.webp')} alt="Delicate ivory and blush wedding flowers" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
-              <figure><Image src={photo('venue', '/marketing/western-sage/venue.webp')} alt="Flowers and candlelight at a wedding reception" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
+              <figure className="sage-gallery-tall"><Image src={photo('detail', '/marketing/wedding/bride-by-lake.webp')} alt="A bride in her white gown on the lawn beside the lake" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
+              <figure><Image src={photo('ribbon-2', '/marketing/wedding/dance-by-lake.webp')} alt="The couple dancing on the grass beside the lake" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
+              <figure><Image src={photo('venue', '/marketing/wedding/twirl-by-lake.webp')} alt="The groom twirling the bride by the lake" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
               <Botanical />
             </div>
           </div>
           <details className="sage-container sage-more" id="more-moments"><summary>{c.gallery.more} <span aria-hidden="true">+</span></summary><div className="sage-extra-photos">{[
-            { key: 'ribbon-1', alt: 'Newlyweds celebrating with their guests' },
-            { key: 'ribbon-3', alt: 'Wedding guests sharing a laugh' },
-            { key: 'ribbon-5', alt: 'A first dance beneath warm fairy lights' },
-          ].map(({ key, alt }) => <figure key={key}><Image src={photo(key, `/marketing/western-sage/${key}.webp`)} alt={alt} fill sizes="(max-width: 700px) 90vw, 30vw" /></figure>)}</div></details>
+            { key: 'ribbon-1', file: 'couple-seesaw', alt: 'The newlyweds playing on a seesaw in the garden' },
+            { key: 'ribbon-3', file: 'couple-hammock', alt: 'The couple laughing together in a hammock' },
+            { key: 'ribbon-5', file: 'couple-rowing-boat', alt: 'The groom rowing the bride across the lake' },
+          ].map(({ key, file, alt }) => <figure key={key}><Image src={photo(key, `/marketing/wedding/${file}.webp`)} alt={alt} fill sizes="(max-width: 700px) 90vw, 30vw" /></figure>)}</div></details>
         </section>
         <WeddingMemoriesCollage memories={[
-          { src: photo('hero', '/marketing/landing/hero-sage-hd.webp'), alt: 'Bride and groom sharing a quiet moment with an ivory rose bouquet', caption: c.memories.captions[0] },
-          { src: photo('ribbon-1', '/marketing/western-sage/ribbon-1.webp'), alt: 'Newlyweds celebrating with their guests', caption: c.memories.captions[1] },
-          { src: photo('detail', '/marketing/western-sage/detail.webp'), alt: 'A bride in an ivory lace gown and veil beneath a stone garden arch', caption: c.memories.captions[2] },
-          { src: photo('ribbon-2', '/marketing/western-sage/ribbon-2.webp'), alt: 'Ivory and blush wedding flowers', caption: c.memories.captions[3] },
-          { src: photo('ribbon-3', '/marketing/western-sage/ribbon-3.webp'), alt: 'Wedding guests sharing a laugh', caption: c.memories.captions[4] },
-          { src: photo('ribbon-5', '/marketing/western-sage/ribbon-5.webp'), alt: 'A couple sharing their first dance under fairy lights', caption: c.memories.captions[5] },
-          { src: photo('venue', '/marketing/western-sage/venue.webp'), alt: 'Newlyweds beside candlelit wedding reception tables overlooking a lake', caption: c.memories.captions[6] },
-          { src: photo('ribbon-4', '/marketing/western-sage/ribbon-4.webp'), alt: 'Gold wedding rings beside blush roses', caption: c.memories.captions[7] },
+          { src: photo('hero', '/marketing/wedding/couple-embrace.webp'), alt: 'The groom holding the bride close in the garden', caption: c.memories.captions[0] },
+          { src: photo('ribbon-1', '/marketing/wedding/couple-laughing.webp'), alt: 'The newlyweds laughing as they walk across the lawn', caption: c.memories.captions[1] },
+          { src: photo('detail', '/marketing/wedding/first-dance-garden.webp'), alt: 'The couple dancing under the trees by the lake', caption: c.memories.captions[2] },
+          { src: photo('ribbon-2', '/marketing/wedding/champagne-tower.webp'), alt: 'The groom pouring a champagne tower beside the bride', caption: c.memories.captions[3] },
+          { src: photo('ribbon-3', '/marketing/wedding/couple-swings.webp'), alt: 'The bride and groom sitting on garden swings', caption: c.memories.captions[4] },
+          { src: photo('ribbon-5', '/marketing/wedding/twirl-by-lake.webp'), alt: 'The groom twirling the bride by the lake', caption: c.memories.captions[5] },
+          { src: photo('venue', '/marketing/wedding/couple-hammock.webp'), alt: 'The couple laughing together in a hammock', caption: c.memories.captions[6] },
+          { src: photo('ribbon-4', '/marketing/wedding/couple-rowing-boat.webp'), alt: 'The groom rowing the bride across the lake', caption: c.memories.captions[7] },
         ]} />
         <section className="sage-packages" id="packages" aria-labelledby="packages-title">
           <Botanical /><div className="sage-container"><div className="sage-section-heading"><p className="sage-eyebrow">{c.packages.eyebrow}</p><h2 id="packages-title">{c.packages.title}</h2><p className="sage-description">{c.packages.description}</p></div><PricingSection /></div>
@@ -180,7 +180,7 @@ export default async function PricingPage() {
         <section className="sage-faq" id="faq" aria-labelledby="faq-title"><div className="sage-container sage-faq-grid"><div><p className="sage-eyebrow">{c.faq.eyebrow}</p><h2 id="faq-title">{c.faq.title1}<br />{c.faq.title2}</h2><p className="sage-description">{c.faq.description}</p></div><div>{c.faq.items.map(item => <details key={item.q}><summary>{item.q}<span aria-hidden="true">+</span></summary><p>{item.a}</p></details>)}</div></div></section>
         <section className="sage-closing" aria-labelledby="closing-title">
           <div className="sage-closing-photo">
-            <Image src={photo('venue', '/marketing/western-sage/venue.webp')} alt="" fill sizes="100vw" />
+            <Image src={photo('venue', '/marketing/wedding/dance-by-lake.webp')} alt="" fill sizes="100vw" />
           </div>
           <div className="sage-container sage-closing-content">
             <h2 id="closing-title">{c.closing.title1}<br />{c.closing.title2}</h2>

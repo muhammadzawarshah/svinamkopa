@@ -450,6 +450,7 @@ export const platformApi = {
   createChatTask: (peerId: string, title: string, clientTaskId: string, tenantId: string, dueAt: string) => request<TeamTask>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks`, { method: 'POST', body: JSON.stringify({ title, clientTaskId, tenantId, dueAt }) }),
   completeChatTask: (peerId: string, taskId: string) => request<TeamTask>(`/platform/team-chat/${encodeURIComponent(peerId)}/tasks/${encodeURIComponent(taskId)}/complete`, { method: 'POST' }),
   chatContacts: (signal?: AbortSignal) => request<TeamChatContact[]>('/platform/team-chat/contacts', { signal }),
+  chatUnreadCount: (signal?: AbortSignal) => request<{ totalUnread: number; directUnread: number; groupUnread: number }>('/platform/team-chat/unread-count', { signal }),
   chatGroups: (signal?: AbortSignal) => request<TeamChatGroup[]>('/platform/team-chat/groups', { signal }),
   createChatGroup: (name: string, memberIds: string[]) =>
     request<TeamChatGroup>('/platform/team-chat/groups', { method: 'POST', body: JSON.stringify({ name, memberIds }) }),
@@ -643,3 +644,11 @@ export const platformApi = {
   adminUpdatePlan: (id: string, body: Partial<Plan>) =>
     request<Plan>(`/plans/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
 };
+
+export const TEAM_CHAT_UNREAD_CHANGED = 'team-chat-unread-changed';
+
+export function notifyChatUnreadChanged() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(TEAM_CHAT_UNREAD_CHANGED));
+  }
+}

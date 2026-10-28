@@ -237,7 +237,7 @@ export class TeamChatService {
 
     return people.map(person => ({
       id: person.id,
-      fullName: person.fullName,
+      fullName: person.role === PlatformRole.SuperAdmin ? 'Platform Admin' : person.fullName,
       email: person.email,
       role: person.role,
       jobRole: person.jobRole ?? 'other',
@@ -256,6 +256,36 @@ export class TeamChatService {
         a.fullName.localeCompare(b.fullName)
       );
     });
+  }
+
+  async unreadSummary(user: PlatformPrincipal): Promise<{ totalUnread: number; directUnread: number; groupUnread: number }> {
+    const { actor } = await this.actor(user);
+
+    const directResult: Array<{ count: number }> = await this.messages.query(
+      `SELECT count(*)::int AS count FROM team_messages
+       WHERE "recipientId" = $1 AND "readAt" IS NULL`,
+      [actor.id],
+    );
+    const directUnread = Number(directResult[0]?.count ?? 0);
+
+    let groupUnread = 0;
+    if (!this.isDeskRole(actor.role)) {
+      const groupResult: Array<{ count: number }> = await this.messages.query(
+        `SELECT count(*)::int AS count
+         FROM team_chat_group_messages m
+         JOIN team_chat_group_members gm ON gm."groupId" = m."groupId" AND gm."userId" = $1
+         WHERE m."senderId" <> $1
+           AND (gm."lastReadAt" IS NULL OR m."createdAt" > gm."lastReadAt")`,
+        [actor.id],
+      );
+      groupUnread = Number(groupResult[0]?.count ?? 0);
+    }
+
+    return {
+      totalUnread: directUnread + groupUnread,
+      directUnread,
+      groupUnread,
+    };
   }
 
   // --- Group chats (Organizer creates/manages, members participate) ----------

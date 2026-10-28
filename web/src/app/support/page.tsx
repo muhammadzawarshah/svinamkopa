@@ -103,8 +103,12 @@ export default function SupportDashboardPage() {
               </p>
             </div>
           </div>
-          <Link href="/support/messages" className="pf-btn pf-btn-primary">
-            <MessageCircle size={16} /> Full-screen messages
+          <Link href="/support/messages" className="pf-btn pf-btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <MessageCircle size={16} />
+            <span>Full-screen messages</span>
+            {totalUnread > 0 && (
+              <span className="studio-nav-badge studio-nav-badge-topbar">{totalUnread > 99 ? '99+' : totalUnread}</span>
+            )}
           </Link>
         </div>
 

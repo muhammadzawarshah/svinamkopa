@@ -541,3 +541,11 @@
 .tc-avatar.is-support { background:#e3eef2; color:#2b5464; border-color:#b8d4de; }
 .tc-page-embedded { margin:0; max-width:none; }
 .tc-page-embedded .team-chat { height:calc(100dvh - 220px); min-height:540px; }
+
+/* --- Task header button + task modal --- */
+.tc-tasks-header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+.pf .tc-task-new-btn { display:inline-flex; align-items:center; gap:6px; height:38px; padding:0 16px; border:1px solid #4c623d; border-radius:10px; background:#52683f; color:#fff; font:600 13.5px var(--font-karla),Arial,sans-serif; cursor:pointer; box-shadow:0 2px 8px rgba(82,104,63,.18); transition:background .15s ease, box-shadow .15s ease; }
+.pf .tc-task-new-btn:hover { background:#445834; box-shadow:0 4px 14px rgba(82,104,63,.24); }
+.tc-modal.tc-task-modal { width:min(560px,100%); gap:18px; overflow-y:auto; }
+.tc-task-modal .pf-error { margin:0; }
+@media (max-width:600px) { .tc-tasks-header-bar { flex-wrap:wrap; } .tc-task-modal .tc-modal-actions-right { width:100%; } .tc-task-modal .tc-modal-actions-right .tc-modal-btn { flex:1; } }

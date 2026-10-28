@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { CalendarDays, Check, CheckCircle2, Clock, ListTodo, Plus, Send } from 'lucide-react';
+import { CalendarDays, Check, CheckCircle2, Clock, ListTodo, Plus, Send, X } from 'lucide-react';
 import { platformApi, type TeamTask, type TaskWedding } from '@/lib/platform-api';
 
 const NOTIFICATIONS_CHANGED = 'organizer-notifications-changed';
@@ -31,6 +31,7 @@ export function TeamChatTasks({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
   const alive = useRef(true);
   const locked = useRef(false);
   const version = useRef(0);
@@ -84,6 +85,20 @@ export function TeamChatTasks({
     };
   }, [targetId, isGroup]);
 
+  useEffect(() => {
+    if (!formOpen) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !locked.current) setFormOpen(false);
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [formOpen]);
+
+  function openForm() {
+    setError('');
+    setFormOpen(true);
+  }
+
   async function create(event: FormEvent) {
     event.preventDefault();
     const text = title.trim();
@@ -106,6 +121,7 @@ export function TeamChatTasks({
         setTitle('');
         setDeadline('');
         retry.current = null;
+        setFormOpen(false);
         window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
         onTaskActivity?.();
       }
@@ -148,38 +164,52 @@ export function TeamChatTasks({
           <ListTodo size={20} className="tc-tasks-header-icon" />
           <h3>{isGroup ? `Group tasks${groupName ? ` · ${groupName}` : ''}` : 'Assigned tasks'}</h3>
         </div>
-        <span className="tc-tasks-completed-pill">
-          {completed} of {tasks.length} completed
-        </span>
+        <div className="tc-tasks-header-actions">
+          <span className="tc-tasks-completed-pill">
+            {completed} of {tasks.length} completed
+          </span>
+          {owner && (
+            <button type="button" className="tc-task-new-btn" onClick={openForm}>
+              <Plus size={15} strokeWidth={2.4} />
+              Assign task
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Task Creation Form Card (For Organizer / Owner) */}
-      {owner && (
-        <form className="tc-task-create-card" onSubmit={create}>
-          <div className="tc-task-card-head">
-            <span className="tc-task-card-head-badge">
-              <Plus size={14} strokeWidth={2.5} />
-            </span>
-            <strong>{isGroup ? 'Assign task to this group' : 'Assign task to member'}</strong>
-          </div>
+      {/* Task creation modal (organiser / owner) */}
+      {owner && formOpen && (
+        <div
+          className="tc-modal-backdrop"
+          onMouseDown={event => { if (event.target === event.currentTarget && !busy) setFormOpen(false); }}
+        >
+          <form className="tc-modal tc-task-modal" role="dialog" aria-modal="true" aria-labelledby="tc-task-modal-title" onSubmit={create}>
+            <div className="tc-modal-head">
+              <div>
+                <h3 id="tc-task-modal-title">{isGroup ? 'Assign group task' : 'Assign task'}</h3>
+                <p>{isGroup ? 'All group members will be notified automatically' : 'Member will be notified automatically'}</p>
+              </div>
+              <button type="button" className="tc-modal-close" onClick={() => setFormOpen(false)} disabled={busy} aria-label="Close"><X size={18} /></button>
+            </div>
 
-          <div className="tc-task-card-fields">
-            {/* Task Description */}
             <div className="tc-task-field-wrap">
+              <label className="tc-task-sublabel" htmlFor="tc-task-title-input">
+                <ListTodo size={13} /> Task
+              </label>
               <textarea
+                id="tc-task-title-input"
                 className="tc-task-textarea"
-                aria-label="Task description"
                 placeholder={isGroup ? 'What needs to be done by this group? (e.g. Review venue seating plan)' : 'What needs to be done? (e.g. Call photographer)'}
                 maxLength={500}
-                rows={2}
+                rows={3}
                 value={title}
                 onChange={event => setTitle(event.target.value)}
                 disabled={busy}
                 required
+                autoFocus
               />
             </div>
 
-            {/* Wedding & Deadline Selectors Row */}
             <div className="tc-task-meta-grid">
               <div className="tc-task-field-wrap">
                 <label className="tc-task-sublabel" htmlFor="tc-task-wedding-select">
@@ -188,7 +218,6 @@ export function TeamChatTasks({
                 <select
                   id="tc-task-wedding-select"
                   className="tc-task-select"
-                  aria-label="Task wedding"
                   required
                   value={tenantId}
                   onChange={event => setTenantId(event.target.value)}
@@ -211,7 +240,6 @@ export function TeamChatTasks({
                   id="tc-task-deadline-input"
                   className="tc-task-datetime"
                   type="datetime-local"
-                  aria-label="Task deadline"
                   required
                   value={deadline}
                   onChange={event => setDeadline(event.target.value)}
@@ -220,25 +248,26 @@ export function TeamChatTasks({
               </div>
             </div>
 
-            {/* Action Bar */}
-            <div className="tc-task-action-bar">
-              <span className="tc-task-action-note">
-                {isGroup ? 'All group members will be notified automatically' : 'Member will be notified automatically'}
-              </span>
-              <button
-                type="submit"
-                className="tc-task-submit-button"
-                disabled={busy || !title.trim() || !tenantId || !deadline || weddingsLoading}
-              >
-                <Send size={13} />
-                <span>{busy ? 'Assigning…' : isGroup ? 'Assign group task' : 'Assign task'}</span>
-              </button>
+            {error && <p className="pf-error" role="alert">{error}</p>}
+
+            <div className="tc-modal-actions">
+              <div className="tc-modal-actions-right">
+                <button type="button" className="tc-modal-btn tc-modal-btn-secondary" disabled={busy} onClick={() => setFormOpen(false)}>Cancel</button>
+                <button
+                  type="submit"
+                  className="tc-modal-btn tc-modal-btn-primary"
+                  disabled={busy || !title.trim() || !tenantId || !deadline || weddingsLoading}
+                >
+                  <Send size={14} />
+                  {busy ? 'Assigning…' : isGroup ? 'Assign group task' : 'Assign task'}
+                </button>
+              </div>
             </div>
-          </div>
-        </form>
+          </form>
+        </div>
       )}
 
-      {error && <p className="pf-error" role="alert">{error}</p>}
+      {error && !formOpen && <p className="pf-error" role="alert">{error}</p>}
 
       {/* Task List Section */}
       <div className="tc-task-list-container">
@@ -251,7 +280,7 @@ export function TeamChatTasks({
               {isGroup ? 'No group tasks assigned yet' : 'No tasks assigned yet'}
             </p>
             <p className="tc-task-empty-sub">
-              {owner ? 'Use the form above to assign a task with wedding details and deadline.' : 'Tasks assigned to you will appear here.'}
+              {owner ? 'Use Assign task to add one with a wedding and a deadline.' : 'Tasks assigned to you will appear here.'}
             </p>
           </div>
         ) : (

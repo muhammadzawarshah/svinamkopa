@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarDays, Check, Clock3, Mail, MessageCircle, Plus, Send, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import { CalendarDays, Check, Clock3, Mail, MessageCircle, Plus, Send, ShieldCheck, Trash2, UserPlus, Users, X } from 'lucide-react';
 import '@/styles/team-page.css';
 import {
   isPresetStaffJobRole,
@@ -31,6 +31,7 @@ export default function TeamPage() {
   const [updatingRole, setUpdatingRole] = useState<string | null>(null);
   const [assigningUser, setAssigningUser] = useState<string | null>(null);
   const [availableWeddings, setAvailableWeddings] = useState<Array<{ id: string; name: string }>>([]);
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -124,6 +125,9 @@ export default function TeamPage() {
           <div className="ot-header-meta">
             <span><Users size={14} />{team?.members.length ?? 0} members</span>
             {(team?.invites.length ?? 0) > 0 && <span><Mail size={14} />{team?.invites.length} pending</span>}
+            <button type="button" className="pf-btn pf-btn-primary ot-invite-trigger" onClick={() => setInviteOpen(true)}>
+              <UserPlus size={15} />Invite member
+            </button>
           </div>
         </header>
         {error && <p className="pf-error" role="alert">{error}</p>}
@@ -247,10 +251,8 @@ export default function TeamPage() {
               </section>
             )}
           </div>
-          <aside className="ot-invite-column" aria-label="Invite and access information">
-            <InviteStaffForm onInvited={load} />
-          </aside>
         </div>
+        {inviteOpen && <InviteStaffModal onInvited={load} onClose={() => setInviteOpen(false)} />}
       </div>
     </PlatformShell>
   );
@@ -333,7 +335,7 @@ function StaffRoleCell({
   );
 }
 
-function InviteStaffForm({ onInvited }: { onInvited: () => Promise<void> }) {
+function InviteStaffModal({ onInvited, onClose }: { onInvited: () => Promise<void>; onClose: () => void }) {
   const [email, setEmail] = useState('');
   const [jobRole, setJobRole] = useState<PresetStaffJobRole | ''>('');
   const [customRole, setCustomRole] = useState('');
@@ -341,6 +343,19 @@ function InviteStaffForm({ onInvited }: { onInvited: () => Promise<void> }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !busy) onClose();
+    }
+    document.addEventListener('keydown', onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [busy, onClose]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -376,14 +391,22 @@ function InviteStaffForm({ onInvited }: { onInvited: () => Promise<void> }) {
   }
 
   return (
-    <form className="ot-panel ot-invite-form" onSubmit={submit}>
+    <div
+      className="ot-modal-backdrop"
+      onMouseDown={event => { if (event.target === event.currentTarget && !busy) onClose(); }}
+    >
+    <form className="ot-panel ot-invite-form ot-modal" role="dialog" aria-modal="true" aria-labelledby="inviteStaffTitle" onSubmit={submit}>
+      <button type="button" className="ot-modal-close" onClick={onClose} disabled={busy} aria-label="Close">
+        <X size={18} />
+      </button>
       <span className="ot-invite-mark"><UserPlus size={23} strokeWidth={1.6} /></span>
-      <h2>Grow your team</h2>
+      <h2 id="inviteStaffTitle">Grow your team</h2>
+      <p className="ot-invite-description">Invite someone by email. They only see the weddings you assign them.</p>
       <div className="pf-field">
         <label className="pf-label" htmlFor="staffEmail">Email address</label>
         <div className="ot-email-field">
           <Mail size={15} aria-hidden="true" />
-          <input id="staffEmail" type="email" className="pf-input" placeholder="name@example.com" value={email} onChange={event => setEmail(event.target.value)} required />
+          <input id="staffEmail" type="email" className="pf-input" placeholder="name@example.com" value={email} onChange={event => setEmail(event.target.value)} required autoFocus />
         </div>
       </div>
       <div className="pf-field">
@@ -429,6 +452,7 @@ function InviteStaffForm({ onInvited }: { onInvited: () => Promise<void> }) {
         <Send size={15} />{busy ? 'Sending...' : 'Send invitation'}
       </button>
     </form>
+    </div>
   );
 }
 

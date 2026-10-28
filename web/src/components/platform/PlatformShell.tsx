@@ -17,7 +17,7 @@ import {
 import '@/styles/platform.css';
 import { staffJobRoleLabel } from '@/lib/staff-job-roles';
 import { paidWeddingHome } from '@/lib/subscriber-navigation';
-import { platformApi } from '@/lib/platform-api';
+import { platformApi, TEAM_CHAT_UNREAD_CHANGED } from '@/lib/platform-api';
 import { BRANDING_UPDATED_EVENT } from '@/components/brand/WeddingLogo';
 import { CustomerSidebar, type CustomerWorkspace } from './CustomerSidebar';
 import { OrganizerNotificationBell } from './OrganizerNotificationBell';
@@ -67,6 +67,42 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
     pathname === '/organizer/messages' ||
     pathname === '/support/messages' ||
     pathname === '/superadmin/messages';
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+
+  useEffect(() => {
+    if (!ready || !user || !['organizer_owner', 'organizer_staff', 'platform_super_admin', 'platform_support'].includes(user.role)) {
+      setUnreadChatCount(0);
+      return;
+    }
+    const controller = new AbortController();
+    let fetching = false;
+    const syncUnread = async () => {
+      if (fetching || controller.signal.aborted || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
+      fetching = true;
+      try {
+        const data = await platformApi.chatUnreadCount(controller.signal);
+        if (!controller.signal.aborted) {
+          setUnreadChatCount(data.totalUnread || 0);
+        }
+      } catch {
+        /* Retry on next poll */
+      } finally {
+        fetching = false;
+      }
+    };
+    void syncUnread();
+    const timer = window.setInterval(syncUnread, 5000);
+    window.addEventListener(TEAM_CHAT_UNREAD_CHANGED, syncUnread);
+    window.addEventListener('focus', syncUnread);
+    document.addEventListener('visibilitychange', syncUnread);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener(TEAM_CHAT_UNREAD_CHANGED, syncUnread);
+      window.removeEventListener('focus', syncUnread);
+      document.removeEventListener('visibilitychange', syncUnread);
+    };
+  }, [ready, user]);
 
   useEffect(() => {
     const sync = () => setUser(readPlatformUser());
@@ -235,7 +271,13 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
           <div className="studio-context"><span />{isSuperAdmin ? 'Platform administration' : isSupport ? 'Support team workspace' : organizer ? (memberRole ? `${memberRole} workspace` : 'Organiser workspace') : 'Your wedding workspace'}</div>
           <div className="studio-top-actions">
             <SiteLangSwitch />
-            <Link href={headerAction.href} className="studio-package-link">{headerAction.label} <ArrowUpRight size={15} /></Link>
+            <Link href={headerAction.href} className="studio-package-link">
+              <span>{headerAction.label}</span>
+              {headerAction.href.includes('/messages') && unreadChatCount > 0 && (
+                <span className="studio-nav-badge studio-nav-badge-topbar">{unreadChatCount > 99 ? '99+' : unreadChatCount}</span>
+              )}
+              <ArrowUpRight size={15} />
+            </Link>
             {ready && user && isOrganizer(user) && <OrganizerNotificationBell key={user.id} />}
             {ready && user && <AccountMenu key={`${user.id}:${pathname}`} user={user} roleLabel={isSuperAdmin ? 'Administrator' : isSupport ? 'Support team' : organizer ? (memberRole ?? 'Wedding organiser') : user.role === 'client' ? 'Wedding client' : 'Wedding owner'} initials={initials(user)} onSignOut={signOut} />}
             {showRail && <button type="button" className="studio-icon-button studio-menu-toggle" aria-expanded={menuOpen} aria-controls="studio-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20}/> : <Menu size={20}/>}</button>}
@@ -253,7 +295,28 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
               />
             ) : <>
             <p className="studio-nav-label">{isSupport ? 'Support Desk' : 'Workspace'}</p>
-            <nav aria-label="Workspace navigation">{links.map(({href,label,icon:Icon})=><Link key={href} href={href} onClick={()=>setMenuOpen(false)} aria-current={!href.includes('#') && (pathname===href || (href==='/organizer' && pathname.startsWith('/organizer/weddings/'))) ? 'page' : undefined}><Icon size={18}/><span>{label}</span></Link>)}</nav>
+            <nav aria-label="Workspace navigation">
+              {links.map(({href,label,icon:Icon}) => {
+                const isMessages = href.includes('/messages');
+                const badge = isMessages && unreadChatCount > 0 ? (
+                  <span className="studio-nav-badge" aria-label={`${unreadChatCount} unread messages`}>
+                    {unreadChatCount > 99 ? '99+' : unreadChatCount}
+                  </span>
+                ) : null;
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={()=>setMenuOpen(false)}
+                    aria-current={!href.includes('#') && (pathname===href || (href==='/organizer' && pathname.startsWith('/organizer/weddings/'))) ? 'page' : undefined}
+                  >
+                    <Icon size={18}/>
+                    <span>{label}</span>
+                    {badge}
+                  </Link>
+                );
+              })}
+            </nav>
             <div className="studio-rail-note"><span className="studio-note-icon"><Heart size={20}/></span><strong>{isSupport ? <>Here for every organiser.<br/>Every single day.</> : <>A little planning.<br/>A lifetime of memories.</>}</strong><p>{isSupport ? 'Direct chat with every wedding organiser on the platform.' : 'Everything for your special day, together in one place.'}</p></div>
             </>}
             <div className="studio-rail-footer"><ShieldCheck size={16}/><span>{isSupport ? 'Official support desk' : 'Your private workspace'}</span></div>

@@ -20,6 +20,8 @@ export class TeamChatController {
   taskWeddings(@CurrentUser() user: PlatformPrincipal) { return this.chat.taskWeddings(user); }
   @Get('contacts')
   contacts(@CurrentUser() user: PlatformPrincipal) { return this.chat.contacts(user); }
+  @Get('unread-count')
+  unreadCount(@CurrentUser() user: PlatformPrincipal) { return this.chat.unreadSummary(user); }
   @Get('groups')
   groups(@CurrentUser() user: PlatformPrincipal) { return this.chat.listGroups(user); }
   @Post('groups')

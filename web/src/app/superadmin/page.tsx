@@ -25,7 +25,7 @@ import { PaymentsPanel } from '@/components/platform/PaymentsPanel';
 import { NotificationsPanel } from '@/components/platform/NotificationsPanel';
 import { ChatWorkspace } from '@/components/platform/TeamChatApp';
 import { formatMoney } from '@/lib/money';
-import { platformApi, type Account, type PlatformOverview } from '@/lib/platform-api';
+import { platformApi, TEAM_CHAT_UNREAD_CHANGED, type Account, type PlatformOverview } from '@/lib/platform-api';
 import { readPlatformUser, type PlatformUser } from '@/lib/platform-session';
 
 // ---- navigation structure -----------------------------------------------
@@ -73,6 +73,7 @@ export default function SuperAdminPage() {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>('overview');
   const [currentUser, setCurrentUser] = useState<PlatformUser | null>(null);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
 
   useEffect(() => {
     const user = readPlatformUser();
@@ -81,6 +82,38 @@ export default function SuperAdminPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     else setCurrentUser(user);
   }, [router]);
+
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'platform_super_admin') return;
+    const controller = new AbortController();
+    let fetching = false;
+    const syncUnread = async () => {
+      if (fetching || controller.signal.aborted || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
+      fetching = true;
+      try {
+        const data = await platformApi.chatUnreadCount(controller.signal);
+        if (!controller.signal.aborted) {
+          setUnreadChatCount(data.totalUnread || 0);
+        }
+      } catch {
+        /* Retry on next poll */
+      } finally {
+        fetching = false;
+      }
+    };
+    void syncUnread();
+    const timer = window.setInterval(syncUnread, 5000);
+    window.addEventListener(TEAM_CHAT_UNREAD_CHANGED, syncUnread);
+    window.addEventListener('focus', syncUnread);
+    document.addEventListener('visibilitychange', syncUnread);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener(TEAM_CHAT_UNREAD_CHANGED, syncUnread);
+      window.removeEventListener('focus', syncUnread);
+      document.removeEventListener('visibilitychange', syncUnread);
+    };
+  }, [currentUser]);
 
   if (!currentUser) {
     return (
@@ -111,6 +144,7 @@ export default function SuperAdminPage() {
             <nav className="pf-admin-menu" role="tablist" aria-label="Main sections">
               {MAIN_TABS.map((option) => {
                 const Icon = option.icon;
+                const isChatTab = option.key === 'messages';
                 return (
                   <button
                     key={option.key}
@@ -121,7 +155,12 @@ export default function SuperAdminPage() {
                     onClick={() => setTab(option.key)}
                   >
                     <Icon size={17} strokeWidth={2} />
-                    {option.label}
+                    <span>{option.label}</span>
+                    {isChatTab && unreadChatCount > 0 && (
+                      <span className="studio-nav-badge pf-admin-unread-badge" aria-label={`${unreadChatCount} unread messages`}>
+                        {unreadChatCount > 99 ? '99+' : unreadChatCount}
+                      </span>
+                    )}
                   </button>
                 );
               })}

@@ -6,7 +6,7 @@
 .ot-description { margin:10px 0 0; color:#798270; font-size:14.5px; line-height:1.65; }
 .ot-header-meta { display:flex; align-items:center; gap:12px; padding-bottom:3px; }
 .ot-header-meta > span { display:inline-flex; align-items:center; gap:7px; padding:9px 13px; border:1px solid #e4e8dc; border-radius:9px; background:#fffefa; color:#6b785d; font-size:13px; font-weight:500; white-space:nowrap; }
-.ot-layout { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:22px; align-items:start; }
+.ot-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:22px; align-items:start; }
 .ot-directory-column { display:grid; gap:18px; min-width:0; }
 .ot-panel { border:1px solid #e2e6dc; border-radius:18px; background:white; box-shadow:0 4px 18px #35432d03; min-width:0; }
 .ot-directory { overflow:hidden; }
@@ -234,3 +234,17 @@
   color:#4c6637;
   font-weight:600;
 }
+
+/* --- Invite member modal --- */
+.pf.pf-workspace .ot-page .ot-invite-trigger { display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:0 16px; font-size:13.5px; font-weight:600; border-radius:9px; background:#587146; border-color:#587146; color:#fff; box-shadow:none; white-space:nowrap; }
+.pf.pf-workspace .ot-page .ot-invite-trigger:hover { background:#4c633c; border-color:#4c633c; }
+.ot-modal-backdrop { position:fixed; inset:0; z-index:300; display:grid; place-items:center; padding:20px; overflow-y:auto; background:rgba(35,42,30,.5); backdrop-filter:blur(3px); animation:ot-fade-in .15s ease; }
+.ot-modal { position:relative; width:100%; max-width:440px; box-shadow:0 24px 64px rgba(35,42,30,.28); animation:ot-slide-up .18s ease; }
+.ot-invite-form.ot-modal { padding:28px; }
+.ot-modal .ot-invite-description { margin:8px 0 22px; font-size:13.5px; line-height:1.6; }
+.pf .ot-modal-close { position:absolute; top:16px; right:16px; display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:9px; background:transparent; color:#8a957e; cursor:pointer; }
+.pf .ot-modal-close:hover { background:#f0f4e9; color:#4e5d43; }
+@keyframes ot-fade-in { from { opacity:0; } }
+@keyframes ot-slide-up { from { opacity:0; transform:translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .ot-modal-backdrop,.ot-modal { animation:none; } }
+@media(max-width:650px) { .ot-header-meta { flex-wrap:wrap; } .ot-modal-backdrop { padding:16px; } .ot-invite-form.ot-modal { padding:22px 18px; } }

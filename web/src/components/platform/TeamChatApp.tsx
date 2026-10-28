@@ -23,6 +23,7 @@ import { TeamChatTasks } from './TeamChatTasks';
 import { PlatformShell } from './PlatformShell';
 import {
   platformApi,
+  notifyChatUnreadChanged,
   type TeamChatContact,
   type TeamChatGroup,
   type TeamChatGroupMessage,
@@ -43,7 +44,7 @@ const roleLabel = (contact: {
   jobRole: StaffJobRole;
   organizationName?: string | null;
 }) => {
-  if (contact.role === 'platform_super_admin') return 'Super Admin';
+  if (contact.role === 'platform_super_admin') return 'Platform Admin';
   if (contact.role === 'platform_support') return 'Support Team';
   if (contact.role === 'organizer_owner') {
     return contact.organizationName ? `Organizer · ${contact.organizationName}` : 'Wedding Organizer';
@@ -52,7 +53,7 @@ const roleLabel = (contact: {
 };
 
 const senderRoleText = (role: string) => {
-  if (role === 'platform_super_admin') return 'Super Admin';
+  if (role === 'platform_super_admin') return 'Platform Admin';
   if (role === 'platform_support') return 'Support Team';
   if (role === 'organizer_owner') return 'Organizer';
   return staffJobRoleLabel(role as StaffJobRole);
@@ -150,6 +151,7 @@ export function ChatWorkspace({
       setGroups(groupList);
       setError('');
       setLoading(false);
+      notifyChatUnreadChanged();
     }
   }, []);
 
@@ -169,7 +171,10 @@ export function ChatWorkspace({
     return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener('visibilitychange', poll); };
   }, [refresh]);
 
-  const onActivity = useCallback(() => { void refresh().catch(() => undefined); }, [refresh]);
+  const onActivity = useCallback(() => {
+    notifyChatUnreadChanged();
+    void refresh().catch(() => undefined);
+  }, [refresh]);
 
   const selectedContact = selected?.kind === 'direct' ? contacts.find(contact => contact.id === selected.id) : undefined;
   const selectedGroup = selected?.kind === 'group' ? groups.find(group => group.id === selected.id) : undefined;
@@ -240,13 +245,13 @@ export function ChatWorkspace({
                           {isSuper ? <ShieldCheck size={16} /> : <Headset size={16} />}
                         </span>
                         <span className="tc-contact-copy">
-                          <strong>{contact.fullName || contact.email}</strong>
+                          <strong>{contact.role === 'platform_super_admin' ? 'Platform Admin' : (contact.fullName || contact.email)}</strong>
                           <span className="tc-contact-role">{roleLabel(contact)}</span>
                           <span className="tc-preview">
                             {contact.lastMessage
                               ? `${contact.lastMessage.senderId === user.id ? 'You: ' : ''}${contact.lastMessage.body}`
                               : isSuper
-                                ? 'Direct line to the Super Admin'
+                                ? 'Direct line to the Platform Admin'
                                 : 'Ask Support Team anything'}
                           </span>
                         </span>
@@ -384,7 +389,7 @@ export function ChatWorkspace({
               ? 'Choose a conversation from the left to start chatting.'
               : isDesk
                 ? 'Select any wedding organiser from the sidebar to read their messages or send an update.'
-                : 'Message Super Admin or Support Team anytime, or coordinate with your team members and groups.'}
+                : 'Message Platform Admin or Support Team anytime, or coordinate with your team members and groups.'}
           </p>
           {isOwner && teamStaffContacts.length > 0 && (
             <button type="button" className="pf-btn pf-btn-sm" onClick={() => setGroupModal({ mode: 'create' })}>
@@ -889,7 +894,7 @@ function Conversation({ user, peer, onBack, onActivity }: { user: PlatformUser; 
         {isSuper ? <ShieldCheck size={17} /> : isSupport ? <Headset size={17} /> : initials(peer.fullName || peer.email)}
       </span>
       <div className="tc-thread-head-copy">
-        <h2>{peer.fullName || peer.email}</h2>
+        <h2>{isSuper ? 'Platform Admin' : (peer.fullName || peer.email)}</h2>
         <p><span className="tc-role-badge">{roleLabel(peer)}</span>{peer.email ? ` · ${peer.email}` : ''}</p>
       </div>
       <LockKeyhole size={15} className="tc-thread-lock" aria-label="Private conversation" />
@@ -905,7 +910,7 @@ function Conversation({ user, peer, onBack, onActivity }: { user: PlatformUser; 
     {refreshError && <p className="tc-refresh-error" role="status">{refreshError}. Retrying automatically.</p>}
     <div className="tc-message-scroll" ref={viewport} onScroll={() => { const element = viewport.current; if (element) stickToBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100; }}>
       {hasMore && <button type="button" className="tc-older" onClick={() => void older()} disabled={olderBusy}>{olderBusy ? 'Loading…' : 'Load earlier messages'}</button>}
-      {loading ? <p className="tc-conversation-note" role="status">Loading your conversation…</p> : messages.length === 0 && <div className="tc-conversation-note"><MessageCircle size={28} /><h3>Say hello to {peer.fullName || 'your contact'} ({roleLabel(peer)})</h3><p>{isSuper ? 'Send a direct message to the platform Super Admin anytime.' : isSupport ? 'Ask the Support Team for help with your weddings, billing, or setup.' : 'Start with a quick update or a question.'}</p></div>}
+      {loading ? <p className="tc-conversation-note" role="status">Loading your conversation…</p> : messages.length === 0 && <div className="tc-conversation-note"><MessageCircle size={28} /><h3>Say hello to {peer.fullName || 'your contact'} ({roleLabel(peer)})</h3><p>{isSuper ? 'Send a direct message to the Platform Admin anytime.' : isSupport ? 'Ask the Support Team for help with your weddings, billing, or setup.' : 'Start with a quick update or a question.'}</p></div>}
       <div className="tc-message-list" role="log" aria-label={`Messages with ${peer.fullName || peer.email}`} aria-live="polite" aria-relevant="additions">
         {messages.map((message, index) => {
           const own = message.senderId === user.id;
