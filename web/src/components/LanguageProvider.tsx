@@ -85,18 +85,18 @@ function needsAiTranslation(lang: Lang, text: string): boolean {
   if (/^[\d\s.,:/–—\-+@#*()_\[\]]+$/.test(trimmed)) return false;
   if (/^https?:\/\//i.test(trimmed)) return false;
 
+  // Known English UI phrases: the dictionary renders them in Latvian, and in English they are already right.
+  if (translateUiText('lv', trimmed) !== trimmed) return false;
+
   if (lang === 'lv') {
-    // If target is Latvian, check if it's already translated by dictionary
-    const dict = translateUiText('lv', trimmed);
-    if (dict !== trimmed) return false; // Dictionary handled it
-    // Needs AI translation from English -> Latvian
-    return true;
+    // Text with Latvian letters is already Latvian; everything else may be English and goes to the agent.
+    return !LATVIAN_CHARS.test(trimmed);
   }
 
   if (lang === 'en') {
-    // If target is English, check if text has Latvian diacritics
-    if (LATVIAN_CHARS.test(trimmed)) return true;
-    return false;
+    // Latvian words do not always carry diacritics ("Paketes", "Galerija"), so the agent
+    // decides; it returns English text unchanged.
+    return true;
   }
 
   return false;

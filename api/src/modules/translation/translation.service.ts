@@ -10,6 +10,11 @@ export type Lang = (typeof SUPPORTED_LANGS)[number];
 
 const LANG_NAMES: Record<string, string> = { lv: 'Latvian', en: 'English' };
 
+/** Letters only Latvian uses; text containing any of them is Latvian whatever the model says. */
+const LATVIAN_CHARS = /[āčēģīķļņšūž]/i;
+
+type AgentItem = { lang?: unknown; text?: unknown };
+
 /**
  * AI Translation Agent powered by OpenRouter API (with OpenAI fallback).
  * Performs bidirectional translation between English (EN) and Latvian (LV):
@@ -32,8 +37,10 @@ export class TranslationService {
     return !!lang && (SUPPORTED_LANGS as readonly string[]).includes(lang as Lang);
   }
 
+  // v2: rows cached before the agent reported each string's language could hold
+  // Latvian text "translated" into English for a Latvian page, so they are no longer read.
   private key(lang: string, text: string) {
-    return createHash('sha256').update(lang + '::' + text.trim()).digest('hex');
+    return createHash('sha256').update('v2::' + lang + '::' + text.trim()).digest('hex');
   }
 
   /** Strings we never translate (URLs, pure numbers/dates/times, empty, symbols). */
@@ -97,7 +104,7 @@ export class TranslationService {
 
     for (let i = 0; i < texts.length; i++) {
       const text = texts[i];
-      if (this.passthrough(text)) {
+      if (this.passthrough(text) || (targetLang === 'lv' && LATVIAN_CHARS.test(text))) {
         result[i] = text;
         continue;
       }
@@ -155,15 +162,12 @@ export class TranslationService {
       'Your job is seamless bidirectional translation between English (EN) and Latvian (LV).',
       'Target Language: ' + targetLangName + ' (' + targetLang.toUpperCase() + ').',
       '',
-      'Instructions for each string in the input JSON array "t":',
-      '1. If Target is "en":',
-      '   - If input is in Latvian (or mixed), translate it warmly, naturally and accurately into English.',
-      '   - If input is ALREADY in English, keep it EXACTLY as-is.',
-      '2. If Target is "lv":',
-      '   - If input is in English (or mixed), translate it warmly, naturally and accurately into authentic Latvian with correct diacritics and macrons (ā, č, ē, ģ, ī, ķ, ļ, ņ, š, ū, ž).',
-      '   - If input is ALREADY in Latvian, keep it EXACTLY as-is.',
-      '3. Preserve all names of people (e.g. Eleanor, Aija, Abhi, Jānis), brands, URLs, emails, phone numbers, and markdown formatting (**bold**, *italic*, headings, lists).',
-      '4. Return strictly a JSON object: {"t": ["string1", "string2", ...]} matching the exact same length and order as input.',
+      'For each string in the input JSON array "t":',
+      '1. Decide which language the string is written in: "en" (English) or "lv" (Latvian). Short UI words count too, e.g. "Paketes", "Galerija", "Sākums" are Latvian; "Packages", "Gallery", "Home" are English.',
+      '2. If it is NOT in the target language, translate it warmly, naturally and accurately into ' + targetLangName + (targetLang === 'lv' ? ' with correct diacritics and macrons (ā, č, ē, ģ, ī, ķ, ļ, ņ, š, ū, ž).' : '.'),
+      '3. If it IS already in the target language, return it EXACTLY as-is. Never translate Latvian into English when the target is Latvian, or English into Latvian when the target is English.',
+      '4. Preserve all names of people (e.g. Eleanor, Aija, Abhi, Jānis), brands, URLs, emails, phone numbers, and markdown formatting (**bold**, *italic*, headings, lists).',
+      '5. Return strictly a JSON object: {"t": [{"lang": "en" | "lv", "text": "..."}, ...]} where "lang" is the language of the INPUT string and "text" is the result, matching the exact same length and order as the input.',
     ].join('\n');
 
     let endpointUrl: string;
@@ -224,6 +228,14 @@ export class TranslationService {
       throw new Error('Malformed AI Agent translation output');
     }
 
-    return parsed.t.map((v) => (typeof v === 'string' ? v : String(v ?? '')));
+    // The model reports each input's language; the decision to keep or replace is
+    // made here, so a slip by the model cannot turn a Latvian page partly English.
+    return parsed.t.map((item: string | AgentItem, i) => {
+      const input = texts[i] ?? '';
+      if (typeof item === 'string') return item;
+      const text = typeof item?.text === 'string' ? item.text : input;
+      const sourceLang = LATVIAN_CHARS.test(input) ? 'lv' : item?.lang;
+      return sourceLang === targetLang ? input : text;
+    });
   }
 }

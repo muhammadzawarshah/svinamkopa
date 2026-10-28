@@ -66,7 +66,8 @@ export default async function PricingPage() {
   const c = LANDING_COPY[lang];
   return (
     <LandingLangProvider lang={lang}>
-    <div className="lp sage-home" id="top" lang={lang}>
+    {/* The landing page carries its own LV/EN copy, so the site-wide AI translator leaves it alone. */}
+    <div className="lp sage-home" id="top" lang={lang} data-no-translate="true">
       <LandingHeader>
         <div className="sage-header-inner">
           <Link href="/" className="sage-brand" aria-label="Svinamkopa home">
