@@ -589,3 +589,67 @@
   .sage-home .sage-brand-logo { width: 88px; height: 88px; }
 }
 @media (prefers-reduced-motion: reduce) { .sage-home .sage-brand-logo { transition: none; } }
+
+/* --- Enhanced Our Story Section --- */
+.sage-home .sage-story-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.25fr;
+  align-items: start;
+  gap: 75px;
+}
+.sage-home .sage-story-art {
+  position: sticky;
+  top: 90px;
+  width: 90%;
+  max-width: 400px;
+  margin: 0 auto;
+}
+.sage-home .sage-arch {
+  height: 520px;
+  border-radius: 240px 240px 0 0;
+  box-shadow: 0 16px 38px -12px rgba(45, 52, 38, 0.15);
+}
+.sage-home .sage-arch img {
+  object-fit: cover;
+  object-position: center top;
+}
+.sage-home .sage-story-copy {
+  max-width: 580px;
+}
+.sage-home .sage-story-paragraphs {
+  margin: 18px 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.sage-home .sage-story-p {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #494d40;
+  margin: 0;
+}
+.sage-home .sage-story-quote {
+  margin: 10px 0 6px;
+  padding: 16px 20px;
+  background: #f3f6ee;
+  border-left: 3.5px solid #6c755c;
+  border-radius: 0 12px 12px 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #343b2a;
+  font-style: italic;
+  line-height: 1.55;
+}
+@media (max-width: 900px) {
+  .sage-home .sage-story-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .sage-home .sage-story-art {
+    position: static;
+    max-width: 320px;
+  }
+  .sage-home .sage-arch {
+    height: 420px;
+  }
+}

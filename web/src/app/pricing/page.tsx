@@ -113,8 +113,38 @@ export default async function PricingPage() {
         </section>
         <section className="sage-story" id="story" aria-labelledby="story-title">
           <div className="sage-container sage-story-grid">
-            <div className="sage-story-art"><div className="sage-arch"><Image src={photo('ribbon-4', '/marketing/western-sage/ribbon-4.webp')} alt="Gold wedding bands nestled beside blush roses on ivory linen" fill sizes="(max-width: 700px) 75vw, 32vw" /></div><Botanical /><span className="sage-photo-caption">{c.story.caption}</span></div>
-            <div className="sage-story-copy"><p className="sage-eyebrow">{c.story.eyebrow}</p><h2 id="story-title">{c.story.title1}<br />{c.story.title2}</h2><p className="sage-description">{c.story.description}</p><a className="sage-button sage-button-outline" href="#how">{c.story.button} <ArrowRight /></a></div>
+            <div className="sage-story-art">
+              <div className="sage-arch">
+                <Image
+                  src="/marketing/our-story.jpg"
+                  alt="Bride and groom celebrating their wedding outdoors"
+                  fill
+                  sizes="(max-width: 700px) 75vw, 36vw"
+                  priority
+                />
+              </div>
+              <Botanical />
+              <span className="sage-photo-caption">{c.story.caption}</span>
+            </div>
+            <div className="sage-story-copy">
+              <p className="sage-eyebrow">{c.story.eyebrow}</p>
+              <h2 id="story-title">{c.story.title1}<br />{c.story.title2}</h2>
+              <div className="sage-story-paragraphs">
+                {c.story.paragraphs ? (
+                  c.story.paragraphs.map((p: string, idx: number) => (
+                    <p key={idx} className="sage-story-p">{p}</p>
+                  ))
+                ) : (
+                  <p className="sage-description">{c.story.description}</p>
+                )}
+                {c.story.tagline && (
+                  <blockquote className="sage-story-quote">
+                    &ldquo;{c.story.tagline}&rdquo;
+                  </blockquote>
+                )}
+              </div>
+              <a className="sage-button sage-button-outline" href="#how">{c.story.button} <ArrowRight /></a>
+            </div>
           </div>
         </section>
         <section className="sage-gallery" id="our-gallery" aria-labelledby="gallery-title">
