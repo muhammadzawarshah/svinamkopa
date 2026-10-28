@@ -560,3 +560,32 @@
 @media (max-width: 360px) {
   .sage-home .sage-brand-logo { width: 54px; height: 54px; }
 }
+
+/* Landing logo: a large round badge that hangs over the bottom edge of the navbar,
+   and tucks back inside it once the page is scrolled. */
+.sage-home .sage-brand { position: relative; z-index: 2; align-self: stretch; width: 180px; }
+.sage-home .sage-brand-logo {
+  position: absolute; top: 12px; left: 0; width: 180px; height: 180px;
+  border: 4px solid #fcfaf6; border-radius: 50%; background: #fff; box-shadow: 0 12px 30px #3a402e2e;
+  transition: width .3s ease, height .3s ease, top .3s ease, box-shadow .3s ease;
+}
+.sage-home .lph-header[data-scrolled="true"] .sage-brand-logo { top: 10px; width: 84px; height: 84px; box-shadow: 0 4px 14px #3a402e1f; }
+@media (max-width: 1280px) {
+  .sage-home .sage-brand { width: 160px; }
+  .sage-home .sage-brand-logo { width: 160px; height: 160px; }
+}
+@media (max-width: 1140px) {
+  .sage-home .sage-brand { width: 140px; }
+  .sage-home .sage-brand-logo { width: 140px; height: 140px; }
+  .sage-home .lph-header[data-scrolled="true"] .sage-brand-logo { top: 8px; width: 78px; height: 78px; }
+}
+@media (max-width: 620px) {
+  .sage-home .sage-brand { width: 104px; }
+  .sage-home .sage-brand-logo { top: 8px; width: 104px; height: 104px; border-width: 3px; }
+  .sage-home .lph-header[data-scrolled="true"] .sage-brand-logo { top: 8px; width: 64px; height: 64px; }
+}
+@media (max-width: 360px) {
+  .sage-home .sage-brand { width: 88px; }
+  .sage-home .sage-brand-logo { width: 88px; height: 88px; }
+}
+@media (prefers-reduced-motion: reduce) { .sage-home .sage-brand-logo { transition: none; } }

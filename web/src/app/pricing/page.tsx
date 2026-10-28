@@ -70,7 +70,7 @@ export default async function PricingPage() {
       <LandingHeader>
         <div className="sage-header-inner">
           <Link href="/" className="sage-brand" aria-label="Svinamkopa home">
-              <Image className="sage-brand-logo" src="/brand/svinamkopa-logo.jpeg" alt="svinamkop&#257; lv" width={96} height={96} sizes="(max-width: 620px) 72px, 96px" priority />
+              <Image className="sage-brand-logo" src="/brand/svinamkopa-logo.jpeg" alt="svinamkop&#257; lv" width={200} height={200} sizes="(max-width: 620px) 104px, 180px" priority />
             </Link>
           <LandingNavigation />
           <div className="lph-header-actions"><LandingStoreButtons /><LandingLangToggle /><LandingHeaderActions /></div>
