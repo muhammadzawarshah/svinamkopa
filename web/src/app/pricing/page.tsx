@@ -131,8 +131,10 @@ export default async function PricingPage() {
               <p className="sage-eyebrow">{c.story.eyebrow}</p>
               <h2 id="story-title">{c.story.title1}<br />{c.story.title2}</h2>
               <div className="sage-story-intro">
-                <p className="sage-story-p">{c.story.paragraphs ? c.story.paragraphs[0] : c.story.description}</p>
-                {c.story.paragraphs?.[1] && <p className="sage-story-p">{c.story.paragraphs[1]}</p>}
+                {/* The opening of the story, up to how having everything in one place helped; the rest is on /story. */}
+                {(c.story.paragraphs?.slice(0, 4) ?? [c.story.description]).map((paragraph) => (
+                  <p key={paragraph} className="sage-story-p">{paragraph}</p>
+                ))}
               </div>
               <div className="sage-story-actions">
                 <Link className="sage-button sage-button-outline sage-story-toggle" href="/story">
