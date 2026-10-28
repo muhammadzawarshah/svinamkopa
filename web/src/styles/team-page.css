@@ -37,12 +37,11 @@
 .ot-custom-role-inline { display:flex; align-items:center; gap:6px; min-width:0; }
 .pf.pf-workspace .ot-page .ot-custom-role-input { flex:1; min-width:0; min-height:36px; padding:6px 10px; font-size:13px; border-radius:8px; border-color:#dbe2d2; background:#fff; }
 .pf.pf-workspace .ot-page .ot-custom-role-save { flex:none; min-height:36px; padding:0 12px; font-size:12.5px; font-weight:600; border-radius:8px; background:#587146; border-color:#587146; color:#fff; box-shadow:none; }
-.ot-access { display:flex; flex-direction:column; gap:7px; min-width:0; }
-.ot-all-weddings { display:flex; align-items:center; gap:5px; color:#5d724e; font-size:13px; font-weight:500; }
-.ot-unassigned { color:#7f8b73; font-size:13px; }
+.ot-status-cell { display:flex; flex-direction:column; gap:6px; min-width:0; align-items:flex-start; }
+.ot-status-badge { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; padding:3px 9px; border-radius:6px; }
+.ot-status-badge.is-active { background:#edf6ea; color:#406530; border:1px solid #d2e6c8; }
+.ot-status-badge.is-pending { background:#fbf5e8; color:#8a6a22; border:1px solid #fae6bd; }
 .ot-last-login { display:flex; align-items:center; gap:5px; color:#86907b; font-size:12px; }
-.ot-wedding-link { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; color:#5d724e; font-weight:500; }
-.ot-wedding-link small { margin-left:5px; color:#8d9582; font-size:11.5px; }
 .ot-actions { display:flex; align-items:center; justify-content:flex-end; gap:4px; }
 .pf .ot-icon-action { display:inline-grid; place-items:center; flex:none; width:32px; height:32px; padding:0; border:0; border-radius:8px; background:transparent; color:#829172; cursor:pointer; }
 .pf .ot-icon-action:hover { background:#edf3e5; color:#587146; }

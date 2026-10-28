@@ -93,7 +93,7 @@ export default function TeamPage() {
               <div className="ot-panel-heading">
                 <div>
                   <h2>Member directory</h2>
-                  <p>Roles, wedding access and conversations in one place.</p>
+                  <p>Roles, team members and conversations in one place.</p>
                 </div>
                 <span className="ot-count">{team?.members.length ?? 0}</span>
               </div>
@@ -102,7 +102,7 @@ export default function TeamPage() {
                   <tr>
                     <th>Member</th>
                     <th>Team role</th>
-                    <th>Wedding access</th>
+                    <th>Status</th>
                     <th><span className="ot-sr-only">Actions</span></th>
                   </tr>
                 </thead>
@@ -131,23 +131,17 @@ export default function TeamPage() {
                           />
                         )}
                       </td>
-                      <td data-label="Wedding access">
-                        <div className="ot-access">
-                          {member.role === 'organizer_owner' ? (
-                            <span className="ot-all-weddings"><CalendarDays size={12} />All weddings</span>
-                          ) : member.weddings.length ? (
-                            member.weddings.map(wedding => (
-                              <Link key={wedding.id} href={`/organizer/weddings/${wedding.id}`} className="ot-wedding-link" title={`${wedding.name} - ${wedding.access}`}>
-                                {wedding.name}<small>{wedding.access}</small>
-                              </Link>
-                            ))
-                          ) : (
-                            <span className="ot-unassigned">Not assigned yet</span>
-                          )}
+                      <td data-label="Status">
+                        <div className="ot-status-cell">
+                          <span className={`ot-status-badge ${member.lastLoginAt || member.role === 'organizer_owner' ? 'is-active' : 'is-pending'}`}>
+                            {member.lastLoginAt || member.role === 'organizer_owner' ? 'Active' : 'Invited'}
+                          </span>
                           <small className="ot-last-login">
-                            <Clock3 size={10} />
+                            <Clock3 size={11} />
                             {member.lastLoginAt
                               ? `Signed in ${new Date(member.lastLoginAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}`
+                              : member.role === 'organizer_owner'
+                              ? 'Active now'
                               : 'Not signed in yet'}
                           </small>
                         </div>

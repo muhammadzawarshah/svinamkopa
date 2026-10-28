@@ -163,12 +163,7 @@ export class OrganizationsService {
    */
   async listWeddings(user: PlatformPrincipal) {
     const organization = await this.requireOrganization(user);
-    const owned =
-      user.role === PlatformRole.OrganizerOwner
-        ? await this.tenantService.listForOrganization(organization.id)
-        : (await this.membership.tenantsForUser(user.id)).filter(
-            (tenant) => tenant.organizationId === organization.id,
-          );
+    const owned = await this.tenantService.listForOrganization(organization.id);
     if (!owned.length) return [];
 
     const ids = owned.map((tenant) => tenant.id);

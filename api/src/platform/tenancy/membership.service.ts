@@ -48,13 +48,18 @@ export class MembershipService {
     // The organisation that bought this wedding. Its owner sees everything in
     // it; staff reach it only through an explicit membership, below.
     if (
-      user.role === PlatformRole.OrganizerOwner &&
+      (user.role === PlatformRole.OrganizerOwner || user.role === PlatformRole.OrganizerStaff) &&
       user.organizationId &&
       tenant.organizationId === user.organizationId
     ) {
       const organization = await this.organizations.findOne({ where: { id: user.organizationId } });
       if (organization) {
-        return { tenant, permissions: null, canManageBilling: true, via: 'organization' };
+        return {
+          tenant,
+          permissions: null,
+          canManageBilling: user.role === PlatformRole.OrganizerOwner,
+          via: 'organization',
+        };
       }
     }
 

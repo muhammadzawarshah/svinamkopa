@@ -205,10 +205,10 @@ export default function OrganizerPage() {
         <header className="ow-head">
           <div>
             <p className="ow-eyebrow">{canCreate ? 'Organizer' : 'Team workspace'}</p>
-            <h1 className="ow-title">{canCreate ? 'My weddings' : 'Assigned weddings'}</h1>
+            <h1 className="ow-title">My weddings</h1>
             <p className="ow-summary">
               {weddings.length === 0
-                ? canCreate ? `${organization?.name ?? 'Your business'} has no weddings yet.` : 'Your organizer has not assigned you a wedding yet.'
+                ? `${organization?.name ?? 'Your business'} has no weddings yet.`
                 : `${weddings.length} ${weddings.length === 1 ? 'wedding' : 'weddings'}.${needSetupSentence}`}
             </p>
           </div>
@@ -238,8 +238,8 @@ export default function OrganizerPage() {
         {weddings.length === 0 ? (
           !showForm && (
             <div className="ow-empty">
-              <h2 className="ow-h">{canCreate ? 'Add your first wedding' : 'No weddings assigned yet'}</h2>
-              {canCreate ? <><p>You get a private wedding site on a 2-day trial. Add the couple, then choose their package.</p><button type="button" className="ow-btn" onClick={() => setShowForm(true)}>+ New wedding</button></> : <p>Your organizer creates weddings and assigns them to you. Assigned weddings will appear here.</p>}
+              <h2 className="ow-h">{canCreate ? 'Add your first wedding' : 'No weddings yet'}</h2>
+              {canCreate ? <><p>You get a private wedding site on a 2-day trial. Add the couple, then choose their package.</p><button type="button" className="ow-btn" onClick={() => setShowForm(true)}>+ New wedding</button></> : <p>Weddings created for your team will appear here.</p>}
             </div>
           )
         ) : (
