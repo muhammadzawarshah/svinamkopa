@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarDays, Check, Clock3, Mail, MessageCircle, Send, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import { CalendarDays, Check, Clock3, Mail, MessageCircle, Plus, Send, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
 import '@/styles/team-page.css';
 import {
   isPresetStaffJobRole,
@@ -11,7 +11,7 @@ import {
   type StaffJobRole,
 } from '@/lib/staff-job-roles';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PlatformShell } from '@/components/platform/PlatformShell';
 import { platformApi, type StaffMember, type Team } from '@/lib/platform-api';
 import { readPlatformToken, readPlatformUser } from '@/lib/platform-session';
@@ -29,8 +29,48 @@ export default function TeamPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [updatingRole, setUpdatingRole] = useState<string | null>(null);
+  const [assigningUser, setAssigningUser] = useState<string | null>(null);
+  const [availableWeddings, setAvailableWeddings] = useState<Array<{ id: string; name: string }>>([]);
 
-  const load = useCallback(async () => setTeam(await platformApi.team()), []);
+  const load = useCallback(async () => {
+    try {
+      const [teamData, weddingsData] = await Promise.all([
+        platformApi.team(),
+        platformApi.weddings().catch(() => []),
+      ]);
+      setTeam(teamData);
+      const list = teamData.availableWeddings ?? (weddingsData as any[]).map((w: any) => ({ id: w.id, name: w.name }));
+      setAvailableWeddings(list);
+    } catch (e: any) {
+      setError(e?.message ?? 'Could not load team');
+    }
+  }, []);
+
+  async function assignWedding(userId: string, weddingId: string) {
+    setAssigningUser(userId);
+    try {
+      const updated = await platformApi.assignStaffWedding(userId, { weddingId, action: 'assign' });
+      setTeam(updated);
+      if (updated.availableWeddings) setAvailableWeddings(updated.availableWeddings);
+    } catch (err: any) {
+      setError(err?.message ?? 'Could not assign wedding');
+    } finally {
+      setAssigningUser(null);
+    }
+  }
+
+  async function unassignWedding(userId: string, weddingId: string) {
+    setAssigningUser(userId);
+    try {
+      const updated = await platformApi.unassignStaffWedding(userId, weddingId);
+      setTeam(updated);
+      if (updated.availableWeddings) setAvailableWeddings(updated.availableWeddings);
+    } catch (err: any) {
+      setError(err?.message ?? 'Could not unassign wedding');
+    } finally {
+      setAssigningUser(null);
+    }
+  }
 
   useEffect(() => {
     if (!readPlatformToken()) {
@@ -102,7 +142,7 @@ export default function TeamPage() {
                   <tr>
                     <th>Member</th>
                     <th>Team role</th>
-                    <th>Status</th>
+                    <th>Wedding access</th>
                     <th><span className="ot-sr-only">Actions</span></th>
                   </tr>
                 </thead>
@@ -131,20 +171,29 @@ export default function TeamPage() {
                           />
                         )}
                       </td>
-                      <td data-label="Status">
-                        <div className="ot-status-cell">
-                          <span className={`ot-status-badge ${member.lastLoginAt || member.role === 'organizer_owner' ? 'is-active' : 'is-pending'}`}>
-                            {member.lastLoginAt || member.role === 'organizer_owner' ? 'Active' : 'Invited'}
-                          </span>
-                          <small className="ot-last-login">
-                            <Clock3 size={11} />
-                            {member.lastLoginAt
-                              ? `Signed in ${new Date(member.lastLoginAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}`
-                              : member.role === 'organizer_owner'
-                              ? 'Active now'
-                              : 'Not signed in yet'}
-                          </small>
-                        </div>
+                      <td data-label="Wedding access">
+                        {member.role === 'organizer_owner' ? (
+                          <div className="ot-owner-access">
+                            <span className="ot-all-weddings"><CalendarDays size={12} />All weddings</span>
+                            <small className="ot-last-login"><Clock3 size={10} />Active owner</small>
+                          </div>
+                        ) : (
+                          <div className="ot-member-access">
+                            <WeddingAssignmentCell
+                              member={member}
+                              availableWeddings={availableWeddings}
+                              onAssign={(wId) => assignWedding(member.id, wId)}
+                              onUnassign={(wId) => unassignWedding(member.id, wId)}
+                              disabled={assigningUser !== null}
+                            />
+                            <small className="ot-last-login">
+                              <Clock3 size={10} />
+                              {member.lastLoginAt
+                                ? `Signed in ${new Date(member.lastLoginAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}`
+                                : 'Not signed in yet'}
+                            </small>
+                          </div>
+                        )}
                       </td>
                       <td data-label="Actions">
                         <div className="ot-actions">
@@ -380,5 +429,120 @@ function InviteStaffForm({ onInvited }: { onInvited: () => Promise<void> }) {
         <Send size={15} />{busy ? 'Sending...' : 'Send invitation'}
       </button>
     </form>
+  );
+}
+
+function WeddingAssignmentCell({
+  member,
+  availableWeddings,
+  onAssign,
+  onUnassign,
+  disabled,
+}: {
+  member: StaffMember;
+  availableWeddings: Array<{ id: string; name: string }>;
+  onAssign: (weddingId: string) => Promise<void>;
+  onUnassign: (weddingId: string) => Promise<void>;
+  disabled: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    if (open) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [open]);
+
+  const assignedIds = new Set(member.weddings.map((w) => w.id));
+
+  async function handleToggle(wId: string, isAssigned: boolean) {
+    setBusy(true);
+    try {
+      if (isAssigned) {
+        await onUnassign(wId);
+      } else {
+        await onAssign(wId);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="ot-access-wrapper" ref={dropdownRef}>
+      <div className="ot-chips-row">
+        {member.weddings.map((w) => (
+          <span key={w.id} className="ot-wedding-chip">
+            <Link href={`/organizer/weddings/${w.id}`} className="ot-chip-link" title={`View ${w.name}`}>
+              {w.name}
+            </Link>
+            <button
+              type="button"
+              className="ot-chip-del"
+              disabled={disabled || busy}
+              onClick={() => handleToggle(w.id, true)}
+              title={`Remove from ${w.name}`}
+              aria-label={`Remove from ${w.name}`}
+            >
+              &times;
+            </button>
+          </span>
+        ))}
+        {member.weddings.length === 0 && (
+          <span className="ot-unassigned">Not assigned yet</span>
+        )}
+        <button
+          type="button"
+          className="ot-assign-btn"
+          disabled={disabled || busy}
+          onClick={() => setOpen((prev) => !prev)}
+          title="Assign wedding to this member"
+        >
+          <Plus size={11} />
+          {member.weddings.length === 0 ? 'Assign wedding' : 'Add'}
+        </button>
+      </div>
+
+      {open && (
+        <div className="ot-assign-menu">
+          <div className="ot-assign-menu-head">
+            <span>Assign weddings to {member.fullName || member.email}</span>
+            <button type="button" onClick={() => setOpen(false)} className="ot-assign-close">&times;</button>
+          </div>
+          <div className="ot-assign-list">
+            {availableWeddings.length === 0 ? (
+              <p className="ot-assign-empty">No weddings created in your business yet.</p>
+            ) : (
+              availableWeddings.map((w) => {
+                const isAssigned = assignedIds.has(w.id);
+                return (
+                  <button
+                    key={w.id}
+                    type="button"
+                    className={`ot-assign-item ${isAssigned ? 'is-assigned' : ''}`}
+                    onClick={() => handleToggle(w.id, isAssigned)}
+                    disabled={busy}
+                  >
+                    <span className="ot-assign-checkbox">
+                      {isAssigned && <Check size={11} />}
+                    </span>
+                    <span className="ot-assign-name">{w.name}</span>
+                    <span className="ot-assign-badge">{isAssigned ? 'Assigned' : '+ Assign'}</span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

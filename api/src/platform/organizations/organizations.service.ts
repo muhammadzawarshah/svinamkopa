@@ -163,7 +163,12 @@ export class OrganizationsService {
    */
   async listWeddings(user: PlatformPrincipal) {
     const organization = await this.requireOrganization(user);
-    const owned = await this.tenantService.listForOrganization(organization.id);
+    const owned =
+      user.role === PlatformRole.OrganizerOwner
+        ? await this.tenantService.listForOrganization(organization.id)
+        : (await this.membership.tenantsForUser(user.id)).filter(
+            (tenant) => tenant.organizationId === organization.id,
+          );
     if (!owned.length) return [];
 
     const ids = owned.map((tenant) => tenant.id);
@@ -562,7 +567,13 @@ export class OrganizationsService {
     const weddings = tenantIds.length ? await this.tenants.find({ where: { id: In(tenantIds) } }) : [];
     const weddingById = new Map(weddings.map((row) => [row.id, row]));
 
+    const allOrgWeddings = await this.tenantService.listForOrganization(organization.id);
+
     return {
+      availableWeddings: allOrgWeddings.map((w) => ({
+        id: w.id,
+        name: w.name,
+      })),
       members: people.map((person) => ({
         id: person.id,
         email: person.email,
@@ -700,6 +711,90 @@ export class OrganizationsService {
     person.tokenVersion += 1;
     await this.users.save(person);
     return { removed: true };
+  }
+
+  
+  async assignStaffWeddings(
+    user: PlatformPrincipal,
+    staffUserId: string,
+    weddingIds: string[],
+  ) {
+    this.requireOwner(user);
+    const organization = await this.requireOrganization(user);
+    const person = await this.users.findOne({ where: { id: staffUserId } });
+    if (!person || person.organizationId !== organization.id) {
+      throw new NotFoundException('That person is not on your team');
+    }
+
+    const orgWeddings = await this.tenantService.listForOrganization(organization.id);
+    const validWeddingIds = new Set(orgWeddings.map((w) => w.id));
+
+    for (const wId of weddingIds) {
+      if (!validWeddingIds.has(wId)) {
+        throw new BadRequestException('One or more selected weddings do not belong to your organization');
+      }
+    }
+
+    const currentMemberships = await this.membership.listForUser(person.id);
+    const currentOrgMemberships = currentMemberships.filter((m) => validWeddingIds.has(m.tenantId));
+    const currentWeddingIds = new Set(currentOrgMemberships.map((m) => m.tenantId));
+
+    for (const m of currentOrgMemberships) {
+      if (!weddingIds.includes(m.tenantId)) {
+        await this.membership.remove(m.tenantId, person.id);
+        await this.accessCodes.delete({ tenantId: m.tenantId, platformUserId: person.id });
+      }
+    }
+
+    const targetWeddingMap = new Map(orgWeddings.map((w) => [w.id, w]));
+    for (const wId of weddingIds) {
+      if (!currentWeddingIds.has(wId)) {
+        const tenant = targetWeddingMap.get(wId)!;
+        await this.joinExistingUser(
+          person,
+          tenant,
+          TenantMemberRole.OrganizerStaff,
+          null,
+          user.id,
+        );
+      }
+    }
+
+    return this.listStaff(user);
+  }
+
+  async assignStaffSingleWedding(
+    user: PlatformPrincipal,
+    staffUserId: string,
+    weddingId: string,
+    action: 'assign' | 'unassign',
+  ) {
+    this.requireOwner(user);
+    const organization = await this.requireOrganization(user);
+    const person = await this.users.findOne({ where: { id: staffUserId } });
+    if (!person || person.organizationId !== organization.id) {
+      throw new NotFoundException('That person is not on your team');
+    }
+
+    const tenant = await this.tenants.findOne({ where: { id: weddingId, organizationId: organization.id } });
+    if (!tenant) {
+      throw new NotFoundException('Wedding not found in your organization');
+    }
+
+    if (action === 'unassign') {
+      await this.membership.remove(weddingId, person.id);
+      await this.accessCodes.delete({ tenantId: weddingId, platformUserId: person.id });
+    } else {
+      await this.joinExistingUser(
+        person,
+        tenant,
+        TenantMemberRole.OrganizerStaff,
+        null,
+        user.id,
+      );
+    }
+
+    return this.listStaff(user);
   }
 
   /** Joins an account that already exists to a wedding, logins and all. */

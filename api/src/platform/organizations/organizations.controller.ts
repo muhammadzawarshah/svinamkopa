@@ -81,6 +81,27 @@ export class OrganizationsController {
     return this.organizations.updateStaffJobRole(user, userId, dto.jobRole, dto.customJobRole);
   }
 
+  @Post('staff/:userId/weddings')
+  assignStaffWeddings(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() dto: { weddingIds?: string[]; weddingId?: string; action?: 'assign' | 'unassign' },
+  ) {
+    if (dto.weddingId && dto.action) {
+      return this.organizations.assignStaffSingleWedding(user, userId, dto.weddingId, dto.action);
+    }
+    return this.organizations.assignStaffWeddings(user, userId, dto.weddingIds ?? []);
+  }
+
+  @Delete('staff/:userId/weddings/:weddingId')
+  unassignStaffWedding(
+    @CurrentUser() user: PlatformPrincipal,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Param('weddingId', ParseUUIDPipe) weddingId: string,
+  ) {
+    return this.organizations.assignStaffSingleWedding(user, userId, weddingId, 'unassign');
+  }
+
   @Delete('staff/:userId')
   removeStaff(@CurrentUser() user: PlatformPrincipal, @Param('userId', ParseUUIDPipe) userId: string) {
     return this.organizations.removeStaff(user, userId);

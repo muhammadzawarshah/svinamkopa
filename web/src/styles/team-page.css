@@ -75,3 +75,162 @@
 .ot-sr-only { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
 @media(max-width:1250px) { .ot-layout { grid-template-columns:minmax(0,1fr); } .ot-invite-column { grid-template-columns:minmax(0,1fr) minmax(0,1fr); position:static; align-items:start; } .ot-access-note { padding:20px 12px; } }
 @media(max-width:650px) { .ot-header { align-items:flex-start; flex-direction:column; gap:16px; margin-bottom:24px; } .pf .ot-header h1 { font-size:32px; } .ot-description { font-size:13.5px; } .ot-table thead { display:none; } .ot-table,.ot-table tbody,.ot-table tr,.ot-table td { display:block; width:100%; } .ot-table tr { display:grid; grid-template-columns:minmax(0,1fr) auto; padding:18px; gap:12px; border-bottom:1px solid #edf0e8; } .ot-table tr:last-child { border-bottom:0; } .ot-table td,.ot-table td:first-child,.ot-table td:last-child { border:0; padding:0; } .ot-table td:first-child { grid-column:1; grid-row:1; } .ot-table td:nth-child(2) { grid-column:1; grid-row:2; } .ot-table td:nth-child(3) { grid-column:1/-1; grid-row:3; padding-top:4px; } .ot-table td:last-child { grid-column:2; grid-row:1; align-self:center; } .pf.pf-workspace .ot-page .ot-role-select { width:auto; max-width:100%; min-width:175px; font-size:13.5px; } .ot-person-copy strong { font-size:14.5px; } .ot-person-copy > span { font-size:12.5px; } .ot-invite-column { grid-template-columns:1fr; } .ot-access-note { padding:0 6px; } .ot-invite-row { align-items:flex-start; flex-direction:column; gap:7px; } .ot-panel-heading { padding:18px; } }
+
+/* --- Wedding Assignment in Team Table --- */
+.ot-owner-access { display:flex; flex-direction:column; gap:5px; }
+.ot-member-access { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.ot-access-wrapper { position:relative; min-width:0; }
+.ot-chips-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.ot-wedding-chip {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  background:#f1f5eb;
+  border:1px solid #dce5d4;
+  border-radius:6px;
+  padding:2px 7px;
+  font-size:12px;
+  font-weight:500;
+  color:#435736;
+  max-width:100%;
+}
+.ot-chip-link {
+  color:#435736;
+  text-decoration:none;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  max-width:140px;
+}
+.ot-chip-link:hover { text-decoration:underline; }
+.ot-chip-del {
+  display:inline-grid;
+  place-items:center;
+  width:16px;
+  height:16px;
+  border:0;
+  padding:0;
+  background:transparent;
+  color:#7e8b75;
+  font-size:14px;
+  line-height:1;
+  cursor:pointer;
+  border-radius:4px;
+}
+.ot-chip-del:hover { background:#e2ecd7; color:#b44d3b; }
+.ot-assign-btn {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  background:#ffffff;
+  border:1px dashed #bcc8b1;
+  border-radius:6px;
+  padding:3px 8px;
+  font-size:11.5px;
+  font-weight:600;
+  color:#596d4b;
+  cursor:pointer;
+  transition:all 0.15s ease;
+}
+.ot-assign-btn:hover {
+  background:#f5f8f0;
+  border-color:#596d4b;
+}
+.ot-assign-menu {
+  position:absolute;
+  top:calc(100% + 6px);
+  left:0;
+  z-index:99;
+  width:260px;
+  background:#ffffff;
+  border:1px solid #d8dfd0;
+  border-radius:10px;
+  box-shadow:0 8px 24px rgba(45, 55, 38, 0.12);
+  overflow:hidden;
+}
+.ot-assign-menu-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:8px 12px;
+  background:#fafbf8;
+  border-bottom:1px solid #edf0e8;
+  font-size:11.5px;
+  font-weight:600;
+  color:#617056;
+}
+.ot-assign-close {
+  background:transparent;
+  border:0;
+  font-size:16px;
+  line-height:1;
+  color:#899380;
+  cursor:pointer;
+  padding:2px 5px;
+}
+.ot-assign-close:hover { color:#333; }
+.ot-assign-list {
+  max-height:190px;
+  overflow-y:auto;
+  padding:5px;
+}
+.ot-assign-empty {
+  margin:0;
+  padding:14px 10px;
+  font-size:12px;
+  color:#828d77;
+  text-align:center;
+}
+.ot-assign-item {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  padding:7px 9px;
+  border:0;
+  background:transparent;
+  border-radius:6px;
+  cursor:pointer;
+  text-align:left;
+  font-size:12.5px;
+  color:#3f4937;
+  transition:background 0.12s ease;
+}
+.ot-assign-item:hover {
+  background:#f4f7f0;
+}
+.ot-assign-item.is-assigned {
+  background:#f0f5eb;
+  font-weight:500;
+}
+.ot-assign-checkbox {
+  display:grid;
+  place-items:center;
+  width:16px;
+  height:16px;
+  border:1px solid #b7c4ac;
+  border-radius:4px;
+  background:#fff;
+  color:#496137;
+  flex:none;
+}
+.ot-assign-item.is-assigned .ot-assign-checkbox {
+  background:#587146;
+  border-color:#587146;
+  color:#fff;
+}
+.ot-assign-name {
+  flex:1;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.ot-assign-badge {
+  font-size:11px;
+  color:#7b8871;
+  flex:none;
+}
+.ot-assign-item.is-assigned .ot-assign-badge {
+  color:#4c6637;
+  font-weight:600;
+}

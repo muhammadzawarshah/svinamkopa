@@ -277,6 +277,7 @@ export type TeamChatGroupHistory = { messages: TeamChatGroupMessage[]; hasMore: 
 export type Team = {
   members: StaffMember[];
   invites: Array<{ id: string; email: string; jobRole: StaffJobRole; expiresAt: string; createdAt: string }>;
+  availableWeddings?: Array<{ id: string; name: string }>;
 };
 
 /** An organiser business, as the platform owner sees it. */
@@ -523,6 +524,15 @@ export const platformApi = {
   updateStaffJobRole: (userId: string, jobRole: StaffJobRole, customJobRole?: string) =>
     request<{ id: string; jobRole: StaffJobRole }>(`/platform/org/staff/${encodeURIComponent(userId)}/job-role`, {
       method: 'PATCH', body: JSON.stringify({ jobRole, ...(customJobRole ? { customJobRole } : {}) }),
+    }),
+  assignStaffWedding: (userId: string, body: { weddingId?: string; weddingIds?: string[]; action?: 'assign' | 'unassign' }) =>
+    request<Team>(`/platform/org/staff/${encodeURIComponent(userId)}/weddings`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  unassignStaffWedding: (userId: string, weddingId: string) =>
+    request<Team>(`/platform/org/staff/${encodeURIComponent(userId)}/weddings/${encodeURIComponent(weddingId)}`, {
+      method: 'DELETE',
     }),
   removeStaff: (userId: string) => request<unknown>(`/platform/org/staff/${userId}`, { method: 'DELETE' }),
   revokeInvite: (id: string, inviteId: string) =>
