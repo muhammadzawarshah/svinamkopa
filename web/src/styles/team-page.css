@@ -248,3 +248,80 @@
 @keyframes ot-slide-up { from { opacity:0; transform:translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .ot-modal-backdrop,.ot-modal { animation:none; } }
 @media(max-width:650px) { .ot-header-meta { flex-wrap:wrap; } .ot-modal-backdrop { padding:16px; } .ot-invite-form.ot-modal { padding:22px 18px; } }
+
+
+/* --- Ultra-responsive Team Members Page (down to 150px) --- */
+@media (max-width: 540px) {
+  .ot-table {
+    display: block;
+    width: 100%;
+  }
+  .ot-table thead {
+    display: none;
+  }
+  .ot-table tbody, .ot-table tr, .ot-table td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .ot-table tr {
+    padding: 12px 10px;
+    border-bottom: 1px solid #edf0e8;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ot-table td {
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .pf.pf-workspace .ot-page .ot-role-select {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .ot-panel-heading {
+    padding: 12px 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ot-chips-row {
+    gap: 4px;
+  }
+  .ot-wedding-chip {
+    font-size: 11px;
+    padding: 2px 5px;
+    max-width: 100%;
+    word-break: break-all;
+  }
+  .ot-invite-form {
+    padding: 14px 10px;
+  }
+}
+
+@media (max-width: 320px) {
+  .ot-page {
+    padding: 0;
+  }
+  .pf .ot-header h1 {
+    font-size: 24px !important;
+  }
+  .ot-description {
+    font-size: 13px !important;
+  }
+  .ot-avatar {
+    width: 32px;
+    height: 32px;
+  }
+  .ot-person-copy strong {
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 200px) {
+  .pf .ot-header h1 {
+    font-size: 18px !important;
+  }
+  .ot-panel {
+    border-radius: 8px;
+  }
+}

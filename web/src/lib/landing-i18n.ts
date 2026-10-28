@@ -73,6 +73,8 @@ const en = {
     ],
     tagline: 'We help create the magic. You keep the memories. Forever.',
     button: 'See how it works',
+    readMore: 'Read more',
+    readLess: 'Read less',
     caption: 'July 2026 • Forever & Always',
   },
   gallery: {
@@ -237,6 +239,8 @@ const lv: LandingCopy = {
     ],
     tagline: 'Mēs palīdzam radīt maģiju. Jūs saglabājat atmiņas. Mūžīgi.',
     button: 'Skatīt, kā tas darbojas',
+    readMore: 'Lasīt vairāk',
+    readLess: 'Rādīt mazāk',
     caption: '2026. gada jūlijs • Mūžīgi',
   },
   gallery: {

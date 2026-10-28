@@ -549,3 +549,77 @@
 .tc-modal.tc-task-modal { width:min(560px,100%); gap:18px; overflow-y:auto; }
 .tc-task-modal .pf-error { margin:0; }
 @media (max-width:600px) { .tc-tasks-header-bar { flex-wrap:wrap; } .tc-task-modal .tc-modal-actions-right { width:100%; } .tc-task-modal .tc-modal-actions-right .tc-modal-btn { flex:1; } }
+
+
+/* --- Ultra-responsive Mobile Team Chat (down to 150px) --- */
+@media (max-width: 768px) {
+  .team-chat {
+    display: block !important;
+    height: calc(100dvh - 120px) !important;
+    min-height: 420px !important;
+    border-radius: 12px;
+  }
+  .team-chat[data-conversation="true"] .tc-sidebar {
+    display: none !important;
+  }
+  .team-chat[data-conversation="true"] .tc-thread {
+    display: flex !important;
+    height: 100% !important;
+  }
+  .team-chat[data-conversation="false"] .tc-sidebar {
+    display: flex !important;
+    height: 100% !important;
+    border-right: 0 !important;
+  }
+  .team-chat[data-conversation="false"] .tc-thread,
+  .team-chat[data-conversation="false"] .tc-empty {
+    display: none !important;
+  }
+  .pf .tc-back {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+  .tc-thread-head {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .tc-message-scroll {
+    padding: 12px 10px;
+  }
+  .tc-composer {
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 320px) {
+  .tc-sidebar-head {
+    padding: 12px 10px;
+  }
+  .tc-search {
+    margin: 0 10px 10px;
+    padding: 6px 8px;
+  }
+  .pf .tc-contact {
+    padding: 10px;
+    gap: 8px;
+  }
+  .tc-avatar {
+    width: 34px;
+    height: 34px;
+  }
+  .tc-message {
+    max-width: 92%;
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 200px) {
+  .tc-thread-head h2 {
+    font-size: 13px !important;
+  }
+  .tc-avatar {
+    width: 28px;
+    height: 28px;
+  }
+}

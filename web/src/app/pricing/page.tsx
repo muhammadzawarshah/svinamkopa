@@ -9,6 +9,7 @@ import { LandingHeader } from '@/components/marketing/LandingHeader';
 import { LandingNavigation } from '@/components/marketing/LandingNavigation';
 import { PricingSection } from '@/components/marketing/PricingSection';
 import { WeddingMemoriesCollage } from '@/components/marketing/WeddingMemoriesCollage';
+
 import { HeroSessionCta, LandingHeaderActions, LandingHeroCta } from '@/components/marketing/SessionNav';
 import { LandingLangProvider, LandingLangToggle, LandingStoreButtons } from '@/components/marketing/LandingLang';
 import { isLang, LANG_COOKIE, type Lang } from '@/lib/i18n';
@@ -129,21 +130,20 @@ export default async function PricingPage() {
             <div className="sage-story-copy">
               <p className="sage-eyebrow">{c.story.eyebrow}</p>
               <h2 id="story-title">{c.story.title1}<br />{c.story.title2}</h2>
-              <div className="sage-story-paragraphs">
-                {c.story.paragraphs ? (
-                  c.story.paragraphs.map((p: string, idx: number) => (
-                    <p key={idx} className="sage-story-p">{p}</p>
-                  ))
-                ) : (
-                  <p className="sage-description">{c.story.description}</p>
-                )}
-                {c.story.tagline && (
-                  <blockquote className="sage-story-quote">
-                    &ldquo;{c.story.tagline}&rdquo;
-                  </blockquote>
-                )}
+              <div className="sage-story-intro">
+                <p className="sage-story-p">{c.story.paragraphs ? c.story.paragraphs[0] : c.story.description}</p>
+                {c.story.paragraphs?.[1] && <p className="sage-story-p">{c.story.paragraphs[1]}</p>}
               </div>
-              <a className="sage-button sage-button-outline" href="#how">{c.story.button} <ArrowRight /></a>
+              <div className="sage-story-actions">
+                <Link className="sage-button sage-button-outline sage-story-toggle" href="/story">
+                  <span>{c.story.readMore}</span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+                <a className="sage-story-link-how" href="#how">
+                  <span>{c.story.button}</span>
+                  <ArrowRight size={13} aria-hidden="true" />
+                </a>
+              </div>
             </div>
           </div>
         </section>

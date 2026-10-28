@@ -407,7 +407,7 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
             {isSuperAdmin && ready && user && (
               <div className="pf-admin-user">
                 <span className="pf-admin-user-email">{user.email}</span>
-                <div className="pf-admin-avatar" aria-label={`Signed in as ${user.fullName || user.email}`}>
+                <div className="pf-admin-avatar notranslate" translate="no" aria-label={`Signed in as ${user.fullName || user.email}`}>
                   {initials(user)}
                 </div>
               </div>

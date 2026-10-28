@@ -616,6 +616,91 @@
 .sage-home .sage-story-copy {
   max-width: 580px;
 }
+.sage-home .sage-story-interactive {
+  margin: 18px 0 0;
+  display: flex;
+  flex-direction: column;
+}
+.sage-home .sage-story-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.sage-home .sage-story-expandable {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease, margin 0.3s ease;
+  opacity: 0;
+  overflow: hidden;
+}
+.sage-home .sage-story-expandable.is-expanded {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 15px;
+}
+.sage-home .sage-story-expandable-inner {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.sage-home .sage-story-actions {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.sage-home .sage-story-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 10px 22px;
+  border-radius: 9999px;
+  border: 1.5px solid #6c755c;
+  color: #3e4435;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(108, 117, 92, 0.08);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  text-decoration: none;
+}
+.sage-home .sage-story-toggle:hover {
+  background: #6c755c;
+  color: #ffffff;
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 18px rgba(108, 117, 92, 0.22);
+}
+.sage-home .sage-story-toggle:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(108, 117, 92, 0.12);
+}
+.sage-home .sage-story-toggle-icon {
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sage-home .sage-story-toggle-icon.is-expanded {
+  transform: rotate(180deg);
+}
+.sage-home .sage-story-link-how {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #6c755c;
+  text-decoration: none;
+  transition: color 0.2s ease, gap 0.2s ease;
+  padding: 8px 4px;
+}
+.sage-home .sage-story-link-how:hover {
+  color: #2e3325;
+  gap: 9px;
+}
 .sage-home .sage-story-paragraphs {
   margin: 18px 0 24px;
   display: flex;
@@ -651,5 +736,117 @@
   }
   .sage-home .sage-arch {
     height: 420px;
+  }
+}
+
+
+/* ==========================================================================
+   Landing Sage Ultra-Responsive Enhancements (down to 150px)
+   ========================================================================== */
+.sage-home {
+  max-width: 100vw;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+@media (max-width: 620px) {
+  .sage-home .sage-hero-leaves,
+  .sage-home .sage-botanical,
+  .sage-home .sage-photo-caption {
+    display: none !important;
+  }
+  .sage-home .sage-header-inner {
+    padding: 6px 10px;
+    gap: 6px;
+    height: auto;
+    min-height: 56px;
+    flex-wrap: wrap;
+  }
+  .sage-home .sage-brand {
+    width: auto !important;
+  }
+  .sage-home .sage-brand-logo {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    width: 42px !important;
+    height: 42px !important;
+    border-width: 2px !important;
+    box-shadow: none !important;
+  }
+  .sage-home .lph-nav {
+    position: static;
+    width: 100%;
+    padding: 10px 14px;
+  }
+  .sage-home .sage-hero h1 {
+    font-size: clamp(26px, 8vw, 44px) !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .sage-home .lph-stores {
+    display: none !important;
+  }
+  .sage-home .lph-menu-toggle {
+    width: 34px !important;
+    height: 34px !important;
+    padding: 6px !important;
+  }
+  .sage-home .sage-hero .sage-description {
+    font-size: 13.5px !important;
+    max-width: 100% !important;
+  }
+  .sage-home .sage-hero-video-link {
+    font-size: 12px !important;
+    padding: 8px 12px !important;
+  }
+  .sage-home .sage-hero h1 {
+    font-size: clamp(22px, 7vw, 32px) !important;
+  }
+}
+
+@media (max-width: 220px) {
+  .sage-home .lph-lang {
+    display: none !important;
+  }
+  .sage-home .sage-brand-logo {
+    width: 32px !important;
+    height: 32px !important;
+  }
+  .sage-home .sage-hero h1 {
+    font-size: 18px !important;
+  }
+  .sage-home .sage-eyebrow {
+    font-size: 9px !important;
+    letter-spacing: 0.1em !important;
+    padding: 3px 6px !important;
+  }
+  .sage-home .sage-story-toggle {
+    font-size: 11px !important;
+    padding: 6px 10px !important;
+  }
+  .sage-home .sage-story-p {
+    font-size: 11.5px !important;
+    line-height: 1.4 !important;
+  }
+  .sage-home .sage-story-quote {
+    font-size: 11px !important;
+    padding: 8px 10px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .sage-home .sage-story-actions {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+  .sage-home .sage-story-toggle {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+  .sage-home .sage-story-link-how {
+    justify-content: center !important;
   }
 }

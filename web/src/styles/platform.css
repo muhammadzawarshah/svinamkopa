@@ -2076,3 +2076,21 @@
     font-size: 21px;
   }
 }
+
+
+/* --- Ultra-responsive Platform Suite (down to 150px) --- */
+@media (max-width: 360px) {
+  .pf-shell { padding: 0 8px 30px; }
+  .pf-admin-section-title { font-size: 17px; }
+  .pf-admin .pf-stat { padding: 10px 8px; }
+  .pf-admin .pf-card { padding: 12px 8px; }
+  .pf-dialog { padding: 16px 12px; }
+  .pf-btn { padding: 8px 12px; font-size: 12.5px; }
+  .pf-table-wrap, .pf-table-scroll { overflow-x: auto; width: 100%; -webkit-overflow-scrolling: touch; }
+}
+@media (max-width: 220px) {
+  .pf-shell { padding: 0 4px 20px; }
+  .pf-admin .pf-stat { padding: 6px 4px; }
+  .pf-admin .pf-card { padding: 8px 4px; }
+  .pf-btn { padding: 6px 8px; font-size: 11px; }
+}

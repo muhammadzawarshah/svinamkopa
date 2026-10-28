@@ -181,7 +181,7 @@ function shouldSkipNode(node: Node): boolean {
   const parent = node.parentElement;
   if (!parent) return true;
   if (SKIP_TAGS.has(parent.tagName)) return true;
-  if (parent.closest('[data-no-translate="true"], .lph-lang, .site-lang-switch')) return true;
+  if (parent.closest('[data-no-translate="true"], [translate="no"], .notranslate, .studio-avatar, .pf-admin-avatar, .tc-avatar, .ot-avatar, .lph-lang, .site-lang-switch')) return true;
   return false;
 }
 
@@ -220,7 +220,7 @@ function applyTextNodeTranslation(textNode: Text, lang: Lang) {
 
 function applyElementAttrTranslation(el: Element, lang: Lang) {
   if (SKIP_TAGS.has(el.tagName)) return;
-  if (el.closest('[data-no-translate="true"], .lph-lang, .site-lang-switch')) return;
+  if (el.closest('[data-no-translate="true"], [translate="no"], .notranslate, .studio-avatar, .pf-admin-avatar, .tc-avatar, .ot-avatar, .lph-lang, .site-lang-switch')) return;
 
   for (const attr of TRANSLATABLE_ATTRS) {
     const current = el.getAttribute(attr);
