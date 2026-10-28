@@ -45,10 +45,11 @@ export default function OrganizerBrandingPage() {
 
   return (
     <PlatformShell>
-      <div className="branding-page-container">
-        <header className="branding-page-header">
+      <div className="ob-page-wrap">
+        <header className="ob-header">
+          <p className="ob-header-eyebrow">Workspace Settings</p>
           <h1>Company Branding</h1>
-          <p>Set your company name and logo.</p>
+          <p className="ob-header-desc">Set your company name and logo.</p>
         </header>
 
         {error && <p className="ow-error" role="alert">{error}</p>}

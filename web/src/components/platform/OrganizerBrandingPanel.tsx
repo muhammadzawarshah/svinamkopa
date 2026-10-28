@@ -2,11 +2,12 @@
 
 import Image from 'next/image';
 import { useState, type FormEvent } from 'react';
-import { Check, Trash2, Upload } from 'lucide-react';
+import { Building2, Check, Eye, Image as ImageIcon, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
 import { platformApi } from '@/lib/platform-api';
 import type { PlatformOrganization } from '@/lib/platform-session';
 import { resolveMedia } from '@/lib/config';
 import { BRANDING_UPDATED_EVENT, DEFAULT_LOGO } from '@/components/brand/WeddingLogo';
+import '@/styles/branding-page.css';
 
 export function OrganizerBrandingPanel({
   initialLogo,
@@ -39,7 +40,7 @@ export function OrganizerBrandingPanel({
         : await platformApi.uploadOrganizationLogo(file!);
       setLogo(result.logoUrl);
       window.dispatchEvent(new Event(BRANDING_UPDATED_EVENT));
-      setSuccess(reset ? 'Logo removed.' : 'Logo updated.');
+      setSuccess(reset ? 'Logo reset to default.' : 'Company logo updated.');
       if (onUpdated) {
         const fresh = await platformApi.organization().catch(() => null);
         if (fresh) onUpdated(fresh);
@@ -69,7 +70,7 @@ export function OrganizerBrandingPanel({
       const updated = await platformApi.updateOrganization({ name: trimmed });
       setCompanyName(updated.name);
       window.dispatchEvent(new Event(BRANDING_UPDATED_EVENT));
-      setSuccess('Company name updated.');
+      setSuccess('Company name saved successfully.');
       onUpdated?.(updated);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not update company name');
@@ -80,84 +81,184 @@ export function OrganizerBrandingPanel({
 
   const isBusy = busyLogo || busyName;
   const isNameChanged = companyName.trim() !== (initialName ?? '').trim();
+  const currentLogoSrc = logo ? resolveMedia(logo) : DEFAULT_LOGO;
+  const displayName = companyName.trim() || initialName || 'Your Business';
 
   return (
-    <div className="branding-settings-card">
-      {error && <div className="branding-alert error" role="alert">{error}</div>}
-      {success && <div className="branding-alert success" role="status"><Check size={16} /> {success}</div>}
+    <div className="ob-layout-grid">
+      {/* Left Column: Settings Cards */}
+      <div className="ob-settings-col">
+        {error && <div className="ob-alert is-error" role="alert">{error}</div>}
+        {success && <div className="ob-alert is-success" role="status"><Check size={16} /> {success}</div>}
 
-      {/* Row 1: Company Logo */}
-      <div className="branding-setting-row">
-        <div className="branding-setting-label">
-          <strong>Company Logo</strong>
-          <small>Square image (PNG, JPEG, WebP)</small>
-        </div>
-        <div className="branding-setting-content branding-logo-inline">
-          <div className="branding-avatar">
-            <Image
-              src={logo ? resolveMedia(logo) : DEFAULT_LOGO}
-              alt="Company logo"
-              width={64}
-              height={64}
-              unoptimized={!!logo}
-            />
+        {/* Card 1: Company Logo */}
+        <section className="ob-card" aria-labelledby="ob-logo-heading">
+          <div className="ob-card-head">
+            <div className="ob-card-icon">
+              <ImageIcon size={20} />
+            </div>
+            <div>
+              <h2 id="ob-logo-heading" className="ob-card-title">Company Logo</h2>
+              <p className="ob-card-subtitle">Square image displayed in workspace navigation and client portals</p>
+            </div>
           </div>
-          <div className="branding-actions-inline">
-            <label className="branding-btn branding-btn-upload">
-              <Upload size={14} />
-              <span>{busyLogo ? 'Uploading…' : logo ? 'Change logo' : 'Upload logo'}</span>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                disabled={isBusy}
-                onChange={(e) => {
-                  void handleLogo(e.target.files?.[0]);
-                  e.target.value = '';
-                }}
+
+          <div className="ob-logo-flex">
+            <div className="ob-avatar-ring">
+              <Image
+                src={currentLogoSrc}
+                alt="Company logo preview"
+                width={84}
+                height={84}
+                unoptimized={!!logo}
               />
-            </label>
-            {logo && (
-              <button
-                type="button"
-                className="branding-btn branding-btn-remove"
-                disabled={isBusy}
-                onClick={() => void handleLogo(undefined, true)}
-              >
-                <Trash2 size={14} /> Remove
-              </button>
-            )}
+            </div>
+
+            <div className="ob-logo-controls">
+              <div className="ob-btn-row">
+                <label className="ob-upload-btn">
+                  <Upload size={14} />
+                  <span>{busyLogo ? 'Uploading…' : logo ? 'Change logo' : 'Upload logo'}</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={isBusy}
+                    onChange={(e) => {
+                      void handleLogo(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+                {logo && (
+                  <button
+                    type="button"
+                    className="ob-remove-btn"
+                    disabled={isBusy}
+                    onClick={() => void handleLogo(undefined, true)}
+                  >
+                    <Trash2 size={13} /> Remove
+                  </button>
+                )}
+              </div>
+
+              <div className="ob-badge-group">
+                <span className={`ob-meta-badge ${logo ? 'is-live' : ''}`}>
+                  <ShieldCheck size={12} />
+                  {logo ? 'Custom logo active' : 'Default mark'}
+                </span>
+                <span className="ob-meta-badge">PNG, JPEG, WebP</span>
+                <span className="ob-meta-badge">Max 5 MB</span>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
+
+        {/* Card 2: Company Name */}
+        <section className="ob-card" aria-labelledby="ob-name-heading">
+          <div className="ob-card-head">
+            <div className="ob-card-icon">
+              <Building2 size={20} />
+            </div>
+            <div>
+              <h2 id="ob-name-heading" className="ob-card-title">Company Name</h2>
+              <p className="ob-card-subtitle">Your studio name displayed across all wedding sites and dashboards</p>
+            </div>
+          </div>
+
+          <form onSubmit={handleNameSubmit}>
+            <div className="ob-input-row">
+              <div className="ob-input-field">
+                <span className="ob-input-prefix">
+                  <Building2 size={16} />
+                </span>
+                <input
+                  type="text"
+                  className="ob-text-input"
+                  placeholder="e.g. Royal Wedding Studio"
+                  maxLength={120}
+                  value={companyName}
+                  disabled={isBusy}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                className="ob-save-btn"
+                disabled={isBusy || !companyName.trim() || !isNameChanged}
+              >
+                {busyName ? 'Saving…' : 'Save name'}
+              </button>
+            </div>
+            <p className="ob-input-hint">
+              Updates your agency brand on navigation menus, wedding invitations, and receipts.
+            </p>
+          </form>
+        </section>
       </div>
 
-      {/* Row 2: Company Name */}
-      <div className="branding-setting-row">
-        <div className="branding-setting-label">
-          <strong>Company Name</strong>
-          <small>Displayed in navigation and on client websites</small>
+      {/* Right Column: Live Showcase Mockup */}
+      <aside className="ob-preview-sticky" aria-label="Brand live preview">
+        <div className="ob-preview-panel">
+          <div className="ob-preview-header">
+            <span className="ob-preview-tag">
+              <span className="ob-preview-live-dot" />
+              Live Brand Preview
+            </span>
+            <Eye size={15} color="#6d7a60" />
+          </div>
+
+          <div className="ob-preview-body">
+            {/* Mockup 1: Workspace Top Navigation */}
+            <div className="ob-mockup-window">
+              <div className="ob-mockup-browser-head">
+                <span className="ob-browser-dot" />
+                <span className="ob-browser-dot" />
+                <span className="ob-browser-dot" />
+              </div>
+              <div className="ob-mockup-nav">
+                <div className="ob-mockup-brand-side">
+                  <div className="ob-mockup-logo-circle">
+                    <Image
+                      src={currentLogoSrc}
+                      alt="Mini preview"
+                      width={32}
+                      height={32}
+                      unoptimized={!!logo}
+                    />
+                  </div>
+                  <div className="ob-mockup-brand-names">
+                    <strong>{displayName}</strong>
+                    <small>Organiser Workspace</small>
+                  </div>
+                </div>
+                <div className="ob-mockup-nav-meta">
+                  <span className="ob-mockup-pill">LV</span>
+                  <span className="ob-mockup-pill">EN</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Mockup 2: Client Portal Wedding Badge */}
+            <div className="ob-client-badge-mockup">
+              <div className="ob-client-badge-logo">
+                <Image
+                  src={currentLogoSrc}
+                  alt="Client portal badge"
+                  width={44}
+                  height={44}
+                  unoptimized={!!logo}
+                />
+              </div>
+              <div className="ob-client-badge-info">
+                <span className="ob-client-badge-label">Wedding Planned By</span>
+                <strong className="ob-client-badge-title">{displayName}</strong>
+                <span className="ob-client-badge-sub">Wedding Studio Partner</span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div className="branding-setting-content">
-          <form onSubmit={handleNameSubmit} className="branding-input-group">
-            <input
-              type="text"
-              className="branding-input"
-              placeholder="e.g. Royal Wedding Studio"
-              maxLength={120}
-              value={companyName}
-              disabled={isBusy}
-              onChange={(e) => setCompanyName(e.target.value)}
-              required
-            />
-            <button
-              type="submit"
-              className="branding-btn branding-btn-save"
-              disabled={isBusy || !companyName.trim() || !isNameChanged}
-            >
-              {busyName ? 'Saving…' : 'Save'}
-            </button>
-          </form>
-        </div>
-      </div>
+      </aside>
     </div>
   );
 }
