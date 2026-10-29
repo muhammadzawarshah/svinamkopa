@@ -38,7 +38,9 @@ const nextConfig = {
       },
       {
         source: '/live-stream/:path*',
-        destination: `${streamOrigin}/:path*`,
+        // Without cookieCheck=1 MediaMTX answers the first playlist request with a
+        // redirect to its own root (/<key>/index.m3u8), which drops /live-stream/.
+        destination: `${streamOrigin}/:path*?cookieCheck=1`,
       },
     ];
   },

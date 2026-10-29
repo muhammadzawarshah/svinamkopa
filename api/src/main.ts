@@ -42,8 +42,12 @@ async function bootstrap() {
       response.status(405).end();
       return;
     }
+    // Without cookieCheck=1 MediaMTX answers the first playlist request with a
+    // redirect to its own root (/<key>/index.m3u8), which drops /live-stream/.
+    const target = new URL(request.url, streamOrigin);
+    target.searchParams.set('cookieCheck', '1');
     const upstream = httpRequest(
-      { host: streamOrigin.hostname, port: streamOrigin.port, method: request.method, path: request.url },
+      { host: streamOrigin.hostname, port: streamOrigin.port, method: request.method, path: target.pathname + target.search },
       (reply) => {
         response.status(reply.statusCode ?? 502);
         for (const name of ['content-type', 'content-length', 'cache-control']) {
