@@ -1,7 +1,8 @@
 # MediaMTX — the self-hosted live stream server.
 #
 # A broadcaster (OBS, or a phone app such as Larix) pushes RTMP to :1935; the
-# website plays it back as HLS through its own /live-stream/ route, so guests
+# website (and the API, for the mobile app) plays it back as HLS through a
+# /live-stream/ route, so guests
 # never talk to this port directly and an HTTPS site never loads plain-HTTP
 # video. Every broadcast is also recorded to /recordings.
 #
@@ -43,6 +44,9 @@ hlsAllowOrigins: ['*']
 # Standard (not low-latency) fMP4 HLS: a few seconds more delay, but it plays
 # on iPhones over plain HTTP — low-latency HLS needs TLS on iOS Safari.
 hlsVariant: fmp4
+# Build the HLS stream as soon as the broadcast starts, not on the first
+# viewer's request — otherwise the first guest stares at a spinner.
+hlsAlwaysRemux: yes
 
 pathDefaults:
   record: yes

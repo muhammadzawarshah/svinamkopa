@@ -28,6 +28,8 @@ services:
       FIREBASE_SERVICE_ACCOUNT: ${FIREBASE_SERVICE_ACCOUNT:-}
       PLATFORM_SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL}
       PLATFORM_SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD}
+      # Stream server, proxied at /live-stream/ for the mobile app.
+      STREAM_ORIGIN: http://wedding_studio-stream:8888
     volumes:
       # Guest photos and marketing images outlive the container.
       - studio_uploads:/app/uploads

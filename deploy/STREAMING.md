@@ -37,6 +37,9 @@ Set the keyframe interval to 2 seconds.
 - Live stream URL: `/live-stream/aija-abhi/index.m3u8`
 - Live status: *LIVE now* → Save
 
+The same relative URL works in the mobile app: the API also proxies
+`/live-stream/`, and the app resolves relative URLs against the API host.
+
 Guests' pages pick up the LIVE button within ~20 seconds, without reloading.
 Players opened before the broadcast starts wait and connect on their own.
 Switch back to *Not live* when finished.

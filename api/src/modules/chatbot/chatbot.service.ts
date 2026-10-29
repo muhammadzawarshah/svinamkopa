@@ -115,7 +115,14 @@ export class ChatbotService {
     if (o.venueAddress) lines.push(`Address: ${o.venueAddress}`);
     if (o.mapUrl) lines.push(`Map: ${o.mapUrl}`);
     if (o.venueUrl) lines.push(`Venue website: ${o.venueUrl}`);
-    if (o.streamUrl) lines.push(`Live stream: ${o.streamUrl}`);
+    if (o.streamUrl) {
+      // A raw HLS playlist or our relative /live-stream/ path is useless to a
+      // guest; only a normal web page (YouTube, Vimeo…) is worth handing out.
+      const stream = String(o.streamUrl).trim();
+      const pageLink = /^https?:\/\//i.test(stream) && !/\.m3u8(\?|#|$)/i.test(stream);
+      lines.push(`Live stream: watch on this wedding website — tap the "LIVE NOW" button (or "Open live room") once the broadcast starts${pageLink ? `, or open ${stream}` : ''}.`);
+      lines.push(o.liveIsActive === true ? 'The live stream is ON right now.' : 'The live stream is not running right now.');
+    }
     // Gift/payment links and access codes are intentionally NOT given to the
     // assistant — guests use the dedicated Send-gift flow on the site.
 

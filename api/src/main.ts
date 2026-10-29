@@ -3,6 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import * as express from 'express';
+import { request as httpRequest } from 'http';
 import { basename, resolve } from 'path';
 async function bootstrap() {
   // `rawBody` keeps the untouched request bytes available on `req.rawBody`.
@@ -32,6 +33,32 @@ async function bootstrap() {
       response.setHeader('X-Content-Type-Options', 'nosniff');
     },
   }));
+  // Live stream (MediaMTX HLS — deploy/mediamtx.yml). The website proxies its
+  // own /live-stream/; this one is for the mobile app, which resolves a
+  // relative stream URL against the API host the same way it does /uploads.
+  const streamOrigin = new URL(process.env.STREAM_ORIGIN ?? 'http://localhost:8888');
+  app.use('/live-stream', (request: express.Request, response: express.Response) => {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      response.status(405).end();
+      return;
+    }
+    const upstream = httpRequest(
+      { host: streamOrigin.hostname, port: streamOrigin.port, method: request.method, path: request.url },
+      (reply) => {
+        response.status(reply.statusCode ?? 502);
+        for (const name of ['content-type', 'content-length', 'cache-control']) {
+          const value = reply.headers[name];
+          if (value) response.setHeader(name, value);
+        }
+        reply.pipe(response);
+      },
+    );
+    upstream.on('error', () => {
+      if (!response.headersSent) response.status(502).end();
+    });
+    response.on('close', () => upstream.destroy());
+    upstream.end();
+  });
   await app.listen(process.env.PORT ?? 4000);
 }
 void bootstrap();

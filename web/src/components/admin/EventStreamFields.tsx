@@ -15,12 +15,16 @@ export function EventStreamFields({ defaults, onUpload }: {
 }) {
   const [recordingUrl, setRecordingUrl] = useState(defaults?.recordingUrl ?? '');
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   async function chooseFile(file?: File) {
     if (!file) return;
     setUploading(true);
+    setUploadError('');
     try {
       setRecordingUrl((await onUpload(file)).url);
+    } catch (error) {
+      setUploadError(error instanceof Error && error.message ? error.message : 'Upload failed — please try again.');
     } finally {
       setUploading(false);
     }
@@ -35,7 +39,7 @@ export function EventStreamFields({ defaults, onUpload }: {
           placeholder="/live-stream/ceremony/index.m3u8"
         />
       </Field>
-      <Field label="Recording link (optional)" hint="Paste a video URL, or upload an MP4 below." wide>
+      <Field label="Recording link (optional)" hint="Paste a YouTube/Vimeo/video URL, or upload an MP4 below (max 200 MB — host longer recordings on YouTube or Vimeo)." wide>
         <input
           name="recordingUrl"
           value={recordingUrl}
@@ -45,8 +49,11 @@ export function EventStreamFields({ defaults, onUpload }: {
       </Field>
       <label className="upload-control">
         <Upload size={16} />{uploading ? 'Uploading...' : 'Upload recording video'}
-        <input type="file" accept="video/*,.mov,.3gp,.3g2,.mkv,.wmv,.flv,.mts,.m2ts" onChange={(event) => void chooseFile(event.target.files?.[0])} />
+        {/* Only formats browsers can play: the recording is served as uploaded,
+            with no conversion, so an .mkv/.wmv/.flv would never play. */}
+        <input type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.m4v,.webm,.mov" onChange={(event) => void chooseFile(event.target.files?.[0])} />
       </label>
+      {uploadError && <div className="access-error" role="alert">{uploadError}</div>}
       <Field label="Live now" hint="Mark this event as currently streaming.">
         <select name="isLive" defaultValue={defaults?.isLive ? 'true' : 'false'}>
           <option value="false">Not live</option>
