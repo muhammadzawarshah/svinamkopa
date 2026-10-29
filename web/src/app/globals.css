@@ -290,7 +290,10 @@ button.family-image:hover>img{transform:scale(1.06)}
 .live-banner{position:fixed;z-index:90;left:18px;bottom:18px;display:inline-flex;align-items:center;gap:9px;padding:12px 20px;border:0;border-radius:999px;cursor:pointer;background:var(--red);color:#fff;font-size:13px;font-weight:800;letter-spacing:.04em;box-shadow:0 14px 34px rgba(183,92,82,.5);animation:liveBannerIn .4s ease}
 .live-banner:hover{filter:brightness(1.08);transform:translateY(-2px);transition:transform .2s ease}
 @keyframes liveBannerIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-.event-player-stage{width:min(960px,94vw)}
+.event-player-stage{width:min(960px,94vw);position:relative}
+.event-player-status{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff;font-size:15px;line-height:1.5;border-radius:10px;background:rgba(0,0,0,.72);pointer-events:none}
+.event-player-status a{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;color:#fff;font-weight:700;padding:10px 20px;border:1px solid #fff;border-radius:999px;text-decoration:none}
+.event-player-link{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;background:#000}
 .event-player-frame{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000;box-shadow:0 30px 90px rgba(0,0,0,.6);display:block}
 
 /* â”€â”€ Upload form section (single, centered) â”€â”€ */

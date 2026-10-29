@@ -49,6 +49,7 @@ export function resolveMedia(url: string | undefined | null): string {
   if (!url) return '';
   if (url.startsWith('http')) return url;
   if (url.startsWith('/images/')) return url;
+  if (url.startsWith('/live-stream/')) return url; // proxied by Next (next.config.mjs)
   return `${MEDIA_BASE}${url}`;
 }
 

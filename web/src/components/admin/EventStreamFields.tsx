@@ -28,11 +28,11 @@ export function EventStreamFields({ defaults, onUpload }: {
 
   return (
     <>
-      <Field label="Live stream link (optional)" hint="YouTube or Vimeo link for streaming this event." wide>
+      <Field label="Live stream link (optional)" hint="Our stream server (/live-stream/<stream key>/index.m3u8), or a YouTube, Vimeo or HLS link." wide>
         <input
           name="streamUrl"
           defaultValue={defaults?.streamUrl ?? ''}
-          placeholder="https://youtube.com/..."
+          placeholder="/live-stream/ceremony/index.m3u8"
         />
       </Field>
       <Field label="Recording link (optional)" hint="Paste a video URL, or upload an MP4 below." wide>

@@ -1,4 +1,7 @@
 const mediaBase = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api').replace(/\/api$/, '');
+/** MediaMTX HLS server (deploy/mediamtx.yml). Proxied so the stream is served
+ *  from the site's own origin — same protocol, no CORS, no extra public port. */
+const streamOrigin = process.env.STREAM_ORIGIN ?? 'http://localhost:8888';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -32,6 +35,10 @@ const nextConfig = {
       {
         source: '/uploads/:path*',
         destination: `${mediaBase}/uploads/:path*`,
+      },
+      {
+        source: '/live-stream/:path*',
+        destination: `${streamOrigin}/:path*`,
       },
     ];
   },

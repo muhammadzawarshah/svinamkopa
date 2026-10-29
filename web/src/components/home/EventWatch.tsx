@@ -3,16 +3,20 @@
 import { useState } from 'react';
 import { Play, Radio } from 'lucide-react';
 import { StreamPlayer } from '@/components/StreamPlayer';
+import { useLivePoll } from '@/lib/live-status';
 import type { WeddingEvent } from '@/lib/types';
 
 /** Per-event "watch" control: a live button while streaming, otherwise a
- *  "watch recording" button once a recording is available. */
+ *  "watch recording" button once a recording is available. The live link is
+ *  never offered as a recording — before the event it would only show a
+ *  stream that hasn't started. Live status is re-checked while the page is open. */
 export function EventWatch({ event }: { event: WeddingEvent }) {
   const [open, setOpen] = useState(false);
+  const latest = useLivePoll<WeddingEvent[] | null>('/wedding/events', null)?.find((e) => e.id === event.id) ?? event;
 
-  const live = event.isLive === true && Boolean(event.streamUrl?.trim());
-  const recordingUrl = event.recordingUrl?.trim() || (!event.isLive ? event.streamUrl?.trim() : '') || '';
-  const url = live ? (event.streamUrl as string) : recordingUrl;
+  const streamUrl = latest.streamUrl?.trim() ?? '';
+  const live = latest.isLive === true && Boolean(streamUrl);
+  const url = live ? streamUrl : latest.recordingUrl?.trim() ?? '';
 
   if (!url) return null;
 

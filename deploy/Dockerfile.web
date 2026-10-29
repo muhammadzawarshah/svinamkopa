@@ -8,6 +8,10 @@ COPY web/ ./
 # the URL a *visitor's browser* can reach, not a container name.
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+# Where the web container reaches the stream server (compose service name).
+# Unlike the API URL this is server-side only: guests load /live-stream/.
+ARG STREAM_ORIGIN=http://wedding_studio-stream:8888
+ENV STREAM_ORIGIN=$STREAM_ORIGIN
 RUN npm run build
 
 FROM node:22-alpine AS runtime

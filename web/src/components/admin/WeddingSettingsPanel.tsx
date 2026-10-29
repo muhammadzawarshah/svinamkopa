@@ -112,8 +112,8 @@ export function WeddingSettingsPanel({ wedding, onSave, onUpload }: {
         <Field label="Google Maps link" hint="Paste the venue's Google Maps share URL." wide>
           <input name="mapUrl" defaultValue={wedding?.mapUrl ?? ''} placeholder="https://maps.google.com/..." />
         </Field>
-        <Field label="Live stream URL" hint="HLS .m3u8, YouTube, Vimeo, or MP4 link for the live broadcast." wide>
-          <input name="streamUrl" defaultValue={wedding?.streamUrl ?? ''} placeholder="https://..." />
+        <Field label="Live stream URL" hint="Our stream server: /live-stream/<stream key>/index.m3u8 — or a YouTube, Vimeo, HLS .m3u8 or MP4 link." wide>
+          <input name="streamUrl" defaultValue={wedding?.streamUrl ?? ''} placeholder="/live-stream/our-wedding/index.m3u8" />
         </Field>
         <Field label="Live broadcast title" hint="Heading shown above the live player." wide>
           <input name="liveTitle" defaultValue={wedding?.liveTitle ?? ''} placeholder="e.g. Wedding ceremony — live" />

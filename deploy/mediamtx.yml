@@ -1,0 +1,53 @@
+# MediaMTX — the self-hosted live stream server.
+#
+# A broadcaster (OBS, or a phone app such as Larix) pushes RTMP to :1935; the
+# website plays it back as HLS through its own /live-stream/ route, so guests
+# never talk to this port directly and an HTTPS site never loads plain-HTTP
+# video. Every broadcast is also recorded to /recordings.
+#
+# One server serves every wedding: each one broadcasts to its own path (the
+# stream key) and its site plays /live-stream/<path>/index.m3u8.
+
+logLevel: info
+
+# Watching is open; broadcasting needs the publisher password. Without this,
+# anyone who learns the server address could push their own video onto a
+# couple's live stream. The password below is a placeholder: compose replaces
+# it from STREAM_PUBLISH_PASSWORD (MTX_AUTHINTERNALUSERS_1_PASS).
+authMethod: internal
+authInternalUsers:
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: read
+        path:
+  - user: publisher
+    pass: set-STREAM_PUBLISH_PASSWORD
+    ips: []
+    permissions:
+      - action: publish
+        path:
+
+# Only RTMP in and HLS out are used.
+rtsp: false
+webrtc: false
+srt: false
+
+rtmp: true
+rtmpAddress: :1935
+
+hls: true
+hlsAddress: :8888
+hlsAllowOrigins: ['*']
+# Standard (not low-latency) fMP4 HLS: a few seconds more delay, but it plays
+# on iPhones over plain HTTP — low-latency HLS needs TLS on iOS Safari.
+hlsVariant: fmp4
+
+pathDefaults:
+  record: yes
+  recordPath: /recordings/%path/%Y-%m-%d_%H-%M-%S-%f
+  recordFormat: fmp4
+
+paths:
+  all_others:

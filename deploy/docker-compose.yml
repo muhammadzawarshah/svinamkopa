@@ -51,8 +51,26 @@ services:
     networks:
       - 20260804-094432_internal
 
+  # Live streaming. OBS/phone pushes RTMP to :1935; guests watch through the
+  # web container's /live-stream/ route, so the HLS port is never published.
+  stream:
+    image: bluenviron/mediamtx:1.21.2
+    container_name: wedding_studio-stream
+    restart: unless-stopped
+    environment:
+      # Password the broadcaster must send; see mediamtx.yml.
+      MTX_AUTHINTERNALUSERS_1_PASS: ${STREAM_PUBLISH_PASSWORD:?set STREAM_PUBLISH_PASSWORD}
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+      - stream_recordings:/recordings
+    ports:
+      - "0.0.0.0:1935:1935"
+    networks:
+      - 20260804-094432_internal
+
 volumes:
   studio_uploads:
+  stream_recordings:
 
 networks:
   20260804-094432_internal:

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, Gift, MapPin, Radio } from 'lucide-react';
 import { ActionCard } from '@/components/ActionCard';
 import { GiftModal } from '@/components/home/GiftModal';
+import { StreamPlayer } from '@/components/StreamPlayer';
 import { t, type Lang } from '@/lib/i18n';
 import type { PaymentMethod, WeddingOverview } from '@/lib/types';
 
@@ -18,6 +19,7 @@ export function ActionBand({ overview, paymentMethods, lang = 'en' }: { overview
   const ref = useRef<HTMLElement>(null);
   const [inView, setInView] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
+  const [liveOpen, setLiveOpen] = useState(false);
   const hasGiftOptions = paymentMethods.some((m) => m.active !== false);
 
   useEffect(() => {
@@ -44,6 +46,9 @@ export function ActionBand({ overview, paymentMethods, lang = 'en' }: { overview
         text={t(lang, 'action.liveText')}
         href={overview.streamUrl}
         action={t(lang, 'action.liveAction')}
+        // Plays in the site's own player — opening an HLS (.m3u8) link in a
+        // new tab would just download the playlist.
+        onAction={overview.streamUrl?.trim() ? () => setLiveOpen(true) : undefined}
       />
       <ActionCard
         icon={Gift}
@@ -68,6 +73,13 @@ export function ActionBand({ overview, paymentMethods, lang = 'en' }: { overview
         action={t(lang, 'action.venueAction')}
       />
       {giftOpen && <GiftModal methods={paymentMethods} onClose={() => setGiftOpen(false)} />}
+      {liveOpen && (
+        <StreamPlayer
+          url={overview.streamUrl}
+          title={overview.liveTitle?.trim() || t(lang, 'action.liveTitle')}
+          onClose={() => setLiveOpen(false)}
+        />
+      )}
     </section>
   );
 }
