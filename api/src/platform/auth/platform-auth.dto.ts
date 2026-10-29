@@ -47,3 +47,20 @@ export class ResetPasswordDto {
   @Matches(/(?=.*[A-Za-z])(?=.*\d)/, { message: 'Password must contain a letter and a number' })
   password!: string;
 }
+
+/** The second step of sign-up, sign-in and reset: the challenge and the emailed code. */
+export class VerifyCodeDto {
+  @IsString() @Length(20, 100) challenge!: string;
+  @Matches(/^\d{6}$/, { message: 'Enter the 6-digit code from the email' }) code!: string;
+}
+
+export class ResendCodeDto {
+  @IsString() @Length(20, 100) challenge!: string;
+}
+
+export class ResetWithCodeDto extends VerifyCodeDto {
+  @IsString()
+  @Length(8, 128, { message: 'Password must be at least 8 characters' })
+  @Matches(/(?=.*[A-Za-z])(?=.*\d)/, { message: 'Password must contain a letter and a number' })
+  password!: string;
+}

@@ -133,6 +133,20 @@ export type SessionResult = {
   organization?: PlatformOrganization | null;
 };
 
+/**
+ * What sign-up, sign-in and forgot-password answer with: a code was emailed,
+ * and this challenge plus that code are exchanged for a session.
+ */
+export type CodeChallenge = {
+  otpRequired: true;
+  purpose: 'signup' | 'login' | 'reset';
+  challenge: string;
+  /** The inbox the code went to, partly hidden ("ab***@gmx.co.uk"). */
+  email: string;
+  expiresInMinutes: number;
+  resendInSeconds: number;
+};
+
 /** Which of the two signup shapes the form is asking for. */
 export type AccountType = 'couple' | 'organizer';
 
@@ -375,9 +389,22 @@ export const platformApi = {
     accountType?: AccountType;
     organizationName?: string;
   }) =>
-    request<SessionResult>('/platform/auth/signup', { method: 'POST', body: JSON.stringify(body), auth: false }),
+    request<CodeChallenge>('/platform/auth/signup', { method: 'POST', body: JSON.stringify(body), auth: false }),
   login: (body: { email: string; password: string }) =>
-    request<SessionResult>('/platform/auth/login', { method: 'POST', body: JSON.stringify(body), auth: false }),
+    request<CodeChallenge>('/platform/auth/login', { method: 'POST', body: JSON.stringify(body), auth: false }),
+  /** The second step of sign-up and sign-in: the emailed code for a session. */
+  verifyCode: (challenge: string, code: string) =>
+    request<SessionResult>('/platform/auth/verify-code', {
+      method: 'POST',
+      body: JSON.stringify({ challenge, code }),
+      auth: false,
+    }),
+  resendCode: (challenge: string) =>
+    request<{ sent: true; resendInSeconds: number }>('/platform/auth/resend-code', {
+      method: 'POST',
+      body: JSON.stringify({ challenge }),
+      auth: false,
+    }),
   me: () =>
     request<{
       user: PlatformUser;
@@ -390,9 +417,16 @@ export const platformApi = {
       weddingCount: number;
     }>('/platform/auth/me'),
   forgotPassword: (email: string) =>
-    request<{ sent: true }>('/platform/auth/forgot-password', {
+    request<CodeChallenge>('/platform/auth/forgot-password', {
       method: 'POST',
       body: JSON.stringify({ email }),
+      auth: false,
+    }),
+  /** The emailed reset code plus the new password: sets it and signs in. */
+  resetPasswordWithCode: (challenge: string, code: string, password: string) =>
+    request<SessionResult>('/platform/auth/reset-password-code', {
+      method: 'POST',
+      body: JSON.stringify({ challenge, code, password }),
       auth: false,
     }),
   checkResetToken: (token: string) =>

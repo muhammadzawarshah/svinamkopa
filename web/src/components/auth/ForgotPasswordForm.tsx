@@ -1,22 +1,31 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Mail } from 'lucide-react';
-import { platformApi } from '@/lib/platform-api';
+import { platformApi, type CodeChallenge } from '@/lib/platform-api';
+import { homePathFor, storePlatformSession } from '@/lib/platform-session';
 import { AuthLegal } from './AuthShell';
+import { CodeStep } from './CodeStep';
+import { PasswordField } from './PasswordField';
 import { friendlyAuthError } from './errors';
 
+/** The same rules SignupDto and ResetWithCodeDto enforce. */
+const passwordOk = (value: string) => value.length >= 8 && /[A-Za-z]/.test(value) && /\d/.test(value);
+
 /**
- * Asks for a reset link.
+ * Asks for a reset code, then takes the code and the new password together.
  *
- * The confirmation is deliberately the same whether or not that address has
- * an account — telling someone "no account with that email" turns this form
- * into a way to find out who is a customer.
+ * The next step looks the same whether or not that address has an account —
+ * telling someone "no account with that email" turns this form into a way to
+ * find out who is a customer; a code entered for an unknown address just fails.
  */
 export function ForgotPasswordForm() {
+  const router = useRouter();
   const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
+  const [challenge, setChallenge] = useState<CodeChallenge | null>(null);
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -25,8 +34,7 @@ export function ForgotPasswordForm() {
     setError('');
     setBusy(true);
     try {
-      await platformApi.forgotPassword(email);
-      setSent(true);
+      setChallenge(await platformApi.forgotPassword(email));
     } catch (sendError) {
       setError(friendlyAuthError(sendError));
     } finally {
@@ -34,25 +42,34 @@ export function ForgotPasswordForm() {
     }
   }
 
-  if (sent) {
+  async function reset(code: string) {
+    if (!challenge) return;
+    if (!passwordOk(password)) throw new Error('Password must be at least 8 characters, with a letter and a number.');
+    const result = await platformApi.resetPasswordWithCode(challenge.challenge, code, password);
+    storePlatformSession(result.accessToken, result.user);
+    router.push(homePathFor(result.user));
+  }
+
+  if (challenge) {
     return (
-      <div>
-        <p className="au-eyebrow">Check your email</p>
-        <h1 className="au-title">On its way.</h1>
-        <div aria-live="polite">
-          <p className="au-banner au-banner-ok">
-            If an account exists for {email}, a link to set a new password is on its way. It works
-            for one hour and can be used once.
-          </p>
-        </div>
-        <p className="au-intro">
-          Nothing arrived? Check the spam folder, or{' '}
-          <button type="button" className="au-inlinebtn" onClick={() => setSent(false)}>
-            try a different address
-          </button>.
+      <CodeStep
+        challenge={challenge}
+        onSubmit={reset}
+        onBack={() => { setChallenge(null); setPassword(''); }}
+        canSubmit={passwordOk(password)}
+      >
+        <PasswordField
+          id="new-password"
+          name="new-password"
+          label="New password"
+          value={password}
+          onChange={setPassword}
+          autoComplete="new-password"
+        />
+        <p className="au-code-hint" style={{ margin: 0, textAlign: 'left' }}>
+          At least 8 characters, with a letter and a number.
         </p>
-        <p className="au-alt"><Link href="/login">Back to sign in</Link></p>
-      </div>
+      </CodeStep>
     );
   }
 
@@ -61,7 +78,7 @@ export function ForgotPasswordForm() {
       <p className="au-eyebrow">Password reset</p>
       <h1 className="au-title">Forgotten your password?</h1>
       <p className="au-intro">
-        Type the email you signed up with and we will send you a link to set a new one.
+        Type the email you signed up with and we will send you a 6-digit code to set a new one.
       </p>
 
       <div aria-live="polite">
@@ -96,7 +113,7 @@ export function ForgotPasswordForm() {
             nothing stable to anchor to — which is what threw
             "insertBefore: the node ... is not a child of this node". */}
         {busy && <span className="au-spinner" aria-hidden="true" />}
-        <span>{busy ? 'Sending…' : 'Send me a link'}</span>
+        <span>{busy ? 'Sending…' : 'Send me a code'}</span>
       </button>
 
       <p className="au-alt">

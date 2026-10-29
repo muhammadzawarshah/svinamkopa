@@ -7,17 +7,19 @@ import { BillingModule } from '../billing/billing.module';
 import {
   LoginEventEntity,
   OrganizationEntity,
+  AuthCodeEntity,
   PasswordResetEntity,
   PlatformUserEntity,
   TenantEntity,
 } from '../entities';
 import { TenancyModule } from '../tenancy/tenancy.module';
+import { AuthCodeService } from './auth-code.service';
 import { PlatformAuthController } from './platform-auth.controller';
 import { PlatformAuthService } from './platform-auth.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([PlatformUserEntity, LoginEventEntity, TenantEntity, AccessCodeEntity, OrganizationEntity, WeddingConfigEntity, PasswordResetEntity]),
+    TypeOrmModule.forFeature([PlatformUserEntity, LoginEventEntity, TenantEntity, AccessCodeEntity, OrganizationEntity, WeddingConfigEntity, PasswordResetEntity, AuthCodeEntity]),
     TenancyModule,
     BillingModule,
     JwtModule.registerAsync({
@@ -26,7 +28,7 @@ import { PlatformAuthService } from './platform-auth.service';
     }),
   ],
   controllers: [PlatformAuthController],
-  providers: [PlatformAuthService],
+  providers: [PlatformAuthService, AuthCodeService],
   exports: [PlatformAuthService],
 })
 export class PlatformAuthModule {}

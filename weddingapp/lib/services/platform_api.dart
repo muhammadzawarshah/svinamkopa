@@ -194,7 +194,8 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
 
   // --- accounts -------------------------------------------------------------
 
-  Future<StudioUser> signup({
+  /// Creates the account and emails a code; [verifyCode] turns it into a session.
+  Future<CodeChallenge> signup({
     required String fullName,
     required String email,
     required String password,
@@ -221,10 +222,11 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
               },
             )
             as Map<String, dynamic>;
-    return _adopt(data);
+    return CodeChallenge.fromJson(data);
   }
 
-  Future<StudioUser> login({
+  /// Checks the password and emails the sign-in code (the second step).
+  Future<CodeChallenge> login({
     required String email,
     required String password,
   }) async {
@@ -236,16 +238,63 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
               body: {'email': email, 'password': password},
             )
             as Map<String, dynamic>;
+    return CodeChallenge.fromJson(data);
+  }
+
+  /// The emailed code for a sign-up or sign-in: stores and returns the session.
+  Future<StudioUser> verifyCode(String challenge, String code) async {
+    final data =
+        await _send(
+              'POST',
+              '/platform/auth/verify-code',
+              auth: false,
+              body: {'challenge': challenge, 'code': code},
+            )
+            as Map<String, dynamic>;
     return _adopt(data);
   }
 
-  Future<void> forgotPassword(String email) async {
-    await _send(
-      'POST',
-      '/platform/auth/forgot-password',
-      auth: false,
-      body: {'email': email},
-    );
+  /// Another copy of the code; returns the seconds before the next one is allowed.
+  Future<int> resendCode(String challenge) async {
+    final data =
+        await _send(
+              'POST',
+              '/platform/auth/resend-code',
+              auth: false,
+              body: {'challenge': challenge},
+            )
+            as Map<String, dynamic>;
+    return (data['resendInSeconds'] as num?)?.toInt() ?? 60;
+  }
+
+  /// Emails a 6-digit reset code. The answer looks the same for any address.
+  Future<CodeChallenge> forgotPassword(String email) async {
+    final data =
+        await _send(
+              'POST',
+              '/platform/auth/forgot-password',
+              auth: false,
+              body: {'email': email},
+            )
+            as Map<String, dynamic>;
+    return CodeChallenge.fromJson(data);
+  }
+
+  /// The emailed reset code plus the new password: sets it and signs in.
+  Future<StudioUser> resetPasswordWithCode(
+    String challenge,
+    String code,
+    String password,
+  ) async {
+    final data =
+        await _send(
+              'POST',
+              '/platform/auth/reset-password-code',
+              auth: false,
+              body: {'challenge': challenge, 'code': code, 'password': password},
+            )
+            as Map<String, dynamic>;
+    return _adopt(data);
   }
 
   Future<void> resetPassword(String token, String password) async {
@@ -598,6 +647,41 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
 /// Something the customer needs told, in words they can act on. Every failure
 /// from [PlatformApi] arrives as one of these, so a screen never has to guess
 /// whether it is holding a socket error or a validation message.
+/// What sign-up, sign-in and forgot-password answer with: a code was emailed,
+/// and this challenge plus that code are exchanged for a session.
+class CodeChallenge {
+  const CodeChallenge({
+    required this.purpose,
+    required this.challenge,
+    required this.email,
+    required this.expiresInMinutes,
+    required this.resendInSeconds,
+  });
+
+  factory CodeChallenge.fromJson(Map<String, dynamic> json) {
+    final challenge = (json['challenge'] ?? '').toString();
+    if (challenge.isEmpty) {
+      throw const StudioException('The server did not send a verification code.');
+    }
+    return CodeChallenge(
+      purpose: (json['purpose'] ?? 'login').toString(),
+      challenge: challenge,
+      email: (json['email'] ?? '').toString(),
+      expiresInMinutes: (json['expiresInMinutes'] as num?)?.toInt() ?? 10,
+      resendInSeconds: (json['resendInSeconds'] as num?)?.toInt() ?? 60,
+    );
+  }
+
+  /// 'signup', 'login' or 'reset'.
+  final String purpose;
+  final String challenge;
+
+  /// The inbox the code went to, partly hidden ("ab***@gmx.co.uk").
+  final String email;
+  final int expiresInMinutes;
+  final int resendInSeconds;
+}
+
 class StudioException implements Exception {
   const StudioException(this.message, {this.statusCode});
 

@@ -8,7 +8,7 @@ import 'studio_dashboard_screen.dart';
 
 enum StudioAuthMode { signup, login }
 
-enum _Step { login, email, details, role, forgot, checkEmail, reset }
+enum _Step { login, email, details, role, forgot, checkEmail, reset, code }
 
 class StudioAuthScreen extends StatefulWidget {
   const StudioAuthScreen({
@@ -30,6 +30,10 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
   final _phone = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
+  final _code = TextEditingController();
+
+  /// The emailed-code challenge for the sign-up, sign-in or reset in progress.
+  CodeChallenge? _challenge;
   late _Step _step = widget.resetToken != null
       ? _Step.reset
       : widget.mode == StudioAuthMode.login
@@ -43,7 +47,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
 
   @override
   void dispose() {
-    for (final c in [_email, _name, _phone, _password, _confirm]) {
+    for (final c in [_email, _name, _phone, _password, _confirm, _code]) {
       c.dispose();
     }
     _timer?.cancel();
@@ -71,7 +75,10 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
         _go(_Step.details);
       case _Step.forgot:
       case _Step.checkEmail:
+      case _Step.code:
         _go(_Step.login);
+      case _Step.reset when _challenge != null:
+        _go(_Step.forgot);
       default:
         Navigator.maybePop(context);
     }
@@ -84,6 +91,60 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       RegExp(r'[A-Za-z]').hasMatch(_password.text) &&
       RegExp(r'\d').hasMatch(_password.text);
   void _fail(String message) => setState(() => _error = message);
+  bool _validCode() => RegExp(r'^\d{6}$').hasMatch(_code.text.trim());
+
+  /// Counts down to when another code may be requested.
+  void _startTimer(int seconds) {
+    setState(() => _seconds = seconds);
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || _seconds <= 1) timer.cancel();
+      if (mounted) setState(() => _seconds = (_seconds - 1).clamp(0, seconds));
+    });
+  }
+
+  /// A code is on its way: show the step that asks for it.
+  void _awaitCode(CodeChallenge challenge, _Step step) {
+    _challenge = challenge;
+    _code.clear();
+    _go(step);
+    _startTimer(challenge.resendInSeconds);
+  }
+
+  Future<void> _resendCode() async {
+    final challenge = _challenge;
+    if (challenge == null || _busy || _seconds > 0) return;
+    try {
+      final wait = await PlatformApi.instance.resendCode(challenge.challenge);
+      if (!mounted) return;
+      _code.clear();
+      setState(() => _error = null);
+      _startTimer(wait);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('A new code is on its way.')),
+      );
+    } catch (error) {
+      if (mounted) {
+        _fail(
+          error is StudioException
+              ? error.message
+              : 'The code could not be sent.',
+        );
+      }
+    }
+  }
+
+  /// Signed in: back to whoever asked for it, or on to the dashboard.
+  void _finish() {
+    if (widget.reason != null) {
+      Navigator.pop(context, true);
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const StudioDashboardScreen()),
+      );
+    }
+  }
 
   Future<void> _submit() async {
     if (_busy) return;
@@ -93,6 +154,11 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
         return;
       }
       _go(_Step.details);
+      return;
+    }
+    if ((_step == _Step.code || (_step == _Step.reset && _challenge != null)) &&
+        !_validCode()) {
+      _fail('Enter the 6-digit code from the email');
       return;
     }
     if (_step == _Step.details || _step == _Step.reset) {
@@ -127,6 +193,23 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       _error = null;
     });
     try {
+      if (_step == _Step.code) {
+        await PlatformApi.instance.verifyCode(
+          _challenge!.challenge,
+          _code.text.trim(),
+        );
+        if (mounted) _finish();
+        return;
+      }
+      if (_step == _Step.reset && _challenge != null) {
+        await PlatformApi.instance.resetPasswordWithCode(
+          _challenge!.challenge,
+          _code.text.trim(),
+          _password.text,
+        );
+        if (mounted) _finish();
+        return;
+      }
       if (_step == _Step.reset) {
         await PlatformApi.instance.resetPassword(
           widget.resetToken!,
@@ -182,29 +265,20 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
         if (mounted) _go(_Step.login);
         return;
       }
-      if (_step == _Step.role) {
-        await PlatformApi.instance.signup(
-          fullName: _name.text.trim(),
-          email: _email.text.trim(),
-          password: _password.text,
-          accountType: _accountType,
-          contactNumber: _phone.text.trim(),
-        );
-      } else {
-        await PlatformApi.instance.login(
-          email: _email.text.trim(),
-          password: _password.text,
-        );
-      }
-      if (!mounted) return;
-      if (widget.reason != null) {
-        Navigator.pop(context, true);
-      } else {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const StudioDashboardScreen()),
-        );
-      }
+      // Both answer with a code sent by email; the session comes after it.
+      final challenge = _step == _Step.role
+          ? await PlatformApi.instance.signup(
+              fullName: _name.text.trim(),
+              email: _email.text.trim(),
+              password: _password.text,
+              accountType: _accountType,
+              contactNumber: _phone.text.trim(),
+            )
+          : await PlatformApi.instance.login(
+              email: _email.text.trim(),
+              password: _password.text,
+            );
+      if (mounted) _awaitCode(challenge, _Step.code);
     } catch (error) {
       if (mounted) {
         _fail(
@@ -229,17 +303,13 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       _error = null;
     });
     try {
-      await PlatformApi.instance.forgotPassword(_email.text.trim());
+      final challenge = await PlatformApi.instance.forgotPassword(
+        _email.text.trim(),
+      );
       if (!mounted) return;
-      _go(_Step.checkEmail);
-      setState(() => _seconds = 104);
-      _timer?.cancel();
-      _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (!mounted || _seconds <= 1) {
-          timer.cancel();
-        }
-        if (mounted) setState(() => _seconds = (_seconds - 1).clamp(0, 104));
-      });
+      _password.clear();
+      _confirm.clear();
+      _awaitCode(challenge, _Step.reset);
     } catch (error) {
       if (mounted) {
         _fail(
@@ -260,7 +330,9 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
     bool confirm = false,
     TextInputType? keyboard,
   }) {
-    final id = controller == _email
+    final id = controller == _code
+        ? 'code'
+        : controller == _email
         ? 'email'
         : controller == _name
         ? 'name'
@@ -269,12 +341,16 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
         : confirm
         ? 'confirm'
         : 'password';
-    final last = confirm || (_step == _Step.login && password);
+    final last =
+        confirm ||
+        (_step == _Step.login && password) ||
+        (_step == _Step.code && id == 'code');
     final hint = switch (id) {
       'email' => 'you@example.com',
       'name' => 'Your full name',
       'phone' => '+44 7700 900000',
       'confirm' => 'Enter your password again',
+      'code' => '6-digit code',
       _ => _step == _Step.login ? 'Your password' : 'Create a strong password',
     };
     return Padding(
@@ -304,6 +380,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                 'email' => AutofillHints.email,
                 'name' => AutofillHints.name,
                 'phone' => AutofillHints.telephoneNumber,
+                'code' => AutofillHints.oneTimeCode,
                 _ =>
                   _step == _Step.login
                       ? AutofillHints.password
@@ -319,6 +396,12 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                 FocusScope.of(context).nextFocus();
               }
             },
+            inputFormatters: id == 'code'
+                ? [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(6),
+                  ]
+                : null,
             onChanged: (_) {
               if (password && !confirm) setState(() {});
             },
@@ -731,6 +814,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       _Step.role,
       _Step.reset,
       _Step.checkEmail,
+      _Step.code,
     ].contains(_step);
     final (title, accent, description) = switch (_step) {
       _Step.login => (
@@ -756,7 +840,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       _Step.forgot => (
         'A fresh ',
         'start.',
-        'Enter your email and we will send you a link to reset your password.',
+        'Enter your email and we will send you a 6-digit code to reset your password.',
       ),
       _Step.checkEmail => (
         'Check your\n',
@@ -766,7 +850,16 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       _Step.reset => (
         'Your new\n',
         'password.',
-        'Choose a strong password to keep your memories private.',
+        _challenge != null
+            ? 'Enter the 6-digit code we sent to ${_challenge!.email}, then choose a new password.'
+            : 'Choose a strong password to keep your memories private.',
+      ),
+      _Step.code => (
+        'Check your\n',
+        'inbox.',
+        _challenge?.purpose == 'signup'
+            ? 'We sent a 6-digit code to ${_challenge?.email ?? 'your email'} to confirm it. It works for ${_challenge?.expiresInMinutes ?? 10} minutes.'
+            : 'For your security, we sent a 6-digit sign-in code to ${_challenge?.email ?? 'your email'}. It works for ${_challenge?.expiresInMinutes ?? 10} minutes.',
       ),
     };
     return Theme(
@@ -892,6 +985,14 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                     _email,
                                     keyboard: TextInputType.emailAddress,
                                   ),
+                                if (_step == _Step.code ||
+                                    (_step == _Step.reset &&
+                                        _challenge != null))
+                                  _field(
+                                    '6-digit code',
+                                    _code,
+                                    keyboard: TextInputType.number,
+                                  ),
                                 if (_step == _Step.login)
                                   _field('Password', _password, password: true),
                                 if (_step == _Step.details) ...[
@@ -977,13 +1078,29 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                     switch (_step) {
                                       _Step.login => 'Sign in',
                                       _Step.role => 'Create account',
-                                      _Step.forgot => 'Send reset link',
+                                      _Step.forgot => 'Send reset code',
                                       _Step.reset => 'Save new password',
+                                      _Step.code => 'Verify',
                                       _ => 'Continue',
                                     },
                                     _step == _Step.forgot
                                         ? _sendReset
                                         : _submit,
+                                  ),
+                                if (_step == _Step.code ||
+                                    (_step == _Step.reset &&
+                                        _challenge != null))
+                                  Center(
+                                    child: TextButton(
+                                      onPressed: _busy || _seconds > 0
+                                          ? null
+                                          : _resendCode,
+                                      child: Text(
+                                        _seconds > 0
+                                            ? 'Send a new code in ${_seconds}s'
+                                            : 'Send a new code',
+                                      ),
+                                    ),
                                   ),
                                 if (_step == _Step.login || signup) ...[
                                   const SizedBox(height: 14),

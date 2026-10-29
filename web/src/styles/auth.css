@@ -237,3 +237,14 @@
 @media (prefers-reduced-motion: reduce) {
   .au *, .au *::before, .au *::after { transition: none !important; animation: none !important; }
 }
+
+/* The six-digit code step of sign-up, sign-in and password reset. */
+.au-code-input {
+  font-size: 26px; font-weight: 600; letter-spacing: .5em;
+  text-align: center; padding: 12px 0 12px .5em;
+  font-variant-numeric: tabular-nums;
+}
+.au-code-input::placeholder { letter-spacing: .5em; color: #C9C4BC; }
+.au-code-actions { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; color: var(--muted); }
+.au-back { display: inline-flex; align-items: center; gap: 4px; }
+.au-code-hint { margin: 14px 0 0; text-align: center; font-size: 12px; color: var(--muted); }

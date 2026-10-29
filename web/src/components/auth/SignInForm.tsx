@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Mail, Users } from 'lucide-react';
-import { platformApi } from '@/lib/platform-api';
+import { platformApi, type CodeChallenge } from '@/lib/platform-api';
 import { homePathFor, storePlatformSession } from '@/lib/platform-session';
 import { AuthLegal } from './AuthShell';
+import { CodeStep } from './CodeStep';
 import { PasswordField } from './PasswordField';
 import { friendlyAuthError } from './errors';
 
@@ -19,6 +20,7 @@ function Form() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [challenge, setChallenge] = useState<CodeChallenge | null>(null);
 
   useEffect(() => {
     // Desktop only: autofocus on a phone throws the keyboard up and hides the
@@ -31,14 +33,25 @@ function Form() {
     setError('');
     setBusy(true);
     try {
-      const result = await platformApi.login({ email, password });
-      storePlatformSession(result.accessToken, result.user);
-      // Unchanged: wherever this app already sent people after signing in.
-      router.push(next ?? homePathFor(result.user));
+      // The password is right: the second step is the code emailed to the account.
+      setChallenge(await platformApi.login({ email, password }));
+      setBusy(false);
     } catch (loginError) {
       setError(friendlyAuthError(loginError));
       setBusy(false);
     }
+  }
+
+  async function verify(code: string) {
+    if (!challenge) return;
+    const result = await platformApi.verifyCode(challenge.challenge, code);
+    storePlatformSession(result.accessToken, result.user);
+    // Unchanged: wherever this app already sent people after signing in.
+    router.push(next ?? homePathFor(result.user));
+  }
+
+  if (challenge) {
+    return <CodeStep challenge={challenge} onSubmit={verify} onBack={() => { setChallenge(null); setPassword(''); }} />;
   }
 
   return (

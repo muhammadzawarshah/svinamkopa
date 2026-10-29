@@ -352,6 +352,22 @@ export class AppModule implements OnApplicationBootstrap {
         '"createdAt" timestamptz NOT NULL DEFAULT now())',
     );
     await this.dataSource.query('CREATE INDEX IF NOT EXISTS password_resets_user_idx ON password_resets ("userId")');
+    // Emailed one-time codes for sign-up, sign-in and password reset. Only
+    // hashes are stored; see AuthCodeEntity.
+    await this.dataSource.query(
+      'CREATE TABLE IF NOT EXISTS platform_auth_codes (' +
+        'id uuid PRIMARY KEY DEFAULT uuid_generate_v4(), ' +
+        '"challengeHash" varchar(64) NOT NULL UNIQUE, ' +
+        '"userId" uuid NOT NULL, ' +
+        'purpose varchar(16) NOT NULL, ' +
+        '"codeHash" varchar(64) NOT NULL, ' +
+        'attempts int NOT NULL DEFAULT 0, ' +
+        '"sentAt" timestamptz NOT NULL, ' +
+        '"expiresAt" timestamptz NOT NULL, ' +
+        '"usedAt" timestamptz, ' +
+        '"createdAt" timestamptz NOT NULL DEFAULT now())',
+    );
+    await this.dataSource.query('CREATE INDEX IF NOT EXISTS platform_auth_codes_user_idx ON platform_auth_codes ("userId")');
   }
 
   /**

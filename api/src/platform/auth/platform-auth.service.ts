@@ -15,12 +15,11 @@ import {
   TenantEntity,
 } from '../entities';
 import { AccountType, PlatformRole, TenantStatus } from '../platform.enums';
-import { createHash, randomBytes } from 'crypto';
-import { passwordResetEmail } from '../mail/mail.templates';
-import { MailService } from '../mail/mail.service';
+import { createHash } from 'crypto';
 import { MembershipService } from '../tenancy/membership.service';
 import { SiteProvisioningService } from '../tenancy/site-provisioning.service';
 import { TenantService } from '../tenancy/tenant.service';
+import { AuthCodeService } from './auth-code.service';
 import { ChangePasswordDto, LoginDto, SignupDto } from './platform-auth.dto';
 import { PLATFORM_TOKEN_TYPE } from './platform-auth.guard';
 
@@ -43,7 +42,7 @@ export class PlatformAuthService {
     @InjectRepository(TenantEntity) private readonly tenantRepo: Repository<TenantEntity>,
     @InjectRepository(OrganizationEntity) private readonly organizations: Repository<OrganizationEntity>,
     @InjectRepository(PasswordResetEntity) private readonly resets: Repository<PasswordResetEntity>,
-    private readonly mail: MailService,
+    private readonly codes: AuthCodeService,
     private readonly tenants: TenantService,
     private readonly provisioning: SiteProvisioningService,
     private readonly memberships: MembershipService,
@@ -181,9 +180,10 @@ export class PlatformAuthService {
     await this.subscriptions.startTrial(tenant.id);
     await this.seedWeddingDetails(tenant.id, workspaceName);
     await this.provisioning.provisionWeddingLogins(tenant, passwordHash, user.id);
-    await this.recordLogin({ user, email, success: true, ...context });
 
-    return { ...(await this.issueToken(user)), tenant: this.publicTenant(tenant) };
+    // The account exists, but no session until the code emailed to it is
+    // entered — that is what proves the address belongs to whoever signed up.
+    return this.codes.start(user, 'signup');
   }
 
   /**
@@ -223,7 +223,7 @@ export class PlatformAuthService {
     // Weddings and businesses share one slug namespace; `uniqueSlug` checks both.
     const slug = await this.tenants.uniqueSlug(businessName);
 
-    const { user, organization } = await this.dataSource.transaction(async (manager) => {
+    const { user } = await this.dataSource.transaction(async (manager) => {
       const created = await manager.save(
         manager.create(PlatformUserEntity, {
           email,
@@ -248,13 +248,7 @@ export class PlatformAuthService {
       await manager.save(created);
       return { user: created, organization: business };
     });
-    await this.recordLogin({ user, email, success: true, ...context });
-
-    return {
-      ...(await this.issueToken(user)),
-      tenant: null,
-      organization: this.publicOrganization(organization),
-    };
+    return this.codes.start(user, 'signup');
   }
 
   async login(dto: LoginDto, context: { ip?: string; userAgent?: string }) {
@@ -266,9 +260,31 @@ export class PlatformAuthService {
       await this.recordLogin({ user: user ?? null, email, success: false, ...context });
       throw new UnauthorizedException('Email or password is incorrect');
     }
+    // The password is right; the second step is the code emailed to the account.
+    return this.codes.start(user, 'login');
+  }
+
+  /**
+   * The second step of sign-up and sign-in: the code from the email turns the
+   * challenge into a session.
+   */
+  async verifyCode(challenge: string, code: string, context: { ip?: string; userAgent?: string }) {
+    const row = await this.codes.consume(challenge, code, ['signup', 'login']);
+    const user = await this.users.findOne({ where: { id: row.userId } });
+    if (!user || !user.active) throw new UnauthorizedException('This account is not available');
+    return this.completeSignIn(user, context);
+  }
+
+  /** Sends a fresh code for a sign-up, sign-in or reset that is waiting on one. */
+  resendCode(challenge: string) {
+    return this.codes.resend(challenge, (id) => this.users.findOne({ where: { id } }));
+  }
+
+  /** Records the sign-in and hands back the session the dashboards expect. */
+  private async completeSignIn(user: PlatformUserEntity, context: { ip?: string; userAgent?: string }) {
     user.lastLoginAt = new Date();
     await this.users.save(user);
-    await this.recordLogin({ user, email, success: true, ...context });
+    await this.recordLogin({ user, email: user.email, success: true, ...context });
 
     const tenant = user.tenantId ? await this.tenantRepo.findOne({ where: { id: user.tenantId } }) : null;
     const organization = user.organizationId
@@ -384,34 +400,21 @@ export class PlatformAuthService {
    * find out who has one. The work is roughly the same either way too, so the
    * timing does not give it away.
    */
-  async forgotPassword(email: string, appUrl: string) {
+  async forgotPassword(email: string) {
     const address = email.trim().toLowerCase();
     const user = await this.users.findOne({ where: { email: address, active: true } }).catch(() => null);
+    // A code by email from the support mailbox; an unknown address gets a
+    // challenge of the same shape that no code will ever match.
+    return user ? this.codes.start(user, 'reset') : this.codes.decoy(address);
+  }
 
-    if (user) {
-      // Any link already outstanding stops working — asking again should not
-      // leave two valid ways in.
-      await this.resets.delete({ userId: user.id });
-
-      const token = randomBytes(32).toString('base64url');
-      await this.resets.save(
-        this.resets.create({
-          userId: user.id,
-          tokenHash: createHash('sha256').update(token).digest('hex'),
-          expiresAt: new Date(Date.now() + RESET_TTL_MINUTES * 60_000),
-        }),
-      );
-      await this.mail.send(
-        passwordResetEmail({
-          to: address,
-          name: user.fullName?.split(' ')[0] ?? null,
-          resetUrl: `${appUrl.replace(/\/$/, '')}/reset-password/${token}`,
-          expiresInMinutes: RESET_TTL_MINUTES,
-        }),
-      );
-    }
-
-    return { sent: true };
+  /** Finishes a reset: the emailed code, then the new password, then a session. */
+  async resetPasswordWithCode(challenge: string, code: string, password: string, context: { ip?: string; userAgent?: string }) {
+    const row = await this.codes.consume(challenge, code, ['reset']);
+    const user = await this.users.findOne({ where: { id: row.userId } });
+    if (!user || !user.active) throw new BadRequestException('This code is no longer valid');
+    await this.applyNewPassword(user, password);
+    return this.completeSignIn(user, context);
   }
 
   /** Whether a reset link is still good, without spending it. */
@@ -433,13 +436,22 @@ export class PlatformAuthService {
     const user = await this.users.findOne({ where: { id: row.userId } });
     if (!user) throw new BadRequestException('This link is no longer valid');
 
+    row.usedAt = new Date();
+    await this.resets.save(row);
+    await this.applyNewPassword(user, password);
+    return this.issueToken(user);
+  }
+
+  /**
+   * Everything a password change does: sessions on every device end, and the
+   * wedding-site logins this account owns move to the new password — otherwise
+   * the old one would still open those dashboards.
+   */
+  private async applyNewPassword(user: PlatformUserEntity, password: string) {
     const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
     user.passwordHash = passwordHash;
     user.tokenVersion += 1;
     await this.users.save(user);
-
-    row.usedAt = new Date();
-    await this.resets.save(row);
 
     await this.provisioning.syncPasswordForUser(user.id, passwordHash);
     if (user.tenantId) {
@@ -448,8 +460,6 @@ export class PlatformAuthService {
         { passwordHash, tokenVersion: () => '"tokenVersion" + 1' },
       );
     }
-
-    return this.issueToken(user);
   }
 
   private async findLiveReset(token: string): Promise<PasswordResetEntity> {

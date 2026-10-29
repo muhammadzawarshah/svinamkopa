@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Heart, Mail, UserRound } from 'lucide-react';
-import { platformApi, type AccountType } from '@/lib/platform-api';
+import { platformApi, type AccountType, type CodeChallenge } from '@/lib/platform-api';
 import { homePathFor, storePlatformSession } from '@/lib/platform-session';
 import { AuthLegal } from './AuthShell';
+import { CodeStep } from './CodeStep';
 import { PasswordField } from './PasswordField';
 import { friendlyAuthError } from './errors';
 
@@ -40,6 +41,7 @@ function Form() {
   const [spaceName, setSpaceName] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [challenge, setChallenge] = useState<CodeChallenge | null>(null);
 
   const isOrganizer = accountType === 'organizer';
   const rules = useMemo(() => RULES.map((rule) => ({ ...rule, ok: rule.met(password) })), [password]);
@@ -63,12 +65,26 @@ function Form() {
         workspaceName: isOrganizer ? undefined : spaceName.trim() || undefined,
         organizationName: isOrganizer ? spaceName.trim() || undefined : undefined,
       });
-      storePlatformSession(result.accessToken, result.user);
-      router.push(next ?? homePathFor(result.user));
+      // The account exists; the code emailed to it confirms the address and opens it.
+      setChallenge(result);
+      setBusy(false);
     } catch (signupError) {
       setError(friendlyAuthError(signupError));
       setBusy(false);
     }
+  }
+
+  async function verify(code: string) {
+    if (!challenge) return;
+    const result = await platformApi.verifyCode(challenge.challenge, code);
+    storePlatformSession(result.accessToken, result.user);
+    router.push(next ?? homePathFor(result.user));
+  }
+
+  if (challenge) {
+    // Back goes to sign in: the account is already created, signing up again
+    // with the same email would be refused.
+    return <CodeStep challenge={challenge} onSubmit={verify} onBack={() => router.push('/login')} />;
   }
 
   return (
