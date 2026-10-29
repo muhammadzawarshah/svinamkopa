@@ -9,31 +9,103 @@ function escape(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
+/** Absolute site address for links and the logo; emails cannot use relative URLs. */
+const SITE_URL = (process.env.APP_URL || 'https://svinamkopa.lv').replace(/\/$/, '');
+
+// The landing page's palette (web/src/styles/landing-sage.css), so an email
+// reads as a page of the same site.
+const C = {
+  page: '#f2f0e9',
+  card: '#fcfaf6',
+  line: '#e5e1d8',
+  ink: '#555c4c',
+  heading: '#3f4537',
+  muted: '#797b73',
+  sage: '#7c8069',
+  sageDark: '#60664f',
+  wash: '#f2f0e9',
+};
+const SERIF = "'Cormorant Garamond', Georgia, 'Times New Roman', serif";
+const SANS = "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
 /**
- * One layout for every message we send. Inline styles and a table-free single
- * column, because that is what survives Outlook and Gmail's clipping alike;
- * anything cleverer is a rendering bug waiting for a customer to report it.
+ * One layout for every message we send, in the site's sage-and-cream style.
+ * Tables and inline styles throughout: that is what Outlook, Gmail and Apple
+ * Mail all render the same way. Web fonts load where the client allows it
+ * (Apple Mail, iOS) and fall back to Georgia and the system sans elsewhere.
  */
-function layout(input: { heading: string; body: string; ctaLabel: string; ctaUrl: string; footer: string }): string {
-  return `<div style="margin:0;padding:24px;background:#f4f2f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e6e2ef;">
-    <div style="padding:26px 30px;background:#17141f;color:#f4f1fa;">
-      <div style="font-size:18px;font-weight:700;letter-spacing:.02em;">Svinamkopa</div>
-    </div>
-    <div style="padding:30px;">
-      <h1 style="margin:0 0 14px;font-size:22px;line-height:1.3;color:#1c1e21;">${input.heading}</h1>
-      <div style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4a4a55;">${input.body}</div>
-      <a href="${input.ctaUrl}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#c9a227;color:#201a05;font-weight:700;font-size:15px;text-decoration:none;">${escape(input.ctaLabel)}</a>
-      <p style="margin:22px 0 0;font-size:13px;line-height:1.6;color:#8b8798;">
+function layout(input: {
+  /** Small capitals above the heading, e.g. "Your invitation". */
+  eyebrow: string;
+  heading: string;
+  body: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  /** Optional line in a soft box under the button, e.g. when a link expires. */
+  note?: string;
+  footer: string;
+  /** Inbox preview text shown next to the subject. */
+  preheader: string;
+}): string {
+  const note = input.note
+    ? `<tr><td style="padding:0 40px 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="padding:14px 18px;background:${C.wash};border-radius:12px;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.muted};text-align:center;">${input.note}</td>
+      </tr></table></td></tr>`
+    : '';
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>${escape(input.heading.replace(/<[^>]+>/g, ''))}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;600&display=swap');
+  @media (max-width: 620px) {
+    .sv-card { border-radius: 0 !important; }
+    .sv-pad { padding-left: 24px !important; padding-right: 24px !important; }
+    .sv-h1 { font-size: 28px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:${C.page};-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escape(input.preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.page};">
+  <tr><td align="center" style="padding:32px 12px;">
+    <table role="presentation" class="sv-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:${C.card};border:1px solid ${C.line};border-radius:20px;overflow:hidden;">
+      <tr><td align="center" style="padding:36px 40px 6px;">
+        <a href="${SITE_URL}" style="text-decoration:none;"><img src="${SITE_URL}/brand/email-logo.jpg" width="96" height="96" alt="Svinamkopa" style="display:block;width:96px;height:96px;border-radius:50%;border:3px solid #ffffff;box-shadow:0 6px 18px rgba(63,69,55,.14);"></a>
+      </td></tr>
+      <tr><td align="center" style="padding:14px 40px 0;font-family:${SERIF};font-size:16px;letter-spacing:6px;color:${C.sage};">&mdash; &#10022; &mdash;</td></tr>
+      <tr><td align="center" class="sv-pad" style="padding:18px 40px 0;font-family:${SANS};font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:${C.sage};">${escape(input.eyebrow)}</td></tr>
+      <tr><td align="center" class="sv-pad" style="padding:12px 40px 0;">
+        <h1 class="sv-h1" style="margin:0;font-family:${SERIF};font-size:34px;line-height:1.15;font-weight:500;color:${C.heading};">${input.heading}</h1>
+      </td></tr>
+      <tr><td class="sv-pad" style="padding:20px 40px 0;font-family:${SANS};font-size:15px;line-height:1.75;color:${C.ink};text-align:center;">${input.body}</td></tr>
+      <tr><td align="center" style="padding:28px 40px 26px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td align="center" bgcolor="${C.sageDark}" style="border-radius:999px;">
+            <a href="${input.ctaUrl}" style="display:inline-block;padding:15px 34px;font-family:${SANS};font-size:15px;font-weight:600;letter-spacing:.3px;color:#ffffff;text-decoration:none;border-radius:999px;">${escape(input.ctaLabel)} &rarr;</a>
+          </td>
+        </tr></table>
+      </td></tr>
+      ${note}
+      <tr><td class="sv-pad" style="padding:14px 40px 34px;font-family:${SANS};font-size:12px;line-height:1.6;color:${C.muted};text-align:center;">
         If the button does not work, paste this into your browser:<br>
-        <span style="word-break:break-all;color:#5b5668;">${input.ctaUrl}</span>
-      </p>
-    </div>
-    <div style="padding:18px 30px;background:#faf9fc;border-top:1px solid #e6e2ef;font-size:12px;line-height:1.6;color:#8b8798;">
-      ${input.footer}
-    </div>
-  </div>
-</div>`;
+        <a href="${input.ctaUrl}" style="color:${C.sageDark};word-break:break-all;">${input.ctaUrl}</a>
+      </td></tr>
+      <tr><td style="padding:0 40px;"><div style="height:1px;line-height:1px;background:${C.line};">&nbsp;</div></td></tr>
+      <tr><td align="center" class="sv-pad" style="padding:24px 40px 30px;font-family:${SANS};font-size:12px;line-height:1.7;color:${C.muted};">
+        <div style="font-family:${SERIF};font-size:20px;color:${C.heading};">Svinamkopa</div>
+        <div style="font-family:${SERIF};font-style:italic;font-size:15px;color:${C.sage};margin:2px 0 12px;">Your story, beautifully together.</div>
+        ${input.footer}<br>
+        <a href="${SITE_URL}" style="color:${C.sageDark};text-decoration:none;">svinamkopa.lv</a>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>`;
 }
 
 /** "Your wedding site is ready" — the couple's invitation from their organiser. */
@@ -61,7 +133,10 @@ export function clientInviteEmail(input: {
         `<p style="margin:0;">Choose a password and it is yours — your guest code, your photos and your schedule, all in one place.</p>`,
       ctaLabel: 'Set up my account',
       ctaUrl: input.inviteUrl,
-      footer: `This link works until ${escape(expires)}. If it has expired, ask your organiser to send a new one.`,
+      eyebrow: 'Your invitation',
+      note: `This link works until <strong>${escape(expires)}</strong>. If it has expired, ask your organiser to send a new one.`,
+      footer: 'You are receiving this because your wedding organiser set up your wedding site on Svinamkopa.',
+      preheader: `${from} set up your wedding site. Choose a password and it is yours.`,
     }),
   };
 }
@@ -91,7 +166,10 @@ export function staffInviteEmail(input: {
         `<p style="margin:0;">You will see the weddings you are put on — and nothing else.</p>`,
       ctaLabel: 'Join the team',
       ctaUrl: input.inviteUrl,
-      footer: `This link works until ${escape(expires)}.`,
+      eyebrow: 'Team invitation',
+      note: `This link works until <strong>${escape(expires)}</strong>.`,
+      footer: 'You are receiving this because a wedding organiser invited you to their team on Svinamkopa.',
+      preheader: `${who} invited you to join ${input.organizationName} on Svinamkopa.`,
     }),
   };
 }
@@ -110,7 +188,9 @@ export function joinedWeddingEmail(input: { to: string; weddingName: string; app
       body: '<p style="margin:0;">Sign in with the password you already use — the wedding is waiting in your dashboard.</p>',
       ctaLabel: 'Sign in',
       ctaUrl: `${input.appUrl}/login`,
+      eyebrow: 'Wedding access',
       footer: 'You are receiving this because a wedding organiser added your account to their wedding.',
+      preheader: `You now have access to ${input.weddingName} on Svinamkopa.`,
     }),
   };
 }
@@ -139,9 +219,10 @@ export function passwordResetEmail(input: {
         '<p style="margin:0;">Someone asked to reset the password on this account. If that was you, choose a new one now.</p>',
       ctaLabel: 'Choose a new password',
       ctaUrl: input.resetUrl,
-      footer:
-        `This link works for ${input.expiresInMinutes} minutes and can be used once. ` +
-        "If you did not ask for it, ignore this email — nothing has changed.",
+      eyebrow: 'Account security',
+      note: `This link works for <strong>${input.expiresInMinutes} minutes</strong> and can be used once.`,
+      footer: 'If you did not ask for this, ignore this email. Your password has not changed.',
+      preheader: 'Choose a new password for your Svinamkopa account.',
     }),
   };
 }
