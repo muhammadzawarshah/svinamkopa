@@ -9,119 +9,71 @@ function escape(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/** Absolute site address for links and the logo; emails cannot use relative URLs. */
+/** Absolute site address for links; emails cannot use relative URLs. */
 const SITE_URL = (process.env.APP_URL || 'https://svinamkopa.lv').replace(/\/$/, '');
 
-// The landing page's palette (web/src/styles/landing-sage.css), so an email
-// reads as a page of the same site.
-const C = {
-  page: '#f2f0e9',
-  card: '#fcfaf6',
-  line: '#e5e1d8',
-  ink: '#555c4c',
-  heading: '#3f4537',
-  muted: '#797b73',
-  sage: '#7c8069',
-  sageDark: '#60664f',
-  wash: '#f2f0e9',
-};
-const SERIF = "'Cormorant Garamond', Georgia, 'Times New Roman', serif";
-const SANS = "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const INK = '#3f4537';
+const MUTED = '#797b73';
+const SAGE = '#60664f';
+const LINE = '#e5e1d8';
+const PAGE = '#f4f2ec';
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const SERIF = "Georgia, 'Times New Roman', serif";
 
 /**
- * One layout for every message we send, in the site's sage-and-cream style.
- * Tables and inline styles throughout: that is what Outlook, Gmail and Apple
- * Mail all render the same way. Web fonts load where the client allows it
- * (Apple Mail, iOS) and fall back to Georgia and the system sans elsewhere.
+ * One light layout for every message: a small logo and name, a white card
+ * with the heading, a few lines and one button or code, and a short footer.
+ * Fluid all the way down (it holds together at a 150px-wide preview pane):
+ * no fixed widths, small padding, and long links break onto the next line.
  */
 function layout(input: {
-  /** Small capitals above the heading, e.g. "Your invitation". */
-  eyebrow: string;
   heading: string;
   body: string;
   /** The button; a code email has none. */
   ctaLabel?: string;
   ctaUrl?: string;
-  /** A one-time code shown large in place of the button. */
+  /** A one-time code shown in place of the button. */
   code?: string;
-  /** Optional line in a soft box under the button, e.g. when a link expires. */
+  /** A short line under the button, e.g. when a link expires. */
   note?: string;
   footer: string;
   /** Inbox preview text shown next to the subject. */
   preheader: string;
 }): string {
   const action = input.code
-    ? `<tr><td align="center" style="padding:26px 40px 22px;">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-          <td align="center" style="padding:18px 30px;background:#ffffff;border:1px solid ${C.line};border-radius:16px;">
-            <div style="font-family:${SANS};font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:${C.sage};margin-bottom:8px;">Your code</div>
-            <div style="font-family:${SERIF};font-size:42px;line-height:1;font-weight:600;letter-spacing:12px;color:${C.heading};padding-left:12px;">${escape(input.code)}</div>
-          </td>
-        </tr></table>
-      </td></tr>`
+    ? `<div style="margin:18px 0;padding:12px 4px;border-radius:10px;background:${PAGE};text-align:center;font-size:22px;line-height:1.2;font-weight:700;letter-spacing:2px;color:${INK};white-space:nowrap;">${escape(input.code)}</div>`
     : input.ctaUrl && input.ctaLabel
-      ? `<tr><td align="center" style="padding:28px 40px 26px;">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-          <td align="center" bgcolor="${C.sageDark}" style="border-radius:999px;">
-            <a href="${input.ctaUrl}" style="display:inline-block;padding:15px 34px;font-family:${SANS};font-size:15px;font-weight:600;letter-spacing:.3px;color:#ffffff;text-decoration:none;border-radius:999px;">${escape(input.ctaLabel)} &rarr;</a>
-          </td>
-        </tr></table>
-      </td></tr>`
+      ? `<p style="margin:18px 0;"><a href="${input.ctaUrl}" style="display:inline-block;max-width:100%;box-sizing:border-box;padding:11px 20px;border-radius:999px;background:${SAGE};color:#ffffff;font-weight:600;text-decoration:none;word-break:break-word;">${escape(input.ctaLabel)}</a></p>`
       : '';
+  const note = input.note ? `<p style="margin:0 0 10px;font-size:13px;color:${MUTED};">${input.note}</p>` : '';
   const fallback = !input.code && input.ctaUrl
-    ? `<tr><td class="sv-pad" style="padding:14px 40px 34px;font-family:${SANS};font-size:12px;line-height:1.6;color:${C.muted};text-align:center;">
-        If the button does not work, paste this into your browser:<br>
-        <a href="${input.ctaUrl}" style="color:${C.sageDark};word-break:break-all;">${input.ctaUrl}</a>
-      </td></tr>`
-    : '<tr><td style="padding:0 0 26px;"></td></tr>';
-  const note = input.note
-    ? `<tr><td style="padding:0 40px 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-        <td style="padding:14px 18px;background:${C.wash};border-radius:12px;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.muted};text-align:center;">${input.note}</td>
-      </tr></table></td></tr>`
+    ? `<p style="margin:0;font-size:12px;color:${MUTED};word-break:break-all;">Or open: <a href="${input.ctaUrl}" style="color:${SAGE};">${input.ctaUrl}</a></p>`
     : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light only">
 <title>${escape(input.heading.replace(/<[^>]+>/g, ''))}</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;600&display=swap');
-  @media (max-width: 620px) {
-    .sv-card { border-radius: 0 !important; }
-    .sv-pad { padding-left: 24px !important; padding-right: 24px !important; }
-    .sv-h1 { font-size: 28px !important; }
-  }
-</style>
 </head>
-<body style="margin:0;padding:0;background:${C.page};-webkit-text-size-adjust:100%;">
+<body style="margin:0;padding:0;background:${PAGE};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escape(input.preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.page};">
-  <tr><td align="center" style="padding:32px 12px;">
-    <table role="presentation" class="sv-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:${C.card};border:1px solid ${C.line};border-radius:20px;overflow:hidden;">
-      <tr><td align="center" style="padding:36px 40px 6px;">
-        <a href="${SITE_URL}" style="text-decoration:none;"><img src="${SITE_URL}/brand/email-logo.jpg" width="96" height="96" alt="Svinamkopa" style="display:block;width:96px;height:96px;border-radius:50%;border:3px solid #ffffff;box-shadow:0 6px 18px rgba(63,69,55,.14);"></a>
-      </td></tr>
-      <tr><td align="center" style="padding:14px 40px 0;font-family:${SERIF};font-size:16px;letter-spacing:6px;color:${C.sage};">&mdash; &#10022; &mdash;</td></tr>
-      <tr><td align="center" class="sv-pad" style="padding:18px 40px 0;font-family:${SANS};font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:${C.sage};">${escape(input.eyebrow)}</td></tr>
-      <tr><td align="center" class="sv-pad" style="padding:12px 40px 0;">
-        <h1 class="sv-h1" style="margin:0;font-family:${SERIF};font-size:34px;line-height:1.15;font-weight:500;color:${C.heading};">${input.heading}</h1>
-      </td></tr>
-      <tr><td class="sv-pad" style="padding:20px 40px 0;font-family:${SANS};font-size:15px;line-height:1.75;color:${C.ink};text-align:center;">${input.body}</td></tr>
-      ${action}
-      ${note}
-      ${fallback}
-      <tr><td style="padding:0 40px;"><div style="height:1px;line-height:1px;background:${C.line};">&nbsp;</div></td></tr>
-      <tr><td align="center" class="sv-pad" style="padding:24px 40px 30px;font-family:${SANS};font-size:12px;line-height:1.7;color:${C.muted};">
-        <div style="font-family:${SERIF};font-size:20px;color:${C.heading};">Svinamkopa</div>
-        <div style="font-family:${SERIF};font-style:italic;font-size:15px;color:${C.sage};margin:2px 0 12px;">Your story, beautifully together.</div>
-        ${input.footer}<br>
-        <a href="${SITE_URL}" style="color:${C.sageDark};text-decoration:none;">svinamkopa.lv</a>
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
+<div style="max-width:480px;margin:0 auto;padding:20px 8px;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};word-wrap:break-word;overflow-wrap:break-word;">
+  <div style="text-align:center;margin:0 0 14px;">
+    <a href="${SITE_URL}" style="text-decoration:none;color:${SAGE};">
+      <img src="${SITE_URL}/brand/email-logo.jpg" width="44" height="44" alt="" style="display:inline-block;width:44px;height:44px;border-radius:50%;border:0;">
+      <div style="margin-top:4px;font-family:${SERIF};font-size:16px;color:${SAGE};">Svinamkopa</div>
+    </a>
+  </div>
+  <div style="background:#ffffff;border:1px solid ${LINE};border-radius:12px;padding:20px 16px;">
+    <h1 style="margin:0 0 12px;font-family:${SERIF};font-size:22px;line-height:1.3;font-weight:normal;color:${INK};">${input.heading}</h1>
+    ${input.body}
+    ${action}
+    ${note}
+    ${fallback}
+  </div>
+  <p style="margin:14px 8px 0;text-align:center;font-size:12px;line-height:1.5;color:${MUTED};">${input.footer}<br><a href="${SITE_URL}" style="color:${SAGE};">svinamkopa.lv</a></p>
+</div>
 </body>
 </html>`;
 }
@@ -147,11 +99,10 @@ export function clientInviteEmail(input: {
     html: layout({
       heading: `${escape(input.weddingName)} is ready`,
       body:
-        `<p style="margin:0 0 12px;">${escape(from)} set up your wedding site.</p>` +
+        `<p style="margin:0 0 10px;">${escape(from)} set up your wedding site.</p>` +
         `<p style="margin:0;">Choose a password and it is yours — your guest code, your photos and your schedule, all in one place.</p>`,
       ctaLabel: 'Set up my account',
       ctaUrl: input.inviteUrl,
-      eyebrow: 'Your invitation',
       note: `This link works until <strong>${escape(expires)}</strong>. If it has expired, ask your organiser to send a new one.`,
       footer: 'You are receiving this because your wedding organiser set up your wedding site on Svinamkopa.',
       preheader: `${from} set up your wedding site. Choose a password and it is yours.`,
@@ -180,11 +131,10 @@ export function staffInviteEmail(input: {
     html: layout({
       heading: `Join ${escape(input.organizationName)}`,
       body:
-        `<p style="margin:0 0 12px;">${escape(who)} invited you to help run weddings on Svinamkopa.</p>` +
+        `<p style="margin:0 0 10px;">${escape(who)} invited you to help run weddings on Svinamkopa.</p>` +
         `<p style="margin:0;">You will see the weddings you are put on — and nothing else.</p>`,
       ctaLabel: 'Join the team',
       ctaUrl: input.inviteUrl,
-      eyebrow: 'Team invitation',
       note: `This link works until <strong>${escape(expires)}</strong>.`,
       footer: 'You are receiving this because a wedding organiser invited you to their team on Svinamkopa.',
       preheader: `${who} invited you to join ${input.organizationName} on Svinamkopa.`,
@@ -206,7 +156,6 @@ export function joinedWeddingEmail(input: { to: string; weddingName: string; app
       body: '<p style="margin:0;">Sign in with the password you already use — the wedding is waiting in your dashboard.</p>',
       ctaLabel: 'Sign in',
       ctaUrl: `${input.appUrl}/login`,
-      eyebrow: 'Wedding access',
       footer: 'You are receiving this because a wedding organiser added your account to their wedding.',
       preheader: `You now have access to ${input.weddingName} on Svinamkopa.`,
     }),
@@ -233,11 +182,10 @@ export function passwordResetEmail(input: {
     html: layout({
       heading: 'Set a new password',
       body:
-        `<p style="margin:0 0 12px;">${escape(greeting)}</p>` +
+        `<p style="margin:0 0 10px;">${escape(greeting)}</p>` +
         '<p style="margin:0;">Someone asked to reset the password on this account. If that was you, choose a new one now.</p>',
       ctaLabel: 'Choose a new password',
       ctaUrl: input.resetUrl,
-      eyebrow: 'Account security',
       note: `This link works for <strong>${input.expiresInMinutes} minutes</strong> and can be used once.`,
       footer: 'If you did not ask for this, ignore this email. Your password has not changed.',
       preheader: 'Choose a new password for your Svinamkopa account.',
@@ -245,21 +193,18 @@ export function passwordResetEmail(input: {
   };
 }
 
-const CODE_COPY: Record<'signup' | 'login' | 'reset', { eyebrow: string; heading: string; lead: string; subject: string }> = {
+const CODE_COPY: Record<'signup' | 'login' | 'reset', { heading: string; lead: string; subject: string }> = {
   signup: {
-    eyebrow: 'Welcome to Svinamkopa',
     heading: 'Confirm your email',
     lead: 'Enter this code to confirm your email address and open your new account.',
     subject: 'Your Svinamkopa confirmation code',
   },
   login: {
-    eyebrow: 'Account security',
     heading: 'Your sign-in code',
     lead: 'Enter this code to finish signing in to your account.',
     subject: 'Your Svinamkopa sign-in code',
   },
   reset: {
-    eyebrow: 'Account security',
     heading: 'Reset your password',
     lead: 'Enter this code to choose a new password for your account.',
     subject: 'Your Svinamkopa password reset code',
@@ -291,9 +236,8 @@ ${input.code}
       `The code works for ${input.expiresInMinutes} minutes and can be used once. ` +
       'If this was not you, ignore this email and nobody can get in without the code.',
     html: layout({
-      eyebrow: copy.eyebrow,
       heading: copy.heading,
-      body: `<p style="margin:0 0 12px;">${escape(greeting)}</p><p style="margin:0;">${escape(copy.lead)}</p>`,
+      body: `<p style="margin:0 0 10px;">${escape(greeting)}</p><p style="margin:0;">${escape(copy.lead)}</p>`,
       code: input.code,
       note: `This code works for <strong>${input.expiresInMinutes} minutes</strong> and can be used once. Never share it with anyone.`,
       footer: 'If you did not ask for this code, ignore this email. Nobody can get in without it.',
