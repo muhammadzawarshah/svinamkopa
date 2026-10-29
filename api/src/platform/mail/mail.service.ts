@@ -1,8 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { createTransport, type Transporter } from 'nodemailer';
+
+/**
+ * Which of the platform's mailboxes a message goes out from: invitations from
+ * invites@, account security (password resets, codes) from support@. Each has
+ * its own SMTP login; anything without a sender uses the default account.
+ */
+export type MailSender = 'invites' | 'security';
 
 export type MailMessage = {
   to: string;
+  sender?: MailSender;
   subject: string;
   /** Plain text, always sent — some clients and most filters prefer it. */
   text: string;
@@ -19,10 +28,9 @@ export type MailResult = {
 /**
  * Outbound email.
  *
- * Deliberately written against the providers' HTTP APIs with the platform's
- * own `fetch` rather than an SMTP library: it adds no dependency to install or
- * keep patched, and a hosted API key is easier to rotate than SMTP credentials
- * on a box we do not control.
+ * Resend and SendGrid are called over their HTTP APIs with the platform's own
+ * `fetch`. SMTP (nodemailer) is the third option, for a mailbox on the
+ * platform's own domain such as no-reply@svinamkopa.lv hosted by Mango Mail.
  *
  * Sending is always best-effort. Nothing in the product blocks on an email
  * going out — an invitation is created and its link returned to the organiser
@@ -44,14 +52,43 @@ export class MailService {
     return this.config.get<string>('SENDGRID_API_KEY')?.trim();
   }
 
+  private get smtpHost() {
+    return this.config.get<string>('SMTP_HOST')?.trim();
+  }
+
+  private readonly smtpTransports = new Map<string, Transporter>();
+
+  /** The sender's own setting (SMTP_INVITES_USER…), else the default one (SMTP_USER…). */
+  private senderSetting(sender: MailSender | undefined, key: string): string | undefined {
+    const own = sender ? this.config.get<string>(key.replace(/^(SMTP|MAIL)_/, `$1_${sender.toUpperCase()}_`))?.trim() : undefined;
+    return own || this.config.get<string>(key)?.trim();
+  }
+
+  /** One transport per SMTP login, built on first use; port 465 is implicit TLS, anything else STARTTLS. */
+  private smtp(sender: MailSender | undefined): Transporter {
+    const user = this.senderSetting(sender, 'SMTP_USER') ?? '';
+    let transport = this.smtpTransports.get(user);
+    if (!transport) {
+      const port = Number(this.config.get<string>('SMTP_PORT') ?? 465);
+      transport = createTransport({
+        host: this.smtpHost,
+        port,
+        secure: port === 465,
+        auth: { user, pass: this.senderSetting(sender, 'SMTP_PASS') },
+      });
+      this.smtpTransports.set(user, transport);
+    }
+    return transport;
+  }
+
   /** `Name <address>` the mail goes out as. */
-  private get from(): string {
-    return this.config.get<string>('MAIL_FROM')?.trim() || 'Wedding Studio <onboarding@resend.dev>';
+  private from(sender?: MailSender): string {
+    return this.senderSetting(sender, 'MAIL_FROM') || 'Svinamkopa <onboarding@resend.dev>';
   }
 
   /** Lets callers tell an organiser whether a copy was actually emailed. */
   get configured(): boolean {
-    return !!(this.resendKey || this.sendgridKey);
+    return !!(this.resendKey || this.sendgridKey || this.smtpHost);
   }
 
   async send(message: MailMessage): Promise<MailResult> {
@@ -62,7 +99,11 @@ export class MailService {
       return { sent: false, reason: 'no-provider' };
     }
     try {
-      const result = this.resendKey ? await this.sendResend(message) : await this.sendSendgrid(message);
+      const result = this.resendKey
+        ? await this.sendResend(message)
+        : this.sendgridKey
+          ? await this.sendSendgrid(message)
+          : await this.sendSmtp(message);
       if (!result.sent) this.logger.warn(`Mail to ${message.to} failed: ${result.reason}`);
       return result;
     } catch (error) {
@@ -72,12 +113,24 @@ export class MailService {
     }
   }
 
+  private async sendSmtp(message: MailMessage): Promise<MailResult> {
+    const info = await this.smtp(message.sender).sendMail({
+      from: this.from(message.sender),
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    });
+    if (info.rejected.length === 0) return { sent: true };
+    return { sent: false, reason: `smtp rejected: ${info.response}` };
+  }
+
   private async sendResend(message: MailMessage): Promise<MailResult> {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${this.resendKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: this.from,
+        from: this.from(message.sender),
         to: [message.to],
         subject: message.subject,
         text: message.text,
@@ -91,8 +144,8 @@ export class MailService {
   private async sendSendgrid(message: MailMessage): Promise<MailResult> {
     // SendGrid wants the sender split into name and address; parse the same
     // `Name <address>` string the other provider takes verbatim.
-    const match = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(this.from);
-    const from = match ? { name: match[1], email: match[2] } : { email: this.from };
+    const match = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(this.from(message.sender));
+    const from = match ? { name: match[1], email: match[2] } : { email: this.from(message.sender) };
     const response = await fetch('https://api.sendgrid.com/v3/mail/send', {
       method: 'POST',
       headers: { Authorization: `Bearer ${this.sendgridKey}`, 'Content-Type': 'application/json' },

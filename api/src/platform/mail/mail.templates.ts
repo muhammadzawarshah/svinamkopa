@@ -18,7 +18,7 @@ function layout(input: { heading: string; body: string; ctaLabel: string; ctaUrl
   return `<div style="margin:0;padding:24px;background:#f4f2f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e6e2ef;">
     <div style="padding:26px 30px;background:#17141f;color:#f4f1fa;">
-      <div style="font-size:18px;font-weight:700;letter-spacing:.02em;">Wedding Studio</div>
+      <div style="font-size:18px;font-weight:700;letter-spacing:.02em;">Svinamkopa</div>
     </div>
     <div style="padding:30px;">
       <h1 style="margin:0 0 14px;font-size:22px;line-height:1.3;color:#1c1e21;">${input.heading}</h1>
@@ -48,6 +48,7 @@ export function clientInviteEmail(input: {
   const expires = input.expiresAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   return {
     to: input.to,
+    sender: 'invites',
     subject: `Your wedding site for ${input.weddingName} is ready`,
     text:
       `${from} set up your wedding site for ${input.weddingName}.\n\n` +
@@ -77,15 +78,16 @@ export function staffInviteEmail(input: {
   const expires = input.expiresAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   return {
     to: input.to,
-    subject: `Join ${input.organizationName} on Wedding Studio`,
+    sender: 'invites',
+    subject: `Join ${input.organizationName} on Svinamkopa`,
     text:
-      `${who} invited you to join ${input.organizationName} on Wedding Studio.\n\n` +
+      `${who} invited you to join ${input.organizationName} on Svinamkopa.\n\n` +
       `Choose a password to get started:\n${input.inviteUrl}\n\n` +
       `This link works until ${expires}.`,
     html: layout({
       heading: `Join ${escape(input.organizationName)}`,
       body:
-        `<p style="margin:0 0 12px;">${escape(who)} invited you to help run weddings on Wedding Studio.</p>` +
+        `<p style="margin:0 0 12px;">${escape(who)} invited you to help run weddings on Svinamkopa.</p>` +
         `<p style="margin:0;">You will see the weddings you are put on — and nothing else.</p>`,
       ctaLabel: 'Join the team',
       ctaUrl: input.inviteUrl,
@@ -98,9 +100,10 @@ export function staffInviteEmail(input: {
 export function joinedWeddingEmail(input: { to: string; weddingName: string; appUrl: string }): MailMessage {
   return {
     to: input.to,
+    sender: 'invites',
     subject: `You have been added to ${input.weddingName}`,
     text:
-      `You now have access to ${input.weddingName} on Wedding Studio.\n\n` +
+      `You now have access to ${input.weddingName} on Svinamkopa.\n\n` +
       `Sign in with your existing password:\n${input.appUrl}/login`,
     html: layout({
       heading: `You are on ${escape(input.weddingName)}`,
@@ -122,7 +125,8 @@ export function passwordResetEmail(input: {
   const greeting = input.name ? `Hi ${input.name},` : 'Hi,';
   return {
     to: input.to,
-    subject: 'Set a new Wedding Studio password',
+    sender: 'security',
+    subject: 'Set a new Svinamkopa password',
     text:
       `${greeting}\n\nSomeone asked to reset the password on this account. ` +
       `Choose a new one here:\n${input.resetUrl}\n\n` +
