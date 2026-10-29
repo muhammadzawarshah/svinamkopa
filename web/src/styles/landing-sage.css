@@ -277,11 +277,11 @@
 .sage-home .lp-plan h3 { margin: 0 0 8px; }
 .sage-home .lp-plan-number { color: #8d907f; margin-bottom: 20px; }
 .sage-home .lp-plan-tag { color: #7d8074; }
-.sage-home .lp-pill { position: absolute; top: -13px; right: 20px; background: var(--sage); color: white; border: 0; padding: 5px 14px; border-radius: 99px; }
+.sage-home .lp-pill { position: absolute; top: -13px; left: auto; right: 20px; width: max-content; background: var(--sage); color: white; border: 0; padding: 5px 14px; border-radius: 99px; box-shadow: none; }
 .sage-home .lp-price { margin-top: 15px; color: var(--ink); }
 
 .sage-home .lp-price span, .sage-home .lp-price-note { color: #818374; }
-.sage-home .lp-feats { padding-left: 18px; color: #74796c; margin-block: 20px 28px; }
+.sage-home .lp-feats { padding-left: 0; color: #74796c; margin-block: 20px 28px; }
 .sage-home .lp-feats li::marker { color: var(--sage); }
 .sage-home .lp-plan-foot { margin-top: auto; padding-top: 10px; }
 .sage-home .lp-plan-perf { display: none; }
@@ -391,11 +391,11 @@
   .sage-home .sage-text-link { gap: 8px; }
   .sage-home .sage-hero-leaves { width: 145px; right: -50px; top: -25px; opacity: .4; }
   .sage-home .sage-handwritten { right: 22px; bottom: 25px; }
-  .sage-home .sage-features { gap: 25px 0; }
-  .sage-home .sage-features li { gap: 10px; padding-inline: 12px 0; align-items: flex-start; }
-  .sage-home .sage-features svg { width: 26px; height: 26px; }
-
-  .sage-home .sage-features span { max-width: 115px; }
+  /* Phones: each feature becomes its own small card with the icon above the text,
+     so the title gets the full card width instead of wrapping beside the icon. */
+  .sage-home .sage-features { gap: 12px; padding-block: 28px; }
+  .sage-home .sage-features li:nth-child(n) { flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px 16px; border: 1px solid #ebe7dd; border-radius: 14px; background: #f6f3ec; }
+  .sage-home .sage-features svg { box-sizing: content-box; width: 20px; height: 20px; padding: 10px; border-radius: 50%; background: #fcfaf6; color: var(--sage-dark); }
 
   .sage-home .sage-story { padding: 50px 0; }
   .sage-home .sage-story-grid { grid-template-columns: 1fr; gap: 38px; }
@@ -622,6 +622,7 @@
   flex-direction: column;
 }
 .sage-home .sage-story-intro {
+  margin-top: 20px;
   display: flex;
   flex-direction: column;
   gap: 15px;
@@ -730,8 +731,11 @@
     grid-template-columns: 1fr;
     gap: 40px;
   }
+  /* Stays relative, not static: the arch outline (::before) is absolutely
+     positioned and would otherwise frame the whole page. */
   .sage-home .sage-story-art {
-    position: static;
+    position: relative;
+    top: auto;
     max-width: 320px;
   }
   .sage-home .sage-arch {
@@ -782,6 +786,15 @@
   .sage-home .sage-hero h1 {
     font-size: clamp(26px, 8vw, 44px) !important;
   }
+}
+
+/* Narrow phones: two columns leave each step only a few words per line. */
+@media (max-width: 400px) {
+  .sage-home .sage-steps { grid-template-columns: 1fr; }
+}
+@media (max-width: 330px) {
+  .sage-home .sage-features { grid-template-columns: 1fr; }
+  .sage-home .sage-features li:nth-child(n) { flex-direction: row; align-items: center; }
 }
 
 @media (max-width: 380px) {
