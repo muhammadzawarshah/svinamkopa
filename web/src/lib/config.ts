@@ -53,6 +53,15 @@ export function resolveMedia(url: string | undefined | null): string {
   return `${MEDIA_BASE}${url}`;
 }
 
+/**
+ * Whether next/image can resize this source: files shipped in /public are
+ * served by Next itself. Uploads (already WebP derivatives, proxied or on the
+ * API host) and other absolute URLs are rendered as-is.
+ */
+export function isLocalAsset(src: string): boolean {
+  return src.startsWith('/') && !src.startsWith('//') && !src.startsWith('/uploads/');
+}
+
 export type ImageVariantWidth = 400 | 800 | 1600;
 
 /** Video posters are deterministic files generated next to each uploaded

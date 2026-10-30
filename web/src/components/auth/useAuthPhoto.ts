@@ -11,7 +11,10 @@ const API_URL =
 
 export async function authPhoto(): Promise<string> {
   try {
-    const response = await fetch(`${API_URL}/platform/marketing/images`, { cache: 'no-store' });
+    const response = await fetch(`${API_URL}/platform/marketing/images`, {
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(1500),
+    });
     if (response.ok) {
       const overrides = (await response.json()) as Record<string, string>;
       if (overrides.auth) return overrides.auth;

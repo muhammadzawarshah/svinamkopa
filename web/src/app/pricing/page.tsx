@@ -9,6 +9,7 @@ import { LandingHeader } from '@/components/marketing/LandingHeader';
 import { LandingNavigation } from '@/components/marketing/LandingNavigation';
 import { PricingSection } from '@/components/marketing/PricingSection';
 import { WeddingMemoriesCollage } from '@/components/marketing/WeddingMemoriesCollage';
+import { PhotoImage } from '@/components/marketing/PhotoImage';
 
 import { HeroSessionCta, LandingHeaderActions, LandingHeroCta } from '@/components/marketing/SessionNav';
 import { LandingLangProvider, LandingLangToggle, LandingStoreButtons } from '@/components/marketing/LandingLang';
@@ -45,7 +46,12 @@ function Botanical({ className = '' }: { className?: string }) {
 async function photoSources(): Promise<(key: string, fallback?: string) => string> {
   let overrides: Record<string, string> = {};
   try {
-    const response = await fetch(`${API_URL}/platform/marketing/images`, { cache: 'no-store' });
+    // Cached for a minute and capped at 1.5s: this lookup sits in front of the
+    // first byte of the landing page, so a slow API must not stall it.
+    const response = await fetch(`${API_URL}/platform/marketing/images`, {
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(1500),
+    });
     if (response.ok) overrides = (await response.json()) as Record<string, string>;
   } catch {
     // Keep the shipped images.
@@ -121,7 +127,6 @@ export default async function PricingPage() {
                   alt="Black and white photo of the bride and groom laughing as they walk across the lawn"
                   fill
                   sizes="(max-width: 700px) 75vw, 36vw"
-                  priority
                 />
               </div>
               <Botanical />
@@ -157,9 +162,9 @@ export default async function PricingPage() {
           <div className="sage-container sage-gallery-grid">
             <div className="sage-gallery-copy"><p className="sage-eyebrow">{c.gallery.eyebrow}</p><h2 id="gallery-title">{c.gallery.title1}<br />{c.gallery.title2}</h2><p className="sage-description">{c.gallery.description}</p><a className="sage-button" href="#gallery">{c.gallery.button} <ArrowRight /></a></div>
             <div className="sage-gallery-photos">
-              <figure className="sage-gallery-tall"><Image src={photo('detail', '/marketing/wedding/bride-by-lake.webp')} alt="A bride in her white gown on the lawn beside the lake" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
-              <figure><Image src={photo('ribbon-2', '/marketing/wedding/dance-by-lake.webp')} alt="The couple dancing on the grass beside the lake" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
-              <figure><Image src={photo('venue', '/marketing/wedding/twirl-by-lake.webp')} alt="The groom twirling the bride by the lake" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
+              <figure className="sage-gallery-tall"><PhotoImage src={photo('detail', '/marketing/wedding/bride-by-lake.webp')} alt="A bride in her white gown on the lawn beside the lake" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
+              <figure><PhotoImage src={photo('ribbon-2', '/marketing/wedding/dance-by-lake.webp')} alt="The couple dancing on the grass beside the lake" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
+              <figure><PhotoImage src={photo('venue', '/marketing/wedding/twirl-by-lake.webp')} alt="The groom twirling the bride by the lake" fill sizes="(max-width: 700px) 50vw, 26vw" /></figure>
               <Botanical />
             </div>
           </div>
@@ -167,7 +172,7 @@ export default async function PricingPage() {
             { key: 'ribbon-1', file: 'couple-seesaw', alt: 'The newlyweds playing on a seesaw in the garden' },
             { key: 'ribbon-3', file: 'couple-hammock', alt: 'The couple laughing together in a hammock' },
             { key: 'ribbon-5', file: 'couple-rowing-boat', alt: 'The groom rowing the bride across the lake' },
-          ].map(({ key, file, alt }) => <figure key={key}><Image src={photo(key, `/marketing/wedding/${file}.webp`)} alt={alt} fill sizes="(max-width: 700px) 90vw, 30vw" /></figure>)}</div></details>
+          ].map(({ key, file, alt }) => <figure key={key}><PhotoImage src={photo(key, `/marketing/wedding/${file}.webp`)} alt={alt} fill sizes="(max-width: 700px) 90vw, 30vw" /></figure>)}</div></details>
         </section>
         <WeddingMemoriesCollage memories={[
           { src: photo('hero', '/marketing/wedding/couple-embrace.webp'), alt: 'The groom holding the bride close in the garden', caption: c.memories.captions[0] },
@@ -186,7 +191,7 @@ export default async function PricingPage() {
         <section className="sage-faq" id="faq" aria-labelledby="faq-title"><div className="sage-container sage-faq-grid"><div><p className="sage-eyebrow">{c.faq.eyebrow}</p><h2 id="faq-title">{c.faq.title1}<br />{c.faq.title2}</h2><p className="sage-description">{c.faq.description}</p></div><div>{c.faq.items.map(item => <details key={item.q}><summary>{item.q}<span aria-hidden="true">+</span></summary><p>{item.a}</p></details>)}</div></div></section>
         <section className="sage-closing" aria-labelledby="closing-title">
           <div className="sage-closing-photo">
-            <Image src={photo('venue', '/marketing/wedding/dance-by-lake.webp')} alt="" fill sizes="100vw" />
+            <PhotoImage src={photo('venue', '/marketing/wedding/dance-by-lake.webp')} alt="" fill sizes="100vw" />
           </div>
           <div className="sage-container sage-closing-content">
             <h2 id="closing-title">{c.closing.title1}<br />{c.closing.title2}</h2>

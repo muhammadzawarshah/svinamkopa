@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { Play } from 'lucide-react';
-import { resolveMedia } from '@/lib/config';
+import { isLocalAsset, resolveMedia } from '@/lib/config';
 import { Lightbox } from '@/components/Lightbox';
 import { plainText } from '@/components/FormattedText';
 import type { GalleryItem } from '@/lib/types';
@@ -20,7 +20,13 @@ export function GalleryCard({ item, featured }: { item: GalleryItem; featured: b
       {isVideo ? (
         <video src={src} muted preload="metadata" />
       ) : (
-        <Image src={src} alt={item.title} fill unoptimized />
+        <Image
+          src={src}
+          alt={item.title}
+          fill
+          sizes={featured ? '(max-width: 900px) 100vw, 58vw' : '(max-width: 900px) 100vw, 42vw'}
+          unoptimized={!isLocalAsset(src)}
+        />
       )}
       {isVideo && <span className="gallery-play"><Play size={30} /></span>}
       <figcaption>

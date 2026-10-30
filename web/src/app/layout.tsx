@@ -13,7 +13,7 @@ import '@/styles/workspace.css';
 const serif = Cormorant_Garamond({ subsets: ['latin'], variable: '--font-serif', weight: ['400', '500', '600'], style: ['normal', 'italic'], display: 'swap' });
 const sans = DM_Sans({ subsets: ['latin'], variable: '--font-sans', weight: ['400', '500', '600'], display: 'swap' });
 /** Fraunces — optical-size display face used for the superadmin section headings. */
-const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', weight: ['400', '600', '700'] });
+const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', weight: ['400', '600', '700'], display: 'swap', preload: false });
 /**
  * The fallback title, used by the product pages (pricing, dashboards) and by
  * anything that has not resolved a wedding yet. The wedding-site pages below

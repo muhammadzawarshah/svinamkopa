@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { PhotoImage as Image } from './PhotoImage';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLandingCopy } from './LandingLang';
@@ -56,7 +56,7 @@ export function WeddingMemoriesCollage({ memories }: { memories: Memory[] }) {
             }
           }}
         >
-          <div className="sage-collage-backdrop" aria-hidden="true"><Image src={active.src} alt="" fill sizes="1100px" /></div>
+          <div className="sage-collage-backdrop" aria-hidden="true"><Image src={active.src} alt="" fill sizes="384px" /></div>
           <div className="sage-filmstrip sage-filmstrip-top" aria-hidden="true" />
           <div className="sage-filmstrip sage-filmstrip-bottom" aria-hidden="true" />
           {[1, 2, 3, 4, 5, 6].map((offset, position) => {

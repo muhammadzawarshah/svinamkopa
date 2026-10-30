@@ -3,7 +3,7 @@ import { CalendarDays, Heart, MapPin, Plane } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
 import { TransportButton } from '@/components/home/TransportButton';
 import { GiftButton } from '@/components/home/GiftButton';
-import { resolveMedia } from '@/lib/config';
+import { isLocalAsset, resolveMedia } from '@/lib/config';
 import { t, type Lang } from '@/lib/i18n';
 import type { PaymentMethod, WeddingOverview } from '@/lib/types';
 
@@ -51,13 +51,13 @@ export function Hero({ overview, paymentMethods, lang = 'en' }: { overview: Wedd
   const rawPhoto = overview.heroPhotoUrl?.trim();
   const rawPhoto2 = overview.heroBackgroundUrl?.trim();
   const isLegacyDefault = !rawPhoto || rawPhoto === '/images/couple_login.jpg';
-  const photo = resolveMedia(isLegacyDefault ? '/marketing/landing/hero-sage-hd.webp' : rawPhoto);
+  // The fallbacks ship in this app's /public, so they stay same-origin paths
+  // that next/image can resize; the couple's own photos come from the API.
+  const photo = isLegacyDefault ? '/marketing/landing/hero-sage-hd.webp' : resolveMedia(rawPhoto);
   /** The second frame, when the couple gave one; otherwise a complementary picture. */
-  const photo2 = resolveMedia(
-    !rawPhoto2 || rawPhoto2 === '/images/background.jpg'
-      ? '/marketing/western-sage/detail.webp'
-      : rawPhoto2,
-  );
+  const photo2 = !rawPhoto2 || rawPhoto2 === '/images/background.jpg'
+    ? '/marketing/western-sage/detail.webp'
+    : resolveMedia(rawPhoto2);
 
   return (
     <section className="hero">
@@ -97,7 +97,7 @@ export function Hero({ overview, paymentMethods, lang = 'en' }: { overview: Wedd
         {/* Two frames, pinned at a tilt, with the admission stamp between them. */}
         <div className="hero-frames">
           <figure className="hero-frame hero-frame-a">
-            <Image src={photo} alt={couple} width={440} height={560} priority unoptimized />
+            <Image src={photo} alt={couple} width={440} height={560} sizes="440px" priority unoptimized={!isLocalAsset(photo)} />
             <figcaption>
               <span className="hero-frame-names">{couple}</span>
               <span className="hero-frame-sub">Our adventure begins</span>
@@ -105,7 +105,7 @@ export function Hero({ overview, paymentMethods, lang = 'en' }: { overview: Wedd
           </figure>
 
           <figure className="hero-frame hero-frame-b">
-            <Image src={photo2} alt="" width={440} height={560} unoptimized />
+            <Image src={photo2} alt="" width={440} height={560} sizes="440px" unoptimized={!isLocalAsset(photo2)} />
             <figcaption>
               <span className="hero-frame-names">{couple}</span>
               <span className="hero-frame-sub">Our adventure begins</span>

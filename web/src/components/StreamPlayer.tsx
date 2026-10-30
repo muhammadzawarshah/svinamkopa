@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Hls from 'hls.js';
+import type Hls from 'hls.js';
 import { ExternalLink, X } from 'lucide-react';
 import { resolveMedia } from '@/lib/config';
 
@@ -75,21 +75,32 @@ function HlsVideo({ src }: { src: string }) {
     video.addEventListener('playing', onPlaying);
 
     let hls: Hls | undefined;
-    if (!video.canPlayType('application/vnd.apple.mpegurl') && Hls.isSupported()) {
-      hls = new Hls({ lowLatencyMode: true });
-      hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (!data.fatal) return;
-        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls?.recoverMediaError();
-        else retryLater();
-      });
-      hls.loadSource(src);
-      hls.attachMedia(video);
-    } else {
+    let cancelled = false;
+    const playNatively = () => {
       video.addEventListener('error', retryLater);
       video.src = src;
+    };
+    if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      playNatively();
+    } else {
+      // hls.js is ~500KB, so it is fetched only when a stream is opened in a
+      // browser without native HLS — not with every page that has a player.
+      import('hls.js').then(({ default: Hls }) => {
+        if (cancelled) return;
+        if (!Hls.isSupported()) return playNatively();
+        hls = new Hls({ lowLatencyMode: true });
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (!data.fatal) return;
+          if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls?.recoverMediaError();
+          else retryLater();
+        });
+        hls.loadSource(src);
+        hls.attachMedia(video);
+      }, retryLater);
     }
 
     return () => {
+      cancelled = true;
       clearTimeout(retry);
       video.removeEventListener('playing', onPlaying);
       video.removeEventListener('error', retryLater);

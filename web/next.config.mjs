@@ -5,7 +5,13 @@ const streamOrigin = process.env.STREAM_ORIGIN ?? 'http://localhost:8888';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  images: { unoptimized: true },
+  /**
+   * Images are resized and re-encoded per screen by /_next/image, so a phone
+   * downloads a ~40KB photo instead of the 300KB+ original. Owner-uploaded
+   * `/uploads/...` images are proxied to the API and pass `unoptimized`
+   * where they are rendered.
+   */
+  images: { minimumCacheTTL: 604800 },
   /**
    * The dev-only build indicator sits in the bottom-left corner, which is
    * where the owner's "Site setup / Memories / Dashboard" chip lives — it
@@ -24,6 +30,12 @@ const nextConfig = {
         source: '/banner.webp',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
       },
+      // Shipped artwork. Next serves /public with max-age=0, so without this
+      // every visit re-checks every logo, icon and photo with the server.
+      ...['/marketing/:path*', '/brand/:path*', '/images/:path*'].map(source => ({
+        source,
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      })),
       {
         source: '/couple.jpeg',
         headers: [{ key: 'Cache-Control', value: 'private, max-age=3600, stale-while-revalidate=86400' }],

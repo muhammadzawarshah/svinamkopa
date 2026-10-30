@@ -48,6 +48,9 @@ services:
       - api
     environment:
       NODE_ENV: production
+      # Server-side lookups (landing images, invites) go container-to-container
+      # instead of out through the VPS's public IP and back in.
+      API_INTERNAL_URL: http://wedding_studio-api:4000/api
     ports:
       - "0.0.0.0:8090:3000"
     networks:

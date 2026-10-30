@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { resolveMedia } from '@/lib/config';
+import { isLocalAsset, resolveMedia } from '@/lib/config';
 import { Lightbox } from '@/components/Lightbox';
 import type { FamilyMember } from '@/lib/types';
 
@@ -25,7 +25,13 @@ export function FamilyCard({ member, showRelation }: {
         onClick={() => setOpen(true)}
         aria-label={`View photo of ${member.name}`}
       >
-        <Image src={src} alt={member.name} fill unoptimized />
+        <Image
+          src={src}
+          alt={member.name}
+          fill
+          sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 25vw"
+          unoptimized={!isLocalAsset(src)}
+        />
       </button>
       {showRelation ? <span>{(member.relation ?? '').trim()}</span> : null}
       <h3>{member.name}</h3>

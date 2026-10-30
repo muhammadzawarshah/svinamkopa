@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Heart, LockKeyhole } from 'lucide-react';
 import { SiteLangSwitch } from '@/components/LanguageProvider';
+import { PhotoImage } from '@/components/marketing/PhotoImage';
 
 const PRODUCT_NAME = 'Svinamkopa';
 
@@ -38,7 +39,7 @@ export function AuthShell({
   return (
     <div className="au">
       <aside className="au-panel" aria-hidden="true">
-        <Image src={photo} alt="" fill priority sizes="(max-width: 900px) 1px, 48vw" />
+        <PhotoImage src={photo} alt="" fill priority sizes="(max-width: 900px) 1px, 48vw" />
         <div className="au-panel-inner">
           <Link href="/" className="au-brand" tabIndex={-1}>
             <span className="au-seal">
