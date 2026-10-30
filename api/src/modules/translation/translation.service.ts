@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHash } from 'crypto';
 import { Repository } from 'typeorm';
+import { openRouterOptions } from '../../common/ai-chat';
 import { TranslationCacheEntity } from '../../database/entities';
 
 export const SUPPORTED_LANGS = ['en', 'lv'] as const;
@@ -197,7 +198,8 @@ export class TranslationService {
       method: 'POST',
       headers,
       body: JSON.stringify({
-        model,
+        // OpenRouter: the configured model plus fallbacks for rate limits, and a small reasoning budget.
+        ...(openrouterKey ? openRouterOptions(this.config) : { model }),
         temperature: 0.2,
         response_format: { type: 'json_object' },
         messages: [

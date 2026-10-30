@@ -2,6 +2,37 @@ import { ConfigService } from '@nestjs/config';
 
 export type AiMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 
+/** Tried in order when the chosen OpenRouter model is rate-limited or down. */
+const DEFAULT_FALLBACK_MODELS = 'google/gemini-2.5-flash,openai/gpt-4o-mini';
+/**
+ * Room for "thinking" on top of the answer. Newer Gemini models always reason
+ * first and count it against max_tokens; without this the reply is cut off or
+ * comes back empty.
+ */
+const REASONING_HEADROOM_TOKENS = 1200;
+
+/**
+ * The OpenRouter-only part of a request: the configured model plus fallbacks
+ * OpenRouter switches to on a rate limit or outage, and a small reasoning
+ * budget. Shared with the translation agent.
+ */
+export function openRouterOptions(config: ConfigService): {
+  model: string;
+  models: string[];
+  reasoning: { effort: 'low'; exclude: true };
+} {
+  const model = config.get<string>('OPENROUTER_MODEL', 'google/gemini-2.5-flash').trim();
+  const fallbacks = (config.get<string>('OPENROUTER_FALLBACK_MODELS') ?? DEFAULT_FALLBACK_MODELS)
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+  return {
+    model,
+    models: [model, ...fallbacks.filter((id) => id !== model)],
+    reasoning: { effort: 'low', exclude: true },
+  };
+}
+
 /**
  * One chat completion through OpenRouter, or through OpenAI when only that key
  * is set. Resolves to null when neither key is configured, so callers can fall
@@ -19,9 +50,8 @@ export async function aiChat(
   const endpoint = openrouterKey
     ? 'https://openrouter.ai/api/v1/chat/completions'
     : 'https://api.openai.com/v1/chat/completions';
-  const model = openrouterKey
-    ? config.get<string>('OPENROUTER_MODEL', 'google/gemini-2.5-flash')
-    : config.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
+  const routing = openrouterKey ? openRouterOptions(config) : null;
+  const model = routing?.model ?? config.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${openrouterKey ?? openaiKey}`,
@@ -34,11 +64,11 @@ export async function aiChat(
   const response = await fetch(endpoint, {
     method: 'POST',
     headers,
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(45_000),
     body: JSON.stringify({
-      model,
+      ...(routing ?? { model }),
       temperature: options.temperature ?? 0.3,
-      max_tokens: options.maxTokens ?? 400,
+      max_tokens: (options.maxTokens ?? 400) + (routing ? REASONING_HEADROOM_TOKENS : 0),
       messages,
     }),
   });
