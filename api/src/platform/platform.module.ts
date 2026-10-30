@@ -1,4 +1,5 @@
 import { WorkspaceThemeModule } from './workspace-theme/workspace-theme.module';
+import { AssistantModule } from './assistant/assistant.module';
 import { CustomizationModule } from './customization/customization.module';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { PlatformAdminModule } from './admin/platform-admin.module';
@@ -32,6 +33,7 @@ import { TenantMiddleware } from './tenancy/tenant.middleware';
     PlatformAdminModule,
     CustomerDataModule,
     NotificationsModule,
+    AssistantModule,
   ],
 })
 export class PlatformModule implements NestModule {

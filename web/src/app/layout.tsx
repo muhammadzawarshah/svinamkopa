@@ -4,6 +4,7 @@ import { Cormorant_Garamond, Fraunces, DM_Sans } from 'next/font/google';
 import { WeddingLogoProvider } from '@/components/brand/WeddingLogo';
 import { SubscriberNavigationGuard } from '@/components/platform/SubscriberNavigationGuard';
 import { AccessGate } from '@/components/AccessGate';
+import { SupportAssistant } from '@/components/SupportAssistant';
 import { LanguageProvider } from '@/components/LanguageProvider';
 import { LANG_COOKIE, isLang, type Lang } from '@/lib/i18n';
 import { LANDING_DEFAULT_LANG, LANDING_LANG_COOKIE } from '@/lib/landing-i18n';
@@ -39,7 +40,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang={lang}>
       <body className={`${serif.variable} ${sans.variable} ${fraunces.variable}`}>
         <LanguageProvider initial={lang}>
-          <WeddingLogoProvider><SubscriberNavigationGuard initialRole={initialRole}><AccessGate>{children}</AccessGate></SubscriberNavigationGuard></WeddingLogoProvider>
+          <WeddingLogoProvider><SubscriberNavigationGuard initialRole={initialRole}><AccessGate>{children}</AccessGate><SupportAssistant /></SubscriberNavigationGuard></WeddingLogoProvider>
         </LanguageProvider>
       </body>
     </html>

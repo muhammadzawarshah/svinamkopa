@@ -274,10 +274,12 @@
   box-shadow: 0 14px 34px rgba(108, 117, 92, 0.13);
 }
 
+/* Most story photos are portrait, so the frames are square / 3:2 rather than
+   short and wide — a wide frame cropped them down to dresses and grass. */
 .story-img-wrap {
   position: relative;
   width: 100%;
-  height: 340px;
+  aspect-ratio: 1 / 1;
   border-radius: 10px;
   overflow: hidden;
 }
@@ -315,7 +317,7 @@
 }
 
 .story-card-secondary .story-img-wrap {
-  height: 200px;
+  aspect-ratio: 3 / 2;
   border-radius: 8px;
 }
 
@@ -534,9 +536,6 @@
   .story-hero-arch {
     height: 280px;
     border-radius: 150px 150px 8px 8px;
-  }
-  .story-img-wrap {
-    height: 220px;
   }
   .story-chapter-quote {
     font-size: 14.5px;

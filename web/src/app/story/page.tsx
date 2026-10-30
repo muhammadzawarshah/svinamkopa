@@ -67,8 +67,8 @@ export default async function OurStoryPage() {
                 <div className="story-hero-arch-card">
                   <div className="story-hero-arch">
                     <Image
-                      src="/marketing/wedding/couple-laughing-bw.webp"
-                      alt="Bride and groom laughing together"
+                      src="/marketing/wedding/exchanging-rings.webp"
+                      alt="Bride and groom exchanging rings at the ceremony"
                       fill
                       sizes="(max-width: 900px) 90vw, 45vw"
                       priority
@@ -80,14 +80,14 @@ export default async function OurStoryPage() {
                 <div className="story-hero-secondary-card">
                   <div className="story-hero-secondary-img">
                     <Image
-                      src="/marketing/wedding/couple-embrace.webp"
-                      alt="Couple embracing in the garden"
+                      src="/marketing/wedding/couple-seesaw.webp"
+                      alt="Bride and groom playing on a seesaw in the garden"
                       fill
                       sizes="(max-width: 900px) 90vw, 40vw"
                     />
                   </div>
                   <span className="story-hero-caption">
-                    {lang === 'lv' ? 'Mīlestība un kopības spēks' : 'Love and enduring serenity'}
+                    {lang === 'lv' ? 'Smiekli, rotaļas un kopība' : 'Laughter, play and togetherness'}
                   </span>
                 </div>
               </div>
@@ -133,6 +133,7 @@ export default async function OurStoryPage() {
                           <Image
                             src={chapter.primaryImage.src}
                             alt={chapter.primaryImage.alt}
+                            style={{ objectPosition: chapter.primaryImage.position }}
                             fill
                             sizes="(max-width: 768px) 90vw, 42vw"
                           />
@@ -148,6 +149,7 @@ export default async function OurStoryPage() {
                             <Image
                               src={chapter.secondaryImage.src}
                               alt={chapter.secondaryImage.alt}
+                              style={{ objectPosition: chapter.secondaryImage.position }}
                               fill
                               sizes="(max-width: 768px) 75vw, 32vw"
                             />

@@ -1,0 +1,215 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Fragment, FormEvent, useEffect, useRef, useState } from 'react';
+import { MessageCircle, RotateCcw, Send, Sparkles, X } from 'lucide-react';
+import { API_URL } from '@/lib/config';
+import '@/styles/support-assistant.css';
+
+type Message = { role: 'user' | 'assistant'; content: string };
+type Lang = 'en' | 'lv';
+
+const COPY = {
+  en: {
+    title: 'Svinamkopa assistant',
+    subtitle: 'Here to guide you',
+    welcome: 'Hi! 👋 I can explain how Svinamkopa works: signing in, creating an account, choosing a package and more. I can guide you step by step, but I cannot make changes to your account.',
+    suggestions: ['How do I sign in?', 'How do I buy a package?', 'What packages are there?', 'Do guests need an app?'],
+    placeholder: 'Ask a question…',
+    error: 'Sorry, I could not answer right now. Please try again in a moment.',
+    busy: 'You have asked a lot of questions in a short time. Please wait a few minutes and try again.',
+    restart: 'Start over',
+    open: 'Open the support assistant',
+    close: 'Close the support assistant',
+    send: 'Send',
+  },
+  lv: {
+    title: 'Svinamkopa asistents',
+    subtitle: 'Šeit, lai palīdzētu',
+    welcome: 'Sveiki! 👋 Es varu izskaidrot, kā darbojas Svinamkopa: pieteikšanās, konta izveide, paketes izvēle un vairāk. Es varu jūs vadīt soli pa solim, bet nevaru veikt izmaiņas jūsu kontā.',
+    suggestions: ['Kā pieteikties?', 'Kā iegādāties paketi?', 'Kādas paketes ir pieejamas?', 'Vai viesiem vajag lietotni?'],
+    placeholder: 'Uzdodiet jautājumu…',
+    error: 'Atvainojiet, pašlaik nevaru atbildēt. Lūdzu, mēģiniet vēlreiz pēc brīža.',
+    busy: 'Īsā laikā uzdoti daudzi jautājumi. Lūdzu, uzgaidiet dažas minūtes un mēģiniet vēlreiz.',
+    restart: 'Sākt no jauna',
+    open: 'Atvērt atbalsta asistentu',
+    close: 'Aizvērt atbalsta asistentu',
+    send: 'Sūtīt',
+  },
+} as const;
+
+const STORAGE_KEY = 'support_assistant_chat';
+
+/** Pages that get the assistant. Guest-facing wedding pages are left out: they have their own concierge. */
+const PUBLIC_PATHS = ['/pricing', '/story', '/our-story', '/terms-and-conditions', '/community-guidelines', '/login', '/signup', '/forgot-password', '/reset-password', '/checkout'];
+const DASHBOARD_PATHS = ['/dashboard', '/organizer'];
+/** Full-height chat screens, where the launcher would sit on top of the send button. */
+const HIDDEN_PATHS = ['/organizer/messages'];
+
+const under = (pathname: string, paths: string[]) => paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+
+function pageLang(): Lang {
+  // Marketing pages carry their language on their own wrapper; elsewhere <html lang> is set from the cookie.
+  const lang = document.querySelector('.lp[lang]')?.getAttribute('lang') ?? document.documentElement.lang;
+  return lang === 'lv' ? 'lv' : 'en';
+}
+
+function readSaved(): Message[] {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '[]') as unknown;
+    return Array.isArray(saved) ? saved.filter((m): m is Message => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Turns site paths ("/login") and the support email into links; strips stray markdown the model was asked not to use. */
+function RichText({ text }: { text: string }) {
+  const plain = text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^(\s*)[*-]\s+/gm, '$1• ').replace(/^#+\s*/gm, '');
+  const parts = plain.split(/((?<![\w.])\/[a-z][\w\-/#?=&]*|[\w.+-]+@[\w-]+\.[\w.]+)/gi);
+  return parts.map((part, i) => {
+    if (i % 2 === 0) return <Fragment key={i}>{part}</Fragment>;
+    if (part.includes('@')) return <a key={i} href={`mailto:${part}`}>{part}</a>;
+    const href = part.replace(/[.,]+$/, '');
+    return <Fragment key={i}><Link href={href}>{href}</Link>{part.slice(href.length)}</Fragment>;
+  });
+}
+
+export function SupportAssistant() {
+  const pathname = usePathname() ?? '/';
+  const dashboard = under(pathname, DASHBOARD_PATHS);
+  const visible = !under(pathname, HIDDEN_PATHS) && (pathname === '/' || dashboard || under(pathname, PUBLIC_PATHS));
+
+  const [open, setOpen] = useState(false);
+  const [lang, setLang] = useState<Lang>('en');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => setMessages(readSaved()), []);
+
+  // Follow the site's language switch live: the toggle re-renders the page with a new lang attribute.
+  useEffect(() => {
+    if (!visible) return;
+    const sync = () => setLang(pageLang());
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'], subtree: true });
+    return () => observer.disconnect();
+  }, [visible, pathname]);
+
+  useEffect(() => {
+    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages)); } catch { /* storage blocked: the chat still works */ }
+  }, [messages]);
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
+  }, [messages, sending, open]);
+
+  if (!visible) return null;
+  const t = COPY[lang];
+
+  const toggle = () => {
+    if (!open) {
+      window.setTimeout(() => inputRef.current?.focus(), 50);
+    }
+    setOpen((value) => !value);
+  };
+
+  async function ask(question: string) {
+    const value = question.trim();
+    if (!value || sending) return;
+    setNotice(null);
+    const next: Message[] = [...messages, { role: 'user', content: value.slice(0, 2000) }];
+    setMessages(next);
+    setInput('');
+    setSending(true);
+    try {
+      const response = await fetch(`${API_URL}/assistant/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: next.slice(-12), lang: pageLang(), area: dashboard ? 'dashboard' : 'public' }),
+      });
+      if (response.status === 429) throw new Error('busy');
+      if (!response.ok) throw new Error('failed');
+      const data = (await response.json()) as { reply?: string };
+      setMessages((items) => [...items, { role: 'assistant', content: data.reply?.trim() || t.error }]);
+    } catch (error) {
+      // Not stored as an assistant turn: the error text must not be sent back to the model as history.
+      setMessages((items) => items.slice(0, -1));
+      setInput(value);
+      setNotice(error instanceof Error && error.message === 'busy' ? t.busy : t.error);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void ask(input);
+  };
+
+  return (
+    <div className="chat-widget support-assistant">
+      {open && (
+        <div className="chat-panel" role="dialog" aria-label={t.title}>
+          <div className="chat-header">
+            <div className="chat-header-info">
+              <span className="chat-avatar"><Sparkles size={17} /></span>
+              <div>
+                <strong>{t.title}</strong>
+                <span>{t.subtitle}</span>
+              </div>
+            </div>
+            <div className="sa-header-actions">
+              {messages.length > 0 && (
+                <button className="chat-close" onClick={() => { setMessages([]); setNotice(null); }} aria-label={t.restart} title={t.restart}>
+                  <RotateCcw size={15} />
+                </button>
+              )}
+              <button className="chat-close" onClick={toggle} aria-label={t.close}><X size={18} /></button>
+            </div>
+          </div>
+
+          <div className="chat-messages" ref={listRef} aria-live="polite">
+            <div className="chat-msg">{t.welcome}</div>
+            {messages.length === 0 && (
+              <div className="sa-suggestions">
+                {t.suggestions.map((suggestion) => (
+                  <button key={suggestion} type="button" onClick={() => void ask(suggestion)}>{suggestion}</button>
+                ))}
+              </div>
+            )}
+            {messages.map((message, index) => (
+              <div className={message.role === 'user' ? 'chat-msg guest' : 'chat-msg'} key={index}>
+                {message.role === 'user' ? message.content : <RichText text={message.content} />}
+              </div>
+            ))}
+            {sending && <div className="chat-msg typing">…</div>}
+            {notice && <div className="sa-notice" role="alert">{notice}</div>}
+          </div>
+
+          <form className="chat-input" onSubmit={submit}>
+            <input
+              ref={inputRef}
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              placeholder={t.placeholder}
+              maxLength={2000}
+              disabled={sending}
+            />
+            <button aria-label={t.send} disabled={sending || !input.trim()}><Send size={17} /></button>
+          </form>
+        </div>
+      )}
+
+      <button className={open ? 'chat-launcher open' : 'chat-launcher'} onClick={toggle} aria-label={open ? t.close : t.open}>
+        {open ? <X size={24} /> : <MessageCircle size={26} />}
+      </button>
+    </div>
+  );
+}

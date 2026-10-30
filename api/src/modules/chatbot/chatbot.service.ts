@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Not, IsNull, Repository } from 'typeorm';
+import { aiChat } from '../../common/ai-chat';
 import { AiNoteEntity, FaqEntryEntity, SupportQuestionEntity } from '../../database/entities';
 import { WeddingService } from '../wedding/wedding.service';
 import { AnswerQuestionDto, AskQuestionDto } from './dto/chatbot.dto';
@@ -23,19 +24,15 @@ export class ChatbotService {
   ) {}
 
   async ask(tenantId: string, dto: AskQuestionDto) {
-    const apiKey = this.config.get<string>('OPENAI_API_KEY');
-
     // Preferred path: let the AI answer using live wedding info.
-    if (apiKey) {
-      const aiAnswer = await this.askAi(tenantId, dto.question, apiKey).catch(() => null);
-      if (aiAnswer && !aiAnswer.includes(FORWARD_TOKEN)) {
-        return { answered: true, answer: aiAnswer };
-      }
-      if (aiAnswer && aiAnswer.includes(FORWARD_TOKEN)) {
-        return this.forward(tenantId, dto);
-      }
-      // aiAnswer === null -> AI unavailable, fall through to keyword matching.
+    const aiAnswer = await this.askAi(tenantId, dto.question).catch(() => null);
+    if (aiAnswer && !aiAnswer.includes(FORWARD_TOKEN)) {
+      return { answered: true, answer: aiAnswer };
     }
+    if (aiAnswer && aiAnswer.includes(FORWARD_TOKEN)) {
+      return this.forward(tenantId, dto);
+    }
+    // aiAnswer === null -> no AI key set or the call failed; use keyword matching.
 
     // Fallback: keyword match against admin-managed FAQs only (no dummy data).
     const keywordAnswer = await this.keywordAnswer(tenantId, dto.question);
@@ -160,9 +157,9 @@ export class ChatbotService {
     return lines.join('\n');
   }
 
-  private async askAi(tenantId: string, question: string, apiKey: string): Promise<string> {
+  /** Null when no AI provider is configured. */
+  private async askAi(tenantId: string, question: string): Promise<string | null> {
     const context = await this.buildContext(tenantId);
-    const model = this.config.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
     const system = [
       'You are the friendly assistant on a wedding website, helping invited guests with questions about attending the wedding.',
       '',
@@ -183,29 +180,13 @@ export class ChatbotService {
       context,
     ].join('\n');
 
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0.3,
-        max_tokens: 200,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: question },
-        ],
-      }),
-    });
-
-    if (!response.ok) throw new Error(`OpenAI request failed: ${response.status}`);
-    const data = (await response.json()) as {
-      choices?: { message?: { content?: string } }[];
-    };
-    const text = data.choices?.[0]?.message?.content?.trim();
-    if (!text) throw new Error('Empty AI response');
-    return text;
+    return aiChat(
+      this.config,
+      [
+        { role: 'system', content: system },
+        { role: 'user', content: question },
+      ],
+      { title: 'Svinamkopa Wedding Concierge', temperature: 0.3, maxTokens: 200 },
+    );
   }
 }

@@ -8,11 +8,14 @@ export interface StoryChapter {
     src: string;
     alt: string;
     caption?: string;
+    /** CSS object-position: keeps faces in frame when a portrait photo is cropped. */
+    position?: string;
   };
   secondaryImage?: {
     src: string;
     alt: string;
     caption?: string;
+    position?: string;
   };
 }
 
@@ -58,11 +61,13 @@ export const STORY_DATA: Record<'lv' | 'en', StoryPageContent> = {
         quote: 'Mēs vēlējāmies, lai ceļš līdz mūsu īpašajai dienai būtu tikpat skaists kā pati diena.',
         primaryImage: {
           src: '/marketing/wedding/couple-laughing-bw.webp',
+          position: 'center 40%',
           alt: 'Melnbalts foto ar līgavu un līgavaini smejoties',
           caption: 'Mūsu kāzas, 2026. gada jūlijs',
         },
         secondaryImage: {
           src: '/marketing/wedding/couple-embrace.webp',
+          position: 'center 30%',
           alt: 'Līgavainis apskauj līgavu dārzā',
           caption: 'Mīlestība un miers pirms ceremonijas',
         },
@@ -78,6 +83,7 @@ export const STORY_DATA: Record<'lv' | 'en', StoryPageContent> = {
         ],
         primaryImage: {
           src: '/marketing/wedding/champagne-tower.webp',
+          position: 'center 40%',
           alt: 'Šampanieša tornis un priecīgi viesi',
           caption: 'Kopīgs tosts par jaunu sākumu',
         },
@@ -98,11 +104,13 @@ export const STORY_DATA: Record<'lv' | 'en', StoryPageContent> = {
         quote: 'Vieta, kur idejas pārtop nevainojamos plānos un organizatori var iedzīvināt katra pāra sapni.',
         primaryImage: {
           src: '/marketing/wedding/bride-by-lake.webp',
+          position: 'center 45%',
           alt: 'Līgava baltā kleitā ezera krastā',
           caption: 'Katra detaļa pārdomāta un saskaņota',
         },
         secondaryImage: {
           src: '/marketing/wedding/first-dance-garden.webp',
+          position: 'center 55%',
           alt: 'Pāris dejo dārza ielokā',
           caption: 'Maģiski mirkļi, kas paliek sirdī',
         },
@@ -120,11 +128,13 @@ export const STORY_DATA: Record<'lv' | 'en', StoryPageContent> = {
         quote: 'Mēs palīdzam radīt maģiju. Jūs saglabājat atmiņas. Mūžīgi.',
         primaryImage: {
           src: '/marketing/wedding/couple-rowing-boat.webp',
+          position: 'center 55%',
           alt: 'Līgavainis ved līgavu laivā pa ezeru',
           caption: 'Kopīgs ceļojums mūža garumā',
         },
         secondaryImage: {
           src: '/marketing/wedding/couple-swings.webp',
+          position: 'center 60%',
           alt: 'Pāris sēž dārza šūpolēs',
           caption: 'Sirsnīgs smaids un neviltots prieks',
         },
@@ -139,6 +149,7 @@ export const STORY_DATA: Record<'lv' | 'en', StoryPageContent> = {
         ],
         primaryImage: {
           src: '/marketing/wedding/couple-hammock.webp',
+          position: 'center 70%',
           alt: 'Pāris smejoties guļ šūpuļtīklā',
           caption: 'Miers, prieks un kopā būšana',
         },
@@ -179,11 +190,13 @@ export const STORY_DATA: Record<'lv' | 'en', StoryPageContent> = {
         quote: 'We wanted the journey leading up to our special day to feel just as beautiful as the day itself.',
         primaryImage: {
           src: '/marketing/wedding/couple-laughing-bw.webp',
+          position: 'center 40%',
           alt: 'Black and white photo of the bride and groom laughing together',
           caption: 'Our wedding, July 2026',
         },
         secondaryImage: {
           src: '/marketing/wedding/couple-embrace.webp',
+          position: 'center 30%',
           alt: 'Groom holding bride close in the garden',
           caption: 'Peace and intimacy before the celebration',
         },
@@ -199,6 +212,7 @@ export const STORY_DATA: Record<'lv' | 'en', StoryPageContent> = {
         ],
         primaryImage: {
           src: '/marketing/wedding/champagne-tower.webp',
+          position: 'center 40%',
           alt: 'Champagne tower and joyful guests',
           caption: 'A heartfelt toast to new beginnings',
         },
@@ -219,11 +233,13 @@ export const STORY_DATA: Record<'lv' | 'en', StoryPageContent> = {
         quote: 'A platform where ideas turn into seamless reality, giving planners freedom to create pure magic.',
         primaryImage: {
           src: '/marketing/wedding/bride-by-lake.webp',
+          position: 'center 45%',
           alt: 'A bride in her white gown on the lawn beside the lake',
           caption: 'Every detail planned and perfected',
         },
         secondaryImage: {
           src: '/marketing/wedding/first-dance-garden.webp',
+          position: 'center 55%',
           alt: 'Couple dancing under the trees',
           caption: 'Unforgettable moments of pure joy',
         },
@@ -241,11 +257,13 @@ export const STORY_DATA: Record<'lv' | 'en', StoryPageContent> = {
         quote: 'We help create the magic. You keep the memories. Forever.',
         primaryImage: {
           src: '/marketing/wedding/couple-rowing-boat.webp',
+          position: 'center 55%',
           alt: 'Groom rowing bride across the serene lake',
           caption: 'A lifelong journey begins together',
         },
         secondaryImage: {
           src: '/marketing/wedding/couple-swings.webp',
+          position: 'center 60%',
           alt: 'The couple sitting on garden swings laughing',
           caption: 'Unfiltered laughter and shared memories',
         },
@@ -260,6 +278,7 @@ export const STORY_DATA: Record<'lv' | 'en', StoryPageContent> = {
         ],
         primaryImage: {
           src: '/marketing/wedding/couple-hammock.webp',
+          position: 'center 70%',
           alt: 'Couple laughing together in a hammock',
           caption: 'Comfort, presence, and pure romance',
         },
