@@ -254,6 +254,8 @@
 .sage-home .sage-gallery-photos figure { border-radius: 5px; overflow: hidden; }
 .sage-home figure img { object-fit: cover; }
 .sage-home .sage-gallery-tall { grid-row: span 2; }
+/* The wide gallery tiles crop the photo top and bottom; keep the crop near the top so heads are never cut. */
+.sage-home .sage-gallery-photos figure img { object-position: center 12%; }
 .sage-home .sage-gallery-photos .sage-botanical { right: -90px; bottom: -20px; width: 140px; transform: rotate(15deg); z-index: 1; }
 .sage-home .sage-more { margin-top: 35px; }
 .sage-home .sage-more > summary { cursor: pointer; list-style: none; width: fit-content; margin-left: auto; padding: 10px 0; color: #747866; }
