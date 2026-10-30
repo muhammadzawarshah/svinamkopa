@@ -347,9 +347,6 @@
   .sage-home .lph-navigation { margin-left: auto; }
   .sage-home .lph-menu-toggle { display: grid; place-items: center; padding: 8px; border: 1px solid #dbddcf; border-radius: 50%; color: var(--ink); background: transparent; width: 42px; height: 42px; }
   .sage-home .lph-menu-toggle svg { width: 20px; height: 20px; }
-  .sage-home .lph-nav { display: none; position: absolute; left: 0; right: 0; top: 100%; padding: 16px 28px 24px; background: #fcfaf6; border-bottom: 1px solid #dedfd3; }
-  .sage-home .lph-nav[data-open="true"] { display: grid; gap: 0; }
-  .sage-home .lp-nav-link { min-height: 46px; }
 
   .sage-home .sage-hero-copy { max-width: 420px; }
   .sage-home .sage-hero::after { background: linear-gradient(90deg,#f7f5ef 0%,#f7f5ef 27%,#f7f5efcf 44%,#f7f5ef20 80%); }
@@ -542,9 +539,40 @@
   .sage-home .lph-header-actions { margin-left: auto; }
   .sage-home .lph-menu-toggle { display: grid; place-items: center; width: 42px; height: 42px; padding: 8px; border: 1px solid #d9dbcd; border-radius: 50%; color: var(--ink); background: transparent; }
   .sage-home .lph-menu-toggle svg { width: 20px; height: 20px; }
-  .sage-home .lph-nav { display: none; position: absolute; left: 0; right: 0; top: 100%; padding: 12px 28px 22px; background: #fcfaf6; border-bottom: 1px solid #dedfd3; box-shadow: 0 14px 30px #3a402e14; }
-  .sage-home .lph-nav[data-open="true"] { display: grid; gap: 0; }
-  .sage-home .lp-nav-link { min-height: 46px; font-size: 15px; }
+  /* The links live in a drawer that slides in from the left. backdrop-filter
+     would make the header the containing block for the fixed drawer, so it goes. */
+  .sage-home .lph-header { backdrop-filter: none; background: #fcfaf6; }
+  .sage-home .lph-nav {
+    position: fixed; z-index: 90; top: 0; bottom: 0; left: 0; width: min(320px, 86vw);
+    display: flex; flex-direction: column; align-items: stretch; gap: 0;
+    padding: 0 24px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain;
+    background: #fcfaf6; border-right: 1px solid #e5e1d8; box-shadow: 18px 0 40px #2a2f2214;
+    transform: translateX(-102%); visibility: hidden;
+    transition: transform .34s cubic-bezier(.22,1,.36,1), visibility 0s linear .34s;
+  }
+  .sage-home .lph-nav[data-open="true"] { transform: none; visibility: visible; transition: transform .34s cubic-bezier(.22,1,.36,1); }
+  .sage-home .lph-scrim {
+    position: fixed; z-index: 85; inset: 0; background: #20261e66;
+    opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s;
+  }
+  .sage-home .lph-scrim[data-open="true"] { opacity: 1; visibility: visible; transition: opacity .3s ease; }
+  .sage-home .lph-drawer-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-height: 72px; margin-bottom: 8px; border-bottom: 1px solid #e5e1d8;
+    color: #8c907b; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  }
+  .sage-home .lph-drawer-close { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid #d9dbcd; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+  .sage-home .lph-drawer-close svg { width: 18px; height: 18px; }
+  .sage-home .lph-nav .lp-nav-link { width: 100%; min-height: 52px; padding: 14px 0; font-size: 16px; border-bottom: 1px solid #efece4; }
+  .sage-home .lph-nav .lp-nav-link > span::after { bottom: -6px; }
+}
+.sage-home .lph-drawer-head, .sage-home .lph-scrim { display: none; }
+@media (max-width: 1140px) {
+  .sage-home .lph-drawer-head { display: flex; }
+  .sage-home .lph-scrim { display: block; }
+}
+@media (max-width: 1140px) and (prefers-reduced-motion: reduce) {
+  .sage-home .lph-nav, .sage-home .lph-scrim { transition: none; }
 }
 @media (max-width: 620px) {
   .sage-home .sage-header-inner { padding: 6px 16px; gap: 8px; height: 80px; min-height: 80px; }
@@ -555,7 +583,6 @@
   .sage-home .lph-store { width: 34px; height: 34px; }
   .sage-home .lph-lang button { padding: 6px 6px; font-size: 12px; }
   .sage-home .lph-menu-toggle { width: 36px; height: 36px; }
-  .sage-home .lph-nav { padding-inline: 18px; }
 }
 @media (max-width: 360px) {
   .sage-home .sage-brand-logo { width: 54px; height: 54px; }
@@ -764,7 +791,6 @@
     gap: 6px;
     height: auto;
     min-height: 56px;
-    flex-wrap: wrap;
   }
   .sage-home .sage-brand {
     width: auto !important;
@@ -777,11 +803,6 @@
     height: 42px !important;
     border-width: 2px !important;
     box-shadow: none !important;
-  }
-  .sage-home .lph-nav {
-    position: static;
-    width: 100%;
-    padding: 10px 14px;
   }
   .sage-home .sage-hero h1 {
     font-size: clamp(26px, 8vw, 44px) !important;
@@ -863,3 +884,6 @@
     justify-content: center !important;
   }
 }
+
+/* While the drawer is open the header (its stacking context) sits above every floating widget. */
+.sage-home .lph-header:has(.lph-nav[data-open="true"]) { z-index: 1000; }

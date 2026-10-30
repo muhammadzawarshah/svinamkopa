@@ -46,10 +46,10 @@
 .tc-empty p { max-width:42ch; margin:0; color:var(--pf-muted); font-size:14.5px; line-height:1.8; }
 .tc-empty small { display:flex; justify-content:center; align-items:center; gap:6px; color:var(--pf-muted); font-size:13px; max-width:40ch; margin-top:15px; line-height:1.7; }
 .tc-empty small svg { flex:none; }
-.tc-thread { display:flex; flex-direction:column; min-width:0; min-height:0; }
-.tc-thread-head { display:flex; align-items:center; gap:12px; padding:17px 23px; border-bottom:1px solid var(--pf-line); background:var(--pf-panel); }
+.tc-thread { display:flex; flex-direction:column; min-width:0; min-height:0; width:100%; box-sizing:border-box; }
+.tc-thread-head { display:flex; align-items:center; gap:12px; padding:16px 20px; border-bottom:1px solid var(--pf-line); background:var(--pf-panel); width:100%; box-sizing:border-box; }
 .tc-thread-head h2 { font-size:17px; font-weight:600; margin:0 0 3px; overflow-wrap:anywhere; }
-.tc-thread-head p { margin:0; font-size:13.5px; color:var(--pf-muted); }
+.tc-thread-head p { margin:0; font-size:13.5px; color:var(--pf-muted); display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .tc-thread-lock { margin-left:auto; flex:none; color:#879477; }
 .pf .tc-back { display:none; border:0; background:transparent; color:var(--pf-text); padding:5px; }
 .tc-message-scroll {
@@ -119,14 +119,11 @@
 .pf.pf-workspace-messages .pf-shell { height:100%; display:flex; flex-direction:column; }
 .pf-workspace-messages .studio-topbar { flex-shrink:0; }
 .pf-workspace-messages .studio-workspace-body { position:relative; flex:1; min-height:0; max-width:none; width:100%; margin:0; overflow:hidden; }
-.pf-workspace-messages .studio-rail { position:static; height:100%; min-height:0; }
+@media(min-width:801px) { .pf-workspace-messages .studio-rail { position:static; height:100%; min-height:0; } }
 .pf-workspace-messages .studio-main { display:flex; flex-direction:column; min-height:0; height:100%; max-width:none; margin:0; padding:0; overflow:hidden; }
 .pf-workspace-messages .tc-page { display:flex; flex-direction:column; flex:1; min-height:0; width:100%; max-width:none; margin:0; }
 .pf-workspace-messages .tc-page > .pf-error { flex:none; margin:0; padding:12px 20px; }
 .pf-workspace-messages .team-chat { flex:1; height:auto; min-height:0; width:100%; border:0; border-radius:0; box-shadow:none; }
-@media(max-width:800px) {
-  .pf-workspace-messages .studio-rail.is-open { position:absolute; z-index:40; inset:0 0 auto; height:auto; max-height:100%; overflow:auto; }
-}
 
 .tc-chat-content { display:flex; flex:1; flex-direction:column; min-height:0; }
 .tc-chat-content[hidden] { display:none; }
@@ -552,24 +549,117 @@
 
 
 /* --- Ultra-responsive Mobile Team Chat (down to 150px) --- */
+@media (max-width: 900px) {
+  .team-chat {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .tc-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .tc-thread {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  /* Header section ALWAYS 100% full width */
+  .tc-thread-head {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 12px 16px !important;
+    gap: 10px !important;
+    background: var(--pf-panel, #ffffff) !important;
+    border-bottom: 1px solid var(--pf-line, #e2e6d9) !important;
+    border-radius: 0 !important;
+  }
+  .tc-thread-head-copy {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  .tc-thread-head-copy h2 {
+    font-size: 15.5px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .tc-thread-head-copy p {
+    font-size: 12.5px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .tc-thread-lock {
+    margin-left: auto !important;
+    flex-shrink: 0 !important;
+  }
+  .tc-tabs {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 8px 16px !important;
+    background: var(--pf-panel, #ffffff) !important;
+    border-bottom: 1px solid var(--pf-line, #e2e6d9) !important;
+    border-radius: 0 !important;
+  }
+  .tc-chat-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .tc-message-scroll {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .tc-composer {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .tc-tasks {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 16px 14px 40px !important;
+  }
+}
+
 @media (max-width: 768px) {
   .team-chat {
-    display: block !important;
-    height: calc(100dvh - 120px) !important;
-    min-height: 420px !important;
-    border-radius: 12px;
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    border: 0 !important;
+    border-radius: 0 !important;
   }
   .team-chat[data-conversation="true"] .tc-sidebar {
     display: none !important;
   }
   .team-chat[data-conversation="true"] .tc-thread {
     display: flex !important;
+    flex-direction: column !important;
     height: 100% !important;
+    width: 100% !important;
+    flex: 1 !important;
   }
   .team-chat[data-conversation="false"] .tc-sidebar {
     display: flex !important;
     height: 100% !important;
+    width: 100% !important;
     border-right: 0 !important;
+    flex: 1 !important;
   }
   .team-chat[data-conversation="false"] .tc-thread,
   .team-chat[data-conversation="false"] .tc-empty {
@@ -579,16 +669,13 @@
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
-  }
-  .tc-thread-head {
-    padding: 10px 14px;
-    gap: 8px;
+    flex-shrink: 0 !important;
   }
   .tc-message-scroll {
-    padding: 12px 10px;
+    padding: 12px 14px;
   }
   .tc-composer {
-    padding: 8px 10px;
+    padding: 10px 14px;
   }
 }
 
@@ -611,15 +698,5 @@
   .tc-message {
     max-width: 92%;
     padding: 8px 10px;
-  }
-}
-
-@media (max-width: 200px) {
-  .tc-thread-head h2 {
-    font-size: 13px !important;
-  }
-  .tc-avatar {
-    width: 28px;
-    height: 28px;
   }
 }

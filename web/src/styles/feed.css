@@ -1362,3 +1362,10 @@
   .feed-page .story-viewer-media > p { padding: 68px 48px max(24px, env(safe-area-inset-bottom)); }
   .feed-page .story-viewer-count { bottom: max(12px, env(safe-area-inset-bottom)); }
 }
+
+/* Long translated tab labels ("Nosūtīt dāvanu medusmēnešiem") stacked four lines
+   high in a 64px tab; hold every label to two lines. */
+.feed-page .botnav .mtab-label {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  max-width: 100%; overflow: hidden; line-height: 1.2; text-align: center; overflow-wrap: anywhere;
+}

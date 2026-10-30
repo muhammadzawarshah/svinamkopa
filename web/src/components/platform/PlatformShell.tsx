@@ -29,6 +29,8 @@ import { BrandLogo } from '@/components/brand/BrandLogo';
 import { OnPageEditor } from '@/components/OnPageEditor';
 import { SiteLangSwitch } from '@/components/LanguageProvider';
 import { resolveMedia } from '@/lib/config';
+import { useTableLabels } from '@/lib/use-table-labels';
+import { useDrawer } from '@/lib/use-drawer';
 
 /** Product name — one place, so renaming the business is a one-line change. */
 export const PRODUCT_NAME = 'Svinamkopa';
@@ -58,6 +60,7 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
   const [accountHome, setAccountHome] = useState<{ userId: string; href: string } | null>(null);
   const [ready, setReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  useTableLabels();
   const workspace = /^\/(dashboard|organizer|superadmin|support)(\/|$)/.test(pathname);
 
   const personalColors = useWorkspaceTheme(user?.role === 'organizer_owner' && pathname.startsWith('/organizer') ? user.id : null);
@@ -182,6 +185,9 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
     return () => { active = false; };
   }, [customerWorkspace, user, pathname]);
 
+  // Below 800px the rail is a drawer from the left.
+  useDrawer(menuOpen, () => setMenuOpen(false), '(min-width: 801px)');
+
   const paidHome = customerWorkspace ? paidWeddingHome(customerWorkspace) : accountHome?.userId === user?.id ? accountHome?.href : null;
   const logoHome =
     user?.role === 'platform_super_admin'
@@ -271,20 +277,28 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
           <div className="studio-context"><span />{isSuperAdmin ? 'Platform administration' : isSupport ? 'Support team workspace' : organizer ? (memberRole ? `${memberRole} workspace` : 'Organiser workspace') : 'Your wedding workspace'}</div>
           <div className="studio-top-actions">
             <SiteLangSwitch />
-            <Link href={headerAction.href} className="studio-package-link">
-              <span>{headerAction.label}</span>
-              {headerAction.href.includes('/messages') && unreadChatCount > 0 && (
-                <span className="studio-nav-badge studio-nav-badge-topbar">{unreadChatCount > 99 ? '99+' : unreadChatCount}</span>
-              )}
-              <ArrowUpRight size={15} />
-            </Link>
+            {headerAction && pathname !== headerAction.href && (
+              <Link href={headerAction.href} className="studio-package-link">
+                <span>{headerAction.label}</span>
+                {headerAction.href.includes('/messages') && unreadChatCount > 0 && (
+                  <span className="studio-nav-badge studio-nav-badge-topbar">{unreadChatCount > 99 ? '99+' : unreadChatCount}</span>
+                )}
+                <ArrowUpRight size={15} />
+              </Link>
+            )}
             {ready && user && isOrganizer(user) && <OrganizerNotificationBell key={user.id} />}
             {ready && user && <AccountMenu key={`${user.id}:${pathname}`} user={user} roleLabel={isSuperAdmin ? 'Administrator' : isSupport ? 'Support team' : organizer ? (memberRole ?? 'Wedding organiser') : user.role === 'client' ? 'Wedding client' : 'Wedding owner'} initials={initials(user)} onSignOut={signOut} />}
-            {showRail && <button type="button" className="studio-icon-button studio-menu-toggle" aria-expanded={menuOpen} aria-controls="studio-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20}/> : <Menu size={20}/>}</button>}
+            {showRail && <button type="button" className="studio-icon-button studio-menu-toggle" aria-expanded={menuOpen} aria-controls="studio-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={()=>setMenuOpen(!menuOpen)}><Menu size={20}/></button>}
           </div>
         </header>
         <div className={`studio-workspace-body${!showRail ? ' studio-workspace-full' : ''}`}>
+          {showRail && <div className={`studio-rail-scrim${menuOpen ? ' is-open' : ''}`} aria-hidden="true" onClick={()=>setMenuOpen(false)} />}
           {showRail && <aside className={`studio-rail${!organizer && !isSupport ? ' studio-customer-rail' : ''}${menuOpen ? ' is-open' : ''}`} id="studio-navigation">
+            <div className="studio-rail-head">
+              <span className="studio-brand-icon"><BrandLogo height={36} /></span>
+              <strong>{PRODUCT_NAME}</strong>
+              <button type="button" className="studio-icon-button" aria-label="Close navigation" onClick={()=>setMenuOpen(false)}><X size={18}/></button>
+            </div>
             {!organizer && !isSupport ? (
               <CustomerSidebar
                 workspace={customerWorkspace ? {

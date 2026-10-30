@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { SiteHomeLink } from '@/components/SiteHomeLink';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useEffect, useState } from 'react';
+import { useDrawer } from '@/lib/use-drawer';
 import {
   Bot,
   CalendarDays,
@@ -82,6 +83,9 @@ export function AdminSidebar({ onLogout, canManageAccessCodes = false, can }: {
     return () => observer.disconnect();
   }, [canManageAccessCodes]);
 
+  // Below 800px the sections are a drawer from the left.
+  useDrawer(menuOpen, () => setMenuOpen(false), '(min-width: 801px)');
+
   return (
     <aside className={`admin-sidebar${menuOpen ? ' is-open' : ''}`}>
       <div className="admin-brand">
@@ -91,8 +95,15 @@ export function AdminSidebar({ onLogout, canManageAccessCodes = false, can }: {
           <small>Wedding manager</small>
         </span>
       </div>
-      <button type="button" className="studio-icon-button admin-menu-toggle" aria-controls="wedding-section-nav" aria-expanded={menuOpen} aria-label={menuOpen ? 'Close wedding navigation' : 'Open wedding navigation'} onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20}/> : <Menu size={20}/>}</button>
-      <nav id="wedding-section-nav" aria-label="Wedding sections">
+      <button type="button" className="studio-icon-button admin-menu-toggle" aria-controls="wedding-section-nav" aria-expanded={menuOpen} aria-label={menuOpen ? 'Close wedding navigation' : 'Open wedding navigation'} onClick={()=>setMenuOpen(!menuOpen)}><Menu size={20}/></button>
+      <div className="admin-drawer-scrim" aria-hidden="true" onClick={()=>setMenuOpen(false)} />
+      <div className="admin-drawer" id="wedding-section-nav">
+      <div className="admin-drawer-head">
+        <span className="admin-brand-mark"><BrandLogo height={34} /></span>
+        <strong>Wedding manager</strong>
+        <button type="button" className="studio-icon-button" aria-label="Close wedding navigation" onClick={()=>setMenuOpen(false)}><X size={18}/></button>
+      </div>
+      <nav aria-label="Wedding sections">
         {sections.map(([id, label, Icon]) => (
           <a key={id} href={sectionHref(id)} className={active === id ? 'active' : undefined} aria-current={active === id ? 'location' : undefined} onClick={()=>setMenuOpen(false)}><Icon size={17} />{label}</a>
         ))}
@@ -103,6 +114,7 @@ export function AdminSidebar({ onLogout, canManageAccessCodes = false, can }: {
         )}
         <SiteHomeLink><ChevronLeft size={16} />Back to website</SiteHomeLink>
         <button className="sidebar-signout" onClick={onLogout}><LogOut size={15} />Sign out</button>
+      </div>
       </div>
     </aside>
   );

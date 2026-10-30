@@ -9,6 +9,7 @@ import { MEDIA_BASE, resolveMedia } from '@/lib/config';
 import { useLang } from '@/components/LanguageProvider';
 import { SiteHomeLink } from '@/components/SiteHomeLink';
 import { LangToggle } from '@/components/LangToggle';
+import { useDrawer } from '@/lib/use-drawer';
 
 // Direct Android download served from our own server (see /uploads on the API).
 const APK_URL = `${MEDIA_BASE}/uploads/wedding-app.apk`;
@@ -26,6 +27,9 @@ export function SiteHeader() {
   const { organizationName, organizationLogo } = useWeddingBranding();
   const [open, setOpen] = useState(false);
   const [store, setStore] = useState<null | 'play' | 'apple'>(null);
+
+  // On phones and tablets the nav is a drawer from the left.
+  useDrawer(open, () => setOpen(false), '(min-width: 901px)');
 
   useEffect(() => {
     if (!store) return;
@@ -67,7 +71,12 @@ export function SiteHeader() {
         )}
       </div>
 
-      <nav className={open ? 'nav open' : 'nav'}>
+      <div className={open ? 'nav-scrim open' : 'nav-scrim'} aria-hidden="true" onClick={() => setOpen(false)} />
+      <nav id="site-navigation" className={open ? 'nav open' : 'nav'}>
+        <div className="nav-drawer-head">
+          <WeddingLogo className="site-brand-logo" size={40} alt="" />
+          <button type="button" className="nav-drawer-close" aria-label="Close menu" onClick={() => setOpen(false)}><X size={18} /></button>
+        </div>
         {links.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{t(label)}</a>)}
         <Link href="/memories" onClick={() => setOpen(false)}>{t('nav.memories')}</Link>
         <LangToggle />
@@ -82,7 +91,7 @@ export function SiteHeader() {
           </button>
         </div>
       </nav>
-      <button className="icon-button menu-button" aria-label="Toggle menu" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
+      <button type="button" className="icon-button menu-button" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen(!open)}><Menu /></button>
 
       {store && (
         <div className="store-modal" role="dialog" aria-modal="true" aria-label="Get the app" onClick={() => setStore(null)}>

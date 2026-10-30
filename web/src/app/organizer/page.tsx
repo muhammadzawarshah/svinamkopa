@@ -212,7 +212,7 @@ export default function OrganizerPage() {
                 : `${weddings.length} ${weddings.length === 1 ? 'wedding' : 'weddings'}.${needSetupSentence}`}
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div className="ow-head-actions" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             {/* Managing the team is the owner's job; the API returns 403 for staff. */}
             {canCreate && (
               <Link href="/organizer/team" className="ow-btn ow-btn-quiet">Team</Link>
@@ -262,7 +262,19 @@ export default function OrganizerPage() {
               </article>
               <article className="ow-stat ow-stat-next">
                 <span className="ow-stat-icon"><Clock3 size={22} strokeWidth={1.7} aria-hidden="true" /></span>
-                <div className="ow-stat-main"><p className="ow-stat-value">{stats.nextIn}</p><h2 className="ow-stat-label">Next wedding</h2></div>
+                <div className="ow-stat-main">
+                  <p className="ow-stat-value">
+                    {stats.nextIn.includes(' ') ? (
+                      <>
+                        <span className="ow-stat-num">{stats.nextIn.split(' ')[0]}</span>
+                        <span className="ow-stat-unit"> {stats.nextIn.split(' ')[1]}</span>
+                      </>
+                    ) : (
+                      stats.nextIn
+                    )}
+                  </p>
+                  <h2 className="ow-stat-label">Next wedding</h2>
+                </div>
                 <p className="ow-stat-caption">{soonestId ? 'Until the next celebration' : 'No upcoming date'}</p>
               </article>
             </div>

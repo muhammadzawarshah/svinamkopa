@@ -13,7 +13,10 @@ import {
   Users,
   AlertTriangle,
   Bell,
+  Menu,
+  X,
 } from 'lucide-react';
+import { useDrawer } from '@/lib/use-drawer';
 import { PlatformShell } from '@/components/platform/PlatformShell';
 import { AccountsPanel } from '@/components/platform/AccountsPanel';
 import { OrganizersPanel } from '@/components/platform/OrganizersPanel';
@@ -74,6 +77,13 @@ export default function SuperAdminPage() {
   const [tab, setTab] = useState<TabKey>('overview');
   const [currentUser, setCurrentUser] = useState<PlatformUser | null>(null);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
+  // Below 800px the admin tools are a drawer from the left.
+  const [navOpen, setNavOpen] = useState(false);
+  useDrawer(navOpen, () => setNavOpen(false), '(min-width: 801px)');
+  const selectTab = (key: TabKey) => {
+    setTab(key);
+    setNavOpen(false);
+  };
 
   useEffect(() => {
     const user = readPlatformUser();
@@ -130,12 +140,16 @@ export default function SuperAdminPage() {
       <div className="pf-admin">
 
         {/* ---- sidebar -------------------------------------------------- */}
-        <aside className="pf-admin-sidebar" aria-label="Super admin navigation">
+        <div className={`pf-admin-scrim${navOpen ? ' is-open' : ''}`} aria-hidden="true" onClick={() => setNavOpen(false)} />
+        <aside className={`pf-admin-sidebar${navOpen ? ' is-open' : ''}`} id="admin-navigation" aria-label="Super admin navigation">
           <div className="pf-admin-sidebar-brand">
             <span className="pf-admin-sidebar-icon">
               <LayoutDashboard size={16} />
             </span>
             <span>Admin tools</span>
+            <button type="button" className="pf-admin-drawer-close" aria-label="Close admin navigation" onClick={() => setNavOpen(false)}>
+              <X size={18} />
+            </button>
           </div>
 
           {/* Main section group */}
@@ -152,7 +166,7 @@ export default function SuperAdminPage() {
                     role="tab"
                     aria-selected={tab === option.key}
                     className="pf-admin-menu-item"
-                    onClick={() => setTab(option.key)}
+                    onClick={() => selectTab(option.key)}
                   >
                     <Icon size={17} strokeWidth={2} />
                     <span>{option.label}</span>
@@ -180,7 +194,7 @@ export default function SuperAdminPage() {
                     role="tab"
                     aria-selected={tab === option.key}
                     className="pf-admin-menu-item"
-                    onClick={() => setTab(option.key)}
+                    onClick={() => selectTab(option.key)}
                   >
                     <Icon size={17} strokeWidth={2} />
                     {option.label}
@@ -199,22 +213,22 @@ export default function SuperAdminPage() {
         {/* ---- main ----------------------------------------------------- */}
         <div className="pf-admin-main">
 
-          {/* Mobile tab strip — hidden on desktop */}
-          <div className="pf-admin-mobile-tabs" role="tablist">
-            {ALL_TABS.map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                role="tab"
-                aria-selected={tab === option.key}
-                className="pf-chip"
-                onClick={() => setTab(option.key)}
-                style={{ flex: '0 0 auto' }}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+          {/* Phones: the current section, and the button that opens the drawer — hidden on desktop */}
+          <button
+            type="button"
+            className="pf-admin-mobile-bar"
+            aria-expanded={navOpen}
+            aria-controls="admin-navigation"
+            onClick={() => setNavOpen(true)}
+          >
+            <Menu size={18} aria-hidden="true" />
+            <span>{ALL_TABS.find((option) => option.key === tab)?.label}</span>
+            {unreadChatCount > 0 && tab !== 'messages' && (
+              <span className="studio-nav-badge" aria-label={`${unreadChatCount} unread messages`}>
+                {unreadChatCount > 99 ? '99+' : unreadChatCount}
+              </span>
+            )}
+          </button>
 
           {/* Per-section header — eyebrow + Fraunces title + description */}
           <header className="pf-admin-section-head">

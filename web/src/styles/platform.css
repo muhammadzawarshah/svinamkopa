@@ -57,6 +57,8 @@
 .pf-btn:hover { background: var(--pf-panel-2); }
 .pf-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
 .pf-btn-primary { background: var(--pf-accent); border-color: var(--pf-accent); color: #fff; }
+/* `.pf a { color: inherit }` outranks the class above, which left link-buttons with dark text on olive. */
+.pf a.pf-btn-primary { color: #fff; }
 .pf-btn-primary:hover { background: var(--rose-deep); }
 .pf-btn-danger { border-color: rgba(192, 69, 63, .35); color: var(--pf-bad); }
 .pf-btn-sm { padding: 6px 12px; font-size: 13px; }
@@ -398,7 +400,7 @@
 .pf-admin-content { padding-bottom: 80px; }
 
 /* mobile tabs (hidden on desktop) */
-.pf-admin-mobile-tabs { display: none; }
+.pf-admin-mobile-bar, .pf-admin-drawer-close, .pf-admin-scrim { display: none; }
 
 /* ---- KPI stats --------------------------------------------------------- */
 .pf-admin .pf-stat {
@@ -809,15 +811,6 @@
 /* ---- mobile ------------------------------------------------------------ */
 @media (max-width: 800px) {
   .pf-admin { display: block; margin-top: 12px; }
-  .pf-admin-sidebar { display: none; }
-  .pf-admin-mobile-tabs {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    padding: 14px 0 2px;
-    scrollbar-width: none;
-  }
-  .pf-admin-mobile-tabs::-webkit-scrollbar { display: none; }
   .pf-admin .pf-chip { flex: 0 0 auto; }
   .pf-admin-section-head { padding-bottom: 16px; margin-bottom: 16px; }
   .pf-save-bar { padding: 12px 16px; }

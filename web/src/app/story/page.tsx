@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { ArrowRight, Heart } from 'lucide-react';
 import { LandingHeader } from '@/components/marketing/LandingHeader';
+import { LandingNavigation } from '@/components/marketing/LandingNavigation';
 import { MarketingFooter } from '@/components/marketing/MarketingFooter';
 import { LandingLangProvider, LandingLangToggle, LandingStoreButtons } from '@/components/marketing/LandingLang';
 import { LandingHeaderActions } from '@/components/marketing/SessionNav';
@@ -42,6 +43,7 @@ export default async function OurStoryPage() {
                 priority
               />
             </Link>
+            <LandingNavigation base="/" />
             <div className="lph-header-actions">
               <LandingStoreButtons />
               <LandingLangToggle />

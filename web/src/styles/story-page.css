@@ -577,3 +577,8 @@
     height: 160px !important;
   }
 }
+
+/* `.sage-home h2 { margin: 0 }` from the landing styles outranks the plain class
+   selectors above and glued each heading to its first paragraph. */
+.story-page .story-chapter-title { margin-bottom: 20px; }
+.story-page .story-cta-title { margin-bottom: 14px; }

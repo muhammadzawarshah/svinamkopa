@@ -74,7 +74,26 @@
 .ot-empty { display:grid; justify-items:center; gap:8px; padding:40px; color:#849278; font-size:14px; }
 .ot-sr-only { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
 @media(max-width:1250px) { .ot-layout { grid-template-columns:minmax(0,1fr); } .ot-invite-column { grid-template-columns:minmax(0,1fr) minmax(0,1fr); position:static; align-items:start; } .ot-access-note { padding:20px 12px; } }
-@media(max-width:650px) { .ot-header { align-items:flex-start; flex-direction:column; gap:16px; margin-bottom:24px; } .pf .ot-header h1 { font-size:32px; } .ot-description { font-size:13.5px; } .ot-table thead { display:none; } .ot-table,.ot-table tbody,.ot-table tr,.ot-table td { display:block; width:100%; } .ot-table tr { display:grid; grid-template-columns:minmax(0,1fr) auto; padding:18px; gap:12px; border-bottom:1px solid #edf0e8; } .ot-table tr:last-child { border-bottom:0; } .ot-table td,.ot-table td:first-child,.ot-table td:last-child { border:0; padding:0; } .ot-table td:first-child { grid-column:1; grid-row:1; } .ot-table td:nth-child(2) { grid-column:1; grid-row:2; } .ot-table td:nth-child(3) { grid-column:1/-1; grid-row:3; padding-top:4px; } .ot-table td:last-child { grid-column:2; grid-row:1; align-self:center; } .pf.pf-workspace .ot-page .ot-role-select { width:auto; max-width:100%; min-width:175px; font-size:13.5px; } .ot-person-copy strong { font-size:14.5px; } .ot-person-copy > span { font-size:12.5px; } .ot-invite-column { grid-template-columns:1fr; } .ot-access-note { padding:0 6px; } .ot-invite-row { align-items:flex-start; flex-direction:column; gap:7px; } .ot-panel-heading { padding:18px; } }
+.ot-all-weddings {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #445c36;
+  background: #f1f6eb;
+  border: 1px solid #dbe6d3;
+  border-radius: 7px;
+  padding: 4px 9px;
+  width: fit-content;
+}
+
+.ot-unassigned {
+  font-size: 12.5px;
+  color: #838e78;
+  font-style: italic;
+  display: inline-block;
+}
 
 /* --- Wedding Assignment in Team Table --- */
 .ot-owner-access { display:flex; flex-direction:column; gap:5px; }
@@ -247,81 +266,330 @@
 @keyframes ot-fade-in { from { opacity:0; } }
 @keyframes ot-slide-up { from { opacity:0; transform:translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .ot-modal-backdrop,.ot-modal { animation:none; } }
-@media(max-width:650px) { .ot-header-meta { flex-wrap:wrap; } .ot-modal-backdrop { padding:16px; } .ot-invite-form.ot-modal { padding:22px 18px; } }
-
-
-/* --- Ultra-responsive Team Members Page (down to 150px) --- */
-@media (max-width: 540px) {
-  .ot-table {
-    display: block;
+/* --- Responsive Cards View for Team Members (<= 900px) --- */
+@media (max-width: 900px) {
+  .ot-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .pf .ot-header h1 {
+    font-size: clamp(24px, 4.5vw, 32px);
+  }
+  .ot-description {
+    font-size: 13.5px;
+    margin-top: 6px;
+  }
+  .ot-header-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     width: 100%;
+  }
+  .ot-header-meta > span {
+    padding: 8px 12px;
+    font-size: 12.5px;
+  }
+  .pf.pf-workspace .ot-page .ot-invite-trigger {
+    margin-left: auto;
+  }
+
+  /* Transform Directory Panel into clean Card Container */
+  .ot-panel.ot-directory {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  .ot-panel.ot-directory .ot-panel-heading {
+    background: #ffffff;
+    border: 1px solid #e2e6dc;
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(45, 60, 40, 0.03);
+  }
+
+  /* Turn Table and Rows into Cards */
+  .ot-table {
+    display: block !important;
+    width: 100% !important;
+    border: none !important;
   }
   .ot-table thead {
-    display: none;
+    display: none !important;
   }
-  .ot-table tbody, .ot-table tr, .ot-table td {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
+  .ot-table tbody {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+    width: 100% !important;
+    background: transparent !important;
   }
+
+  /* Individual Member Card */
   .ot-table tr {
-    padding: 12px 10px;
-    border-bottom: 1px solid #edf0e8;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-areas:
+      "member actions"
+      "role   role"
+      "access access" !important;
+    gap: 12px !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e7dc !important;
+    border-radius: 18px !important;
+    padding: 18px 20px !important;
+    box-shadow: 0 3px 12px rgba(45, 60, 40, 0.04) !important;
+    position: relative !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
   }
-  .ot-table td {
+  .ot-table tr:hover {
+    box-shadow: 0 6px 20px rgba(45, 60, 40, 0.07) !important;
+  }
+
+  .ot-table td,
+  .ot-table td:first-child,
+  .ot-table td:last-child {
+    display: block !important;
+    width: 100% !important;
     padding: 0 !important;
-    border: 0 !important;
+    border: none !important;
+  }
+
+  /* Card Header: Member Info */
+  .ot-table td[data-label="Member"] {
+    grid-area: member !important;
+    min-width: 0 !important;
+  }
+  .ot-person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .ot-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .ot-person-copy {
+    min-width: 0;
+  }
+  .ot-person-copy strong {
+    font-size: 15px;
+    font-weight: 600;
+    color: #3b4832;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ot-person-copy > span {
+    font-size: 13px;
+    color: #727d68;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Card Header: Actions */
+  .ot-table td[data-label="Actions"] {
+    grid-area: actions !important;
+    width: auto !important;
+    justify-self: end !important;
+    align-self: start !important;
+  }
+  .ot-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pf .ot-icon-action {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #f3f6ee;
+    border: 1px solid #dfe6d7;
+    color: #5b6f4a;
+    display: grid;
+    place-items: center;
+  }
+  .pf .ot-icon-action:hover {
+    background: #e7eedc;
+    color: #435534;
+  }
+  .pf .ot-remove {
+    background: #faf3f1;
+    border: 1px solid #eedad3;
+    color: #a86251;
+  }
+  .pf .ot-remove:hover {
+    background: #f7e4df;
+    color: #924d3c;
+  }
+
+  /* Card Field: Team Role */
+  .ot-table td[data-label="Team role"] {
+    grid-area: role !important;
+    border-top: 1px solid #f0f4ec !important;
+    padding-top: 12px !important;
+    margin-top: 2px !important;
+  }
+  .ot-table td[data-label="Team role"]::before {
+    content: "Team role";
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #7d8b72;
+    margin-bottom: 7px;
   }
   .pf.pf-workspace .ot-page .ot-role-select {
     width: 100% !important;
     min-width: 0 !important;
+    min-height: 40px !important;
+    border-radius: 10px !important;
+    background-color: #fafcf8 !important;
+    border-color: #dbe2d4 !important;
+    font-size: 13.5px !important;
+    color: #4b5840 !important;
   }
-  .ot-panel-heading {
-    padding: 12px 10px;
-    flex-wrap: wrap;
+  .ot-custom-role-inline {
+    margin-top: 8px;
     gap: 8px;
   }
+
+  /* Card Field: Wedding Access */
+  .ot-table td[data-label="Wedding access"] {
+    grid-area: access !important;
+    border-top: 1px solid #f0f4ec !important;
+    padding-top: 12px !important;
+    margin-top: 2px !important;
+  }
+  .ot-table td[data-label="Wedding access"]::before {
+    content: "Wedding access";
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #7d8b72;
+    margin-bottom: 7px;
+  }
   .ot-chips-row {
-    gap: 4px;
+    gap: 7px;
+    flex-wrap: wrap;
+    align-items: center;
   }
   .ot-wedding-chip {
-    font-size: 11px;
-    padding: 2px 5px;
-    max-width: 100%;
-    word-break: break-all;
+    padding: 3px 8px;
+    border-radius: 7px;
+    font-size: 12px;
   }
-  .ot-invite-form {
-    padding: 14px 10px;
+  .ot-chip-link {
+    max-width: 220px;
+  }
+  .ot-assign-btn {
+    padding: 4px 10px;
+    min-height: 28px;
+    border-radius: 7px;
+    font-size: 12px;
+  }
+  .ot-last-login {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #86927c;
+  }
+
+  /* Pending invitations card */
+  .ot-pending {
+    border-radius: 18px;
+    padding: 20px;
+    border: 1px solid #e2e6dc;
+    box-shadow: 0 3px 12px rgba(45, 60, 40, 0.04);
+  }
+  .ot-invite-row {
+    background: #fbfcf9;
+    border: 1px solid #ebefe5;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 10px;
   }
 }
 
-@media (max-width: 320px) {
-  .ot-page {
-    padding: 0;
+/* --- Mobile Breakpoint (<= 600px) --- */
+@media (max-width: 600px) {
+  .ot-header-meta {
+    flex-direction: column;
+    align-items: stretch;
   }
-  .pf .ot-header h1 {
-    font-size: 24px !important;
+  .ot-header-meta > span {
+    justify-content: center;
   }
-  .ot-description {
-    font-size: 13px !important;
+  .pf.pf-workspace .ot-page .ot-invite-trigger {
+    width: 100% !important;
+    justify-content: center;
+    min-height: 42px;
+    margin-left: 0;
+  }
+  .ot-table tr {
+    padding: 14px 16px !important;
+    border-radius: 16px !important;
+    gap: 10px !important;
   }
   .ot-avatar {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
+    font-size: 13px;
   }
-  .ot-person-copy strong {
-    font-size: 13.5px;
+  .ot-chip-link {
+    max-width: 150px;
+  }
+  .ot-assign-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    width: min(290px, 86vw) !important;
+    max-width: 100vw;
+    z-index: 100;
+  }
+  .ot-invite-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .ot-modal-backdrop {
+    padding: 14px;
+  }
+  .ot-invite-form.ot-modal {
+    padding: 22px 18px;
   }
 }
 
-@media (max-width: 200px) {
-  .pf .ot-header h1 {
-    font-size: 18px !important;
+/* --- Small Mobile (<= 380px) --- */
+@media (max-width: 380px) {
+  .ot-table tr {
+    padding: 12px !important;
   }
-  .ot-panel {
-    border-radius: 8px;
+  .ot-person-copy strong {
+    font-size: 14px;
+  }
+  .ot-person-copy > span {
+    font-size: 12px;
+  }
+  .ot-chip-link {
+    max-width: 110px;
+  }
+  .ot-modal-backdrop {
+    padding: 10px;
+  }
+  .ot-invite-form.ot-modal {
+    padding: 18px 14px;
   }
 }

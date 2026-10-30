@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import { Cormorant_Garamond, Fraunces, DM_Sans } from 'next/font/google';
 import { WeddingLogoProvider } from '@/components/brand/WeddingLogo';
@@ -23,6 +23,12 @@ const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', wei
 export const metadata: Metadata = {
   title: 'Svinamkopa',
   description: 'Wedding websites and shared guest memories, for every couple.',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
 };
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const cookieStore = await cookies();

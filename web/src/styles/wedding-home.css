@@ -139,12 +139,12 @@ main > .hero {
   color: var(--gold-dk);
 }
 
-.hero .site-header .nav > a:first-child {
+.hero .site-header .nav > a:first-of-type {
   color: var(--gold-dk);
   font-weight: 600;
 }
 
-.hero .site-header .nav > a:first-child::after {
+.hero .site-header .nav > a:first-of-type::after {
   content: "";
   position: absolute;
   left: 13px;
@@ -177,14 +177,87 @@ main > .hero {
   border-radius: 50%;
 }
 
+.site-header .nav-scrim,
+.site-header .nav-drawer-head { display: none; }
+
+/* Phones and tablets: the links slide in from the left as a drawer.
+   backdrop-filter would trap the fixed drawer inside the header, so it goes. */
 @media (max-width: 900px) {
-  .hero .site-header .nav.open {
-    top: 84px;
+  .hero .site-header { backdrop-filter: none; background: #fcfaf6; }
+  .site-header .nav,
+  .site-header .nav.open {
+    position: fixed;
+    z-index: 90;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: min(320px, 86vw);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0 22px max(24px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: #fcfaf6;
-    border-bottom: 1px solid #dedfd3;
-    box-shadow: 0 16px 36px rgba(68, 72, 59, 0.12);
-    align-items: flex-start;
+    border-right: 1px solid #e5e1d8;
+    box-shadow: 18px 0 40px rgba(42, 47, 34, 0.08);
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.34s;
   }
+  .site-header .nav.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .site-header .nav-scrim {
+    display: block;
+    position: fixed;
+    z-index: 85;
+    inset: 0;
+    background: rgba(32, 38, 30, 0.4);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+  }
+  .site-header .nav-scrim.open { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+  .site-header .nav-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 76px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid #e5e1d8;
+  }
+  .site-header .nav-drawer-head .site-brand-logo { width: 44px; height: 44px; }
+  .site-header .nav-drawer-close {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid #d9dbcd;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .hero .site-header .nav > a {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 14px 0;
+    border-bottom: 1px solid #efece4;
+    font-size: 16px;
+  }
+  .hero .site-header .nav > a:first-of-type::after { display: none; }
+  .site-header .nav .header-stores { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .site-header .nav > :not(a):not(.nav-drawer-head) { margin-top: 18px; }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+  .site-header .nav, .site-header .nav-scrim { transition: none; }
 }
 
 /* ===================================================== HERO GRID ========= */
@@ -1207,3 +1280,6 @@ footer p {
 @media (max-width: 600px) {
   .site-org-block { display: none; }
 }
+
+/* While the drawer is open the header (its stacking context) sits above the chat widget. */
+.hero .site-header:has(.nav.open) { z-index: 1000; }
