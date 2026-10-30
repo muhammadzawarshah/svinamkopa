@@ -117,7 +117,7 @@
   .studio-workspace-full .studio-main {
     margin: 0 auto !important;
     width: 100% !important;
-    max-width: 1450px !important;
+    max-width: none !important;
   }
 }
 
@@ -179,9 +179,11 @@
 }
 .studio-nav-label {margin:0 14px 15px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:1.4px;color:#73756c;}
 .studio-rail nav {display:grid;gap:6px;}
-.studio-rail nav a {display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:10px;font-size:15px;font-weight:500;color:var(--muted);transition:background .18s,color .18s;}
-.studio-rail nav a:hover {background:#f3f1eb;color:var(--ink);}
-.studio-rail nav a[aria-current] {background:#e8eae0;color:#484f40;font-weight:700;}
+.studio-rail nav :is(a,button) {display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:10px;font-size:15px;font-weight:500;color:var(--muted);transition:background .18s,color .18s;}
+.studio-rail nav button {width:100%;border:0;background:transparent;font-family:inherit;text-align:left;cursor:pointer;}
+.studio-rail nav :is(a,button):hover {background:#f3f1eb;color:var(--ink);}
+.studio-rail nav :is(a,button)[aria-current] {background:#e8eae0;color:#484f40;font-weight:700;}
+.studio-admin-nav-group + .studio-admin-nav-group {margin-top:26px;}
 .studio-nav-badge {
   margin-left: auto;
   display: inline-flex;
@@ -276,11 +278,8 @@
 .pf.pf-workspace .pf-plan-featured {border-color:#b8bda6;background:linear-gradient(180deg,#f4f5ee,#fff 45%);}
 .pf.pf-workspace .pf-switch {margin:12px 0 24px;border-radius:999px;background:#efece4;border:1px solid #e2e0d5;}
 .pf.pf-workspace .pf-switch button {border-radius:999px;}
-/* Platform administration uses its own section navigation inside the shared header. */
-.pf.pf-workspace .pf-admin {margin:0;grid-template-columns:220px minmax(0,1fr);gap:28px;font-family:var(--body),sans-serif;}
-.pf.pf-workspace .pf-admin-sidebar {top:110px;margin:0;border:1px solid var(--line);border-radius:16px;padding:16px 10px;background:#fff;}
-.pf.pf-workspace .pf-admin-menu-item {padding:12px;border:0;border-radius:9px;font-size:14px;}
-.pf.pf-workspace .pf-admin-menu-item[aria-selected=true] {background:var(--rose-wash);color:var(--rose-deep);}
+/* Platform administration puts its section tabs in the shared left rail. */
+.pf.pf-workspace .pf-admin {display:block;margin:0;font-family:var(--body),sans-serif;}
 .pf.pf-workspace .pf-admin-section-head {border:0;margin-bottom:24px;padding:0;}
 .pf.pf-workspace .pf-admin-section-title {font-family:var(--display),Georgia,serif;font-size:36px;font-weight:400;letter-spacing:-.8px;margin:7px 0;color:var(--ink);}
 .pf.pf-workspace .pf-admin-section-desc {max-width:540px;line-height:1.7;font-size:14.5px;}
@@ -389,8 +388,7 @@
   .studio-user { padding: 0 !important; border: 0 !important; background: transparent !important; }
   .studio-top-actions { gap: 10px !important; }
   .studio-workspace-body{grid-template-columns:210px minmax(0,1fr);}.studio-workspace-full{display:block;}.studio-rail{padding-inline:12px;}
-  .pf.pf-workspace .pf-grid-4{grid-template-columns:repeat(2,minmax(0,1fr));}.pf.pf-workspace .pf-admin{grid-template-columns:190px minmax(0,1fr);gap:20px;}
-  .pf.pf-workspace .pf-grid-3{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .pf.pf-workspace .pf-grid-4{grid-template-columns:repeat(2,minmax(0,1fr));}  .pf.pf-workspace .pf-grid-3{grid-template-columns:repeat(2,minmax(0,1fr));}
   .admin-page{grid-template-columns:220px minmax(0,1fr);}.admin-page .admin-sidebar{padding-inline:12px;}.admin-page .admin-main{padding:28px 24px;}
 }
 @media(max-width:800px) {
@@ -972,7 +970,7 @@
     margin: 0 0 16px !important;
   }
 
-  .studio-rail nav a,
+  .studio-rail nav :is(a,button),
   .studio-rail .studio-customer-nav a,
   .admin-page .admin-drawer nav a,
   .pf .pf-admin .pf-admin-menu-item {
@@ -991,7 +989,7 @@
     box-sizing: border-box !important;
   }
 
-  .studio-rail nav a:hover,
+  .studio-rail nav :is(a,button):hover,
   .studio-rail .studio-customer-nav a:hover,
   .admin-page .admin-drawer nav a:hover,
   .pf .pf-admin .pf-admin-menu-item:hover {
@@ -1000,7 +998,7 @@
   }
 
   /* Active Nav Item */
-  .studio-rail nav a[aria-current],
+  .studio-rail nav :is(a,button)[aria-current],
   .studio-rail .studio-customer-nav a[aria-current],
   .admin-page .admin-drawer nav a.active,
   .pf .pf-admin .pf-admin-menu-item[aria-selected="true"] {

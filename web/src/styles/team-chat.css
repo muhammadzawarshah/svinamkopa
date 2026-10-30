@@ -538,6 +538,11 @@
 .tc-avatar.is-support { background:#e3eef2; color:#2b5464; border-color:#b8d4de; }
 .tc-page-embedded { margin:0; max-width:none; }
 .tc-page-embedded .team-chat { height:calc(100dvh - 220px); min-height:540px; }
+/* Super admin chat tab: edge to edge, filling everything below the topbar. */
+.studio-main:has(.pf-admin-chat) { padding:0 !important; }
+.pf.pf-workspace .pf-admin-chat { margin:0; }
+.pf .pf-admin-chat .tc-page { max-width:none; margin:0; padding:0; }
+.pf-admin-chat .team-chat { height:calc(100dvh - var(--studio-topbar-h)) !important; min-height:0 !important; border:0; border-radius:0; box-shadow:none; }
 
 /* --- Task header button + task modal --- */
 .tc-tasks-header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; }

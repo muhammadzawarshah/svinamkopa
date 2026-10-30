@@ -52,7 +52,12 @@ function initials(user: PlatformUser): string {
  * these pages are statically rendered and the signed-in state must not leak
  * into a cached HTML response.
  */
-export function PlatformShell({ children, customerWorkspace }: { children: React.ReactNode; customerWorkspace?: CustomerWorkspace }) {
+export function PlatformShell({ children, customerWorkspace, railNav }: {
+  children: React.ReactNode;
+  customerWorkspace?: CustomerWorkspace;
+  /** Custom rail contents (the super admin console's tabs); receives a callback that closes the phone drawer. */
+  railNav?: (closeMenu: () => void) => React.ReactNode;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<PlatformUser | null>(null);
@@ -68,8 +73,7 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
   const isSupport = pathname === '/support' || pathname.startsWith('/support/');
   const isMessagesRoute =
     pathname === '/organizer/messages' ||
-    pathname === '/support/messages' ||
-    pathname === '/superadmin/messages';
+    pathname === '/support/messages';
   const [unreadChatCount, setUnreadChatCount] = useState(0);
 
   useEffect(() => {
@@ -235,7 +239,8 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
       { href: '/support/messages', label: 'Organizer messages', icon: MessageCircle },
     ];
     const links = isSupport ? supportLinks : organizerLinks;
-    const showRail = !isSuperAdmin;
+    const showRail = !isSuperAdmin || !!railNav;
+    const customerRail = !organizer && !isSupport && !isSuperAdmin;
 
     return <div data-workspace-theme={personalColors ? 'custom' : undefined} data-wedding-edit-page={organizerOwner ? 'organizer' : undefined} style={personalColors ? workspaceThemeStyle(personalColors) : undefined} className={`pf pf-workspace${isSuperAdmin && !isMessagesRoute ? ' pf-workspace-admin' : ''}${isMessagesRoute ? ' pf-workspace-messages' : ''}`}>
       {organizerOwner && user && <OnPageEditor key={user.id} page="organizer" userId={user.id} />}
@@ -293,13 +298,13 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
         </header>
         <div className={`studio-workspace-body${!showRail ? ' studio-workspace-full' : ''}`}>
           {showRail && <div className={`studio-rail-scrim${menuOpen ? ' is-open' : ''}`} aria-hidden="true" onClick={()=>setMenuOpen(false)} />}
-          {showRail && <aside className={`studio-rail${!organizer && !isSupport ? ' studio-customer-rail' : ''}${menuOpen ? ' is-open' : ''}`} id="studio-navigation">
+          {showRail && <aside className={`studio-rail${customerRail ? ' studio-customer-rail' : ''}${menuOpen ? ' is-open' : ''}`} id="studio-navigation">
             <div className="studio-rail-head">
               <span className="studio-brand-icon"><BrandLogo height={36} /></span>
               <strong>{PRODUCT_NAME}</strong>
               <button type="button" className="studio-icon-button" aria-label="Close navigation" onClick={()=>setMenuOpen(false)}><X size={18}/></button>
             </div>
-            {!organizer && !isSupport ? (
+            {railNav ? railNav(() => setMenuOpen(false)) : customerRail ? (
               <CustomerSidebar
                 workspace={customerWorkspace ? {
                   ...customerWorkspace,
@@ -333,7 +338,7 @@ export function PlatformShell({ children, customerWorkspace }: { children: React
             </nav>
             <div className="studio-rail-note"><span className="studio-note-icon"><Heart size={20}/></span><strong>{isSupport ? <>Here for every organiser.<br/>Every single day.</> : <>A little planning.<br/>A lifetime of memories.</>}</strong><p>{isSupport ? 'Direct chat with every wedding organiser on the platform.' : 'Everything for your special day, together in one place.'}</p></div>
             </>}
-            <div className="studio-rail-footer"><ShieldCheck size={16}/><span>{isSupport ? 'Official support desk' : 'Your private workspace'}</span></div>
+            <div className="studio-rail-footer"><ShieldCheck size={16}/><span>{isSuperAdmin ? 'Platform administration' : isSupport ? 'Official support desk' : 'Your private workspace'}</span></div>
           </aside>}
           <main className="studio-main" id="workspace-main" tabIndex={-1}>{children}</main>
         </div>
