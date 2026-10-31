@@ -5,6 +5,7 @@ const { randomUUID } = require('node:crypto');
 const { DataSource } = require('typeorm');
 const { validate } = require('class-validator');
 const { OrganizationEntity, PlatformUserEntity, TenantInviteEntity, TenantEntity, TenantMemberEntity } = require('../dist/platform/entities');
+const { TenantService } = require('../dist/platform/tenancy/tenant.service');
 const { OrganizationsService } = require('../dist/platform/organizations/organizations.service');
 const { InviteStaffDto, UpdateStaffJobRoleDto } = require('../dist/platform/organizations/organizations.dto');
 const { StaffJobRole } = require('../dist/platform/organizations/staff-job-role');
@@ -17,11 +18,13 @@ before(async () => {
   assert.ok(url && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname), 'Use a local test database');
   bootstrap = new DataSource({ type: 'postgres', url }); await bootstrap.initialize();
   await bootstrap.query(`CREATE SCHEMA "${schema}"`);
-  db = new DataSource({ type: 'postgres', url, schema, extra: { options: `-c search_path=${schema},public` }, entities: [OrganizationEntity, PlatformUserEntity, TenantInviteEntity, TenantEntity, TenantMemberEntity], synchronize: true });
+  await bootstrap.query(`CREATE FUNCTION "${schema}".uuid_generate_v4() RETURNS uuid LANGUAGE SQL AS 'SELECT gen_random_uuid()'`);
+  db = new DataSource({ type: 'postgres', url, schema, installExtensions: false, extra: { options: `-c search_path=${schema},public` }, entities: [OrganizationEntity, PlatformUserEntity, TenantInviteEntity, TenantEntity, TenantMemberEntity], synchronize: true });
   await db.initialize();
   org = await db.getRepository(OrganizationEntity).save({ name: 'Role test agency', slug: randomUUID(), ownerUserId: randomUUID() });
   principal = { id: org.ownerUserId, organizationId: org.id, role: PlatformRole.OrganizerOwner, email: 'owner@example.invalid' };
   service = new OrganizationsService(db.getRepository(OrganizationEntity), db.getRepository(TenantEntity), db.getRepository(PlatformUserEntity), db.getRepository(TenantMemberEntity), db.getRepository(TenantInviteEntity));
+  service.tenantService = new TenantService({}, db.getRepository(TenantEntity), db.getRepository(OrganizationEntity));
   service.config = { get: () => 'http://localhost:3000' };
   service.mail = { send: async () => ({ sent: false }) };
   service.auth = { issueToken: async user => ({ accessToken: 'test-only', user }) };
@@ -78,10 +81,21 @@ test('only the organizer owner can change a staff job role in their own business
   assert.equal((await db.getRepository(PlatformUserEntity).findOneByOrFail({ id: member.id })).jobRole, StaffJobRole.WeddingPhotographer);
 });
 
-test('job roles cannot be used to change account privileges or submit unknown roles', async () => {
-  for (const jobRole of ['platform_super_admin', 'organizer_owner', 'random_role', '']) {
-    assert.ok((await validate(Object.assign(new InviteStaffDto(), { email: 'member@example.invalid', jobRole }))).some(error => error.property === 'jobRole'));
-    assert.ok((await validate(Object.assign(new UpdateStaffJobRoleDto(), { jobRole }))).length);
+test('custom job labels never change account privileges and invalid labels are rejected', async () => {
+  for (const jobRole of ['platform_super_admin', 'organizer_owner', 'custom_coordinator']) {
+    const email=randomUUID()+'@example.invalid';
+    const dto=Object.assign(new InviteStaffDto(),{email,jobRole});
+    assert.deepEqual(await validate(dto),[]);
+    const invitation=await service.inviteStaff(principal,dto);
+    const session=await service.acceptInvite(invitation.inviteUrl.split('/').pop(),{fullName:'Custom label member',password:'TestPassword1234'});
+    const saved=await db.getRepository(PlatformUserEntity).findOneByOrFail({id:session.user.id});
+    assert.equal(saved.role,PlatformRole.OrganizerStaff);
+    assert.equal(saved.organizationId,org.id);
+    assert.equal(await db.getRepository(TenantMemberEntity).countBy({userId:saved.id}),0);
+  }
+  for(const jobRole of ['', 'x', 'x'.repeat(81)]) {
+    assert.ok((await validate(Object.assign(new InviteStaffDto(),{email:'member@example.invalid',jobRole}))).some(error=>error.property==='jobRole'));
+    assert.ok((await validate(Object.assign(new UpdateStaffJobRoleDto(),{jobRole}))).length);
   }
   assert.ok((await validate(new UpdateStaffJobRoleDto())).length);
 });

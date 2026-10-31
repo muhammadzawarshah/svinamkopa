@@ -50,3 +50,7 @@ web-policy-pages.tar.gz
 
 # Flutter build output
 weddingapp/android/build/
+
+# Authenticated planning documents are private runtime data.
+/private/
+/api/private/

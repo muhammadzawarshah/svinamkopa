@@ -1,3 +1,4 @@
+import { PartnerCreditsService } from '../partners/partner-credits.service';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
@@ -22,7 +23,7 @@ import { SubscriptionsService } from './subscriptions.service';
     }),
   ],
   controllers: [BillingController],
-  providers: [BillingService, SubscriptionsService, StripeProvider, PayPalProvider],
-  exports: [BillingService, SubscriptionsService],
+  providers: [PartnerCreditsService, BillingService, SubscriptionsService, StripeProvider, PayPalProvider],
+  exports: [PartnerCreditsService, BillingService, SubscriptionsService],
 })
 export class BillingModule {}

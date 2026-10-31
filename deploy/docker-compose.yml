@@ -33,6 +33,7 @@ services:
     volumes:
       # Guest photos and marketing images outlive the container.
       - studio_uploads:/app/uploads
+      - studio_private:/app/private
     ports:
       # Bound to all interfaces so the VPS IP serves it directly.
       # NOTE: that means plain HTTP — see the note in the README beside this file.
@@ -75,6 +76,7 @@ services:
 
 volumes:
   studio_uploads:
+  studio_private:
   stream_recordings:
 
 networks:

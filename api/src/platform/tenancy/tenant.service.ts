@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { WeddingConfigEntity } from '../../database/entities';
 import { OrganizationEntity, TenantEntity } from '../entities';
 import { TenantStatus } from '../platform.enums';
@@ -115,10 +115,11 @@ export class TenantService {
     organizationId?: string | null;
     clientEmail?: string | null;
     weddingDate?: string | null;
-  }) {
+  }, manager?: EntityManager) {
     this.cache.delete(input.slug);
-    return this.tenants.save(
-      this.tenants.create({
+    const repository = manager?.getRepository(TenantEntity) ?? this.tenants;
+    return repository.save(
+      repository.create({
         name: input.name,
         slug: input.slug,
         ownerEmail: input.ownerEmail,

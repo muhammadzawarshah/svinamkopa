@@ -500,3 +500,13 @@
   .ow-segment button { flex: 1; }
   .ow-search { max-width: none; width: 100%; }
 }
+
+/* Partner programme balances and auditable credit movements. */
+.ow-partner { border: 1px solid var(--gold-line, #e7d9bd); border-radius: 16px; padding: 24px; margin: 20px 0 28px; background: var(--gold-wash, #fffbf3); }
+.ow-partner p { line-height: 1.6; }
+.ow-partner details { margin-top: 16px; }
+.ow-partner summary { cursor: pointer; font-weight: 600; }
+.ow-credit-table { overflow-x: auto; margin-top: 12px; }
+.ow-credit-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.ow-credit-table th, .ow-credit-table td { padding: 10px 12px; border-bottom: 1px solid var(--gold-line, #e7d9bd); }
+.ow .ow-btn:disabled { opacity: .55; cursor: not-allowed; }

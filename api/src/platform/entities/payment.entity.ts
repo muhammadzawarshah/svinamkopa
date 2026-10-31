@@ -22,12 +22,15 @@ export class PaymentEntity {
   @Index({ unique: true })
   @Column({ type: 'varchar', length: 160 })
   providerRef!: string;
+  @Column({ type: 'varchar', nullable: true }) providerPaymentRef?: string | null;
   @Column({ type: 'varchar', default: PaymentStatus.Pending }) status!: PaymentStatus;
   @Column({ type: 'varchar', length: 32 }) planKey!: PlanKey;
   @Column({ type: 'varchar', length: 16 }) billingCycle!: BillingCycle;
   /** Minor units, matching the plan price at the moment of checkout. */
   @Column({ type: 'int' }) amount!: number;
   @Column({ length: 8, default: 'EUR' }) currency!: string;
+  /** Authenticated buyer at checkout; provider billing email may differ. */
+  @Column({ type: 'varchar', nullable: true }) checkoutEmail?: string | null;
   @Column({ type: 'varchar', nullable: true }) payerEmail?: string | null;
   /**
    * The organiser behind this purchase, if any — null when a couple bought

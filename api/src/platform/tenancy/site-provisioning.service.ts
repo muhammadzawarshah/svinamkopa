@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { UserRole } from '../../common/enums';
 import { AccessCodeEntity } from '../../database/entities';
 import { TenantEntity } from '../entities';
@@ -31,9 +31,11 @@ export class SiteProvisioningService {
     tenant: TenantEntity,
     adminPasswordHash: string,
     adminPlatformUserId?: string | null,
+    manager?: EntityManager,
   ): Promise<{ guestCode: string }> {
-    await this.saveWithCodeRetry(
-      this.accessCodes.create({
+    const repository = manager?.getRepository(AccessCodeEntity) ?? this.accessCodes;
+    const owner = await repository.save(
+      repository.create({
         tenantId: tenant.id,
         platformUserId: adminPlatformUserId ?? null,
         label: `${tenant.slug}-owner`,
@@ -46,11 +48,13 @@ export class SiteProvisioningService {
         active: true,
       }),
     );
-    const guests = await this.saveWithCodeRetry(
-      this.accessCodes.create({
+    let guestCode = randomCode();
+    while (guestCode === owner.code) guestCode = randomCode();
+    const guests = await repository.save(
+      repository.create({
         tenantId: tenant.id,
         label: `${tenant.slug}-guests`,
-        code: randomCode(),
+        code: guestCode,
         role: UserRole.Guest,
         attending: true,
         active: true,

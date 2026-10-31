@@ -1,3 +1,4 @@
+import { PartnerCreditsService } from '../partners/partner-credits.service';
 import { BadRequestException, ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -50,6 +51,7 @@ export class PlatformAuthService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly dataSource: DataSource,
+    private readonly partnerCredits: PartnerCreditsService,
   ) {}
 
   /**
@@ -244,6 +246,7 @@ export class PlatformAuthService {
           status: TenantStatus.Active,
         }),
       );
+      await this.partnerCredits.initialize(manager, business.id);
       created.organizationId = business.id;
       await manager.save(created);
       return { user: created, organization: business };

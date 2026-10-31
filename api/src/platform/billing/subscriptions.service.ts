@@ -1,3 +1,4 @@
+import type { EntityManager } from 'typeorm';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -144,10 +145,11 @@ export class SubscriptionsService {
    * their site before deciding which package to buy. It is a real
    * subscription row, which means expiry and gating need no special case.
    */
-  startTrial(tenantId: string) {
+  startTrial(tenantId: string, manager?: EntityManager) {
+    const repository = manager?.getRepository(SubscriptionEntity) ?? this.subscriptions;
     const expiresAt = new Date(Date.now() + TRIAL_DAYS * 86_400_000);
-    return this.subscriptions.save(
-      this.subscriptions.create({
+    return repository.save(
+      repository.create({
         tenantId,
         planKey: PlanKey.Complete,
         billingCycle: BillingCycle.Monthly,
@@ -185,8 +187,9 @@ export class SubscriptionsService {
    * already-active row with the same providerRef is returned untouched, which
    * is what stops duplicate webhook deliveries from stacking up extra time.
    */
-  async activate(subscriptionId: string, providerRef: string): Promise<SubscriptionEntity | null> {
-    const subscription = await this.subscriptions.findOne({ where: { id: subscriptionId } });
+  async activate(subscriptionId: string, providerRef: string, manager?: EntityManager): Promise<SubscriptionEntity | null> {
+    const repository = manager?.getRepository(SubscriptionEntity) ?? this.subscriptions;
+    const subscription = await repository.findOne({ where: { id: subscriptionId } });
     if (!subscription) return null;
     if (subscription.status === SubscriptionStatus.Active && subscription.providerRef === providerRef) {
       return subscription;
@@ -197,7 +200,7 @@ export class SubscriptionsService {
     subscription.isTrial = false;
     subscription.startedAt = now;
     subscription.expiresAt = this.expiryFor(subscription.billingCycle, now);
-    return this.subscriptions.save(subscription);
+    return repository.save(subscription);
   }
 
   /**

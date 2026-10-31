@@ -95,6 +95,7 @@ export class StripeProvider {
     paymentStatus?: string;
     reference?: string;
     payerEmail?: string;
+    paymentIntent?: string;
   } | null> {
     const response = await fetch(`${STRIPE_API}/checkout/sessions/${encodeURIComponent(sessionId)}`, {
       headers: { Authorization: `Bearer ${this.secretKey()}` },
@@ -103,6 +104,7 @@ export class StripeProvider {
     const payload = (await response.json().catch(() => ({}))) as {
       id?: string;
       payment_status?: string;
+      payment_intent?: string;
       client_reference_id?: string;
       customer_details?: { email?: string };
     };
@@ -112,6 +114,7 @@ export class StripeProvider {
       paymentStatus: payload.payment_status,
       reference: payload.client_reference_id,
       payerEmail: payload.customer_details?.email,
+      paymentIntent: payload.payment_intent,
     };
   }
 

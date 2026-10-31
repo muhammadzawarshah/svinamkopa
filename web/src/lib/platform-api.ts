@@ -60,6 +60,10 @@ export type NotificationBatch = {
 };
 
 /** What a purchase costs today, in minor units, after credit for a running package. */
+export type PartnerSummary = {
+  balance: number; initialCredits: number; referrals: number; creditsUsed: number; canCreateWedding: boolean;
+  history: Array<{ id: string; amount: number; reason: 'initial' | 'wedding' | 'referral' | 'refund'; tenantId: string | null; createdAt: string }>;
+};
 export type Quote = { price: number; credit: number; amount: number; currency: string };
 
 export type Payment = {
@@ -509,6 +513,7 @@ export const platformApi = {
     request<{ read: true }>(`/platform/team-chat/${encodeURIComponent(peerId)}/read`, { method: 'POST', body: JSON.stringify({ throughId }), signal }),
 
   // --- wedding organiser ----------------------------------------------------
+  partnerSummary: () => request<PartnerSummary>('/platform/org/partner'),
   organization: () => request<PlatformOrganization>('/platform/org'),
   updateOrganization: (body: { name?: string; billingEmail?: string }) =>
     request<PlatformOrganization>('/platform/org', { method: 'PATCH', body: JSON.stringify(body) }),

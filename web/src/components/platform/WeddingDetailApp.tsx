@@ -1,4 +1,5 @@
 'use client';
+import { PlanningWorkspace } from './PlanningWorkspace';
 
 import Link from 'next/link';
 import { weddingCalendarDate } from '@/lib/wedding-date';
@@ -225,6 +226,7 @@ export function WeddingDetailApp({ weddingId }: { weddingId: string }) {
 
 
         </header>
+        <PlanningWorkspace tenantId={id} compact/>
         {setup && <WeddingSetupStatus setup={setup} slug={wedding.slug} features={detail.entitlement?.features ?? []} permissions={detail.permissions} />}
         <CustomerDataPanel tenantId={id} />
 

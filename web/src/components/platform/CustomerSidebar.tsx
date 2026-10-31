@@ -31,6 +31,7 @@ export function CustomerSidebar({ workspace, closeMenu }: { workspace?: Customer
     ...(tenant && workspace?.canEdit ? [{ label: 'Site editor', href: sitePath('/admin'), icon: SlidersHorizontal }] : []),
     ...(tenant && features.includes('website') ? [{ label: 'Wedding website', href: sitePath('/website'), icon: Globe2, external: true }] : []),
     ...(tenant && features.includes('memories') ? [{ label: 'Guest memories', href: sitePath('/memories'), icon: Camera, external: true }] : []),
+    ...(tenant ? [{ label: 'Wedding plan & approvals', href: '/dashboard/planning', icon: Users }] : []),
     ...(tenant ? [{ label: 'Guest access', href: '/dashboard/guests', icon: Users }] : []),
   ];
   const account: Item[] = [

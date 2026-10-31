@@ -11,7 +11,9 @@
     "test:team-chat": "npm run build && node --test test/team-chat.test.cjs",
     "test:team-roles": "npm run build && node --test test/team-roles.test.cjs",
     "test:branding": "npm run build && node --test test/branding.test.cjs",
-    "test:customer-policy": "npm run build && node --test test/customer-policy.test.cjs"
+    "test:customer-policy": "npm run build && node --test test/customer-policy.test.cjs",
+    "test:partner-credits": "npm run build && node --test test/partner-credits.test.cjs",
+    "test:planning": "npm run build && node --test test/planning.test.cjs"
   },
   "dependencies": {
     "@nestjs/common": "11.1.27",

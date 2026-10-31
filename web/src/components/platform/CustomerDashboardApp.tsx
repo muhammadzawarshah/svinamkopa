@@ -53,6 +53,7 @@ export function CustomerDashboardApp({ view }: { view: CustomerDashboardView }) 
   const [plans, setPlans] = useState<Plan[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [cycle, setCycle] = useState<BillingCycle>('yearly');
+  const [canPurchase, setCanPurchase] = useState(false);
   const [managedByOrganizer, setManaged] = useState(false);
   const [permissions, setPermissions] = useState<string[] | null>(null);
   const [busyPlan, setBusyPlan] = useState<PlanKey | null>(null);
@@ -67,10 +68,11 @@ export function CustomerDashboardApp({ view }: { view: CustomerDashboardView }) 
     if (me.user.role === 'platform_super_admin') { router.replace('/superadmin'); return; }
     setProfile(me.user); setTenant(me.tenant); setEntitlement(me.entitlement);
     setGuestCode(me.guestCode); setManaged(me.user.role === 'client');
+    setCanPurchase(me.user.role !== 'client' || me.membership?.role === 'client_owner');
     setPermissions(me.membership?.permissions ?? null);
     const [catalogue, history] = await Promise.all([
-      view === 'package' && me.user.role !== 'client' ? platformApi.plans() : Promise.resolve([] as Plan[]),
-      view === 'payments' && me.user.role !== 'client' ? platformApi.myPayments() : Promise.resolve([] as Payment[]),
+      view === 'package' && (me.user.role !== 'client' || me.membership?.role === 'client_owner') ? platformApi.plans() : Promise.resolve([] as Plan[]),
+      view === 'payments' && (me.user.role !== 'client' || me.membership?.role === 'client_owner') ? platformApi.myPayments(me.tenant?.id) : Promise.resolve([] as Payment[]),
     ]);
     if (readPlatformToken() !== token) return;
     setPlans(catalogue); setPayments(history); setError('');
@@ -90,7 +92,7 @@ export function CustomerDashboardApp({ view }: { view: CustomerDashboardView }) 
     try { await load(); } catch (e) { setError(e instanceof Error ? e.message : 'Could not load this page'); }
     finally { setLoading(false); }
   }
-  async function buy(plan: Plan) { setBusyPlan(plan.key); router.push(`/checkout?plan=${plan.key}&cycle=${cycle}`); }
+  async function buy(plan: Plan) { setBusyPlan(plan.key); router.push(`/checkout?plan=${plan.key}&cycle=${cycle}${tenant ? `&wedding=${tenant.id}` : ''}`); }
   async function cancel() {
     if (!window.confirm('Cancel your package? The site stays online until the end of the paid period.')) return;
     try { setEntitlement(await platformApi.cancelSubscription()); }
@@ -115,12 +117,12 @@ export function CustomerDashboardApp({ view }: { view: CustomerDashboardView }) 
           <div className="pf-card"><span className="studio-card-icon"><Camera size={22}/></span><h2 className="pf-card-title">Your memories</h2><p className="pf-card-sub">Guest photos, stories, reactions and comments.</p>{tenant && features.includes('memories') ? <a className="pf-btn pf-btn-primary" href={siteLink('/memories')}>Explore memories <ArrowUpRight size={16}/></a> : hasPaidPackage ? <p className="pf-hint">Not included in your package.</p> : <Link className="pf-btn" href="/dashboard/package">View packages</Link>}</div>
           <div className="pf-card"><span className="studio-card-icon is-sage"><KeyRound size={22}/></span><h2 className="pf-card-title">Invite your guests</h2><p className="pf-card-sub">Find your guest code and share your wedding links.</p><Link className="pf-btn pf-btn-primary" href="/dashboard/guests">Open guest access <ArrowUpRight size={16}/></Link></div>
         </div>
-        <div className="pf-card studio-overview-actions"><div><h2 className="pf-card-title">Make it your own</h2><p className="pf-card-sub">Add your wedding details and keep your account up to date.</p></div><div className="pf-row">{tenant && canEdit && <a className="pf-btn pf-btn-primary" href={siteLink('/admin')}>Open site editor</a>}{!hasPaidPackage && <Link className="pf-btn" href="/dashboard/package">My package</Link>}<Link className="pf-btn" href="/dashboard/account">Account settings</Link></div></div>
+        <div className="pf-card studio-overview-actions"><div><h2 className="pf-card-title">Make it your own</h2><p className="pf-card-sub">Add your wedding details and keep your account up to date.</p></div><div className="pf-row">{tenant && canEdit && <a className="pf-btn pf-btn-primary" href={siteLink('/admin')}>Open site editor</a>}{!hasPaidPackage && <Link className="pf-btn" href="/dashboard/package">My package</Link>}<Link className="pf-btn" href="/dashboard/planning">Wedding plan & approvals</Link><Link className="pf-btn" href="/dashboard/account">Account settings</Link></div></div>
       </>}
       {view === 'guests' && (tenant ? <GuestAccess guestCode={guestCode} features={features} siteLink={siteLink} canEdit={canEdit} /> : <p className="pf-empty">No wedding is linked to this account yet.</p>)}
       {view === 'storage' && (tenant ? <CustomerDataPanel tenantId={tenant.id} billingHref="/dashboard/package" allowUpgrade={!hasPaidPackage} /> : <p className="pf-empty">No wedding is linked to this account yet.</p>)}
       {view === 'package' && <>
-      {managedByOrganizer ? (
+      {managedByOrganizer && !canPurchase ? (
         <div className="pf-card" id="billing" style={{ marginTop: 24 }}>
           <h2 className="pf-card-title" style={{ fontSize: 19 }}>Your package</h2>
           <p className="pf-card-sub" style={{ marginBottom: 0 }}>
@@ -148,7 +150,7 @@ export function CustomerDashboardApp({ view }: { view: CustomerDashboardView }) 
             >
               {showPlans ? 'Hide packages' : 'Change package'}
             </button>
-            {entitlement?.status === 'active' && (
+            {entitlement?.status === 'active' && profile.role !== 'client' && (
               <button type="button" className="pf-btn pf-btn-sm pf-btn-danger" onClick={cancel}>
                 Cancel my package
               </button>
@@ -193,7 +195,7 @@ export function CustomerDashboardApp({ view }: { view: CustomerDashboardView }) 
 
       </>}
       {view === 'payments' && !error && <>
-      {!managedByOrganizer && (
+      {(!managedByOrganizer || canPurchase) && (
         <>
       <h2 className="pf-section-title" id="payments">Payments</h2>
       {payments.length === 0 ? (

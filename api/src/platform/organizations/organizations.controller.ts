@@ -34,6 +34,11 @@ export class OrganizationsController {
     return this.organizations.requireOrganization(user);
   }
 
+  @Get('partner')
+  partner(@CurrentUser() user: PlatformPrincipal) {
+    return this.organizations.partnerSummary(user);
+  }
+
   @Post('logo')
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @UseInterceptors(FileInterceptor('file', {

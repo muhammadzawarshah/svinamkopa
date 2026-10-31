@@ -1,3 +1,6 @@
+import { PlanningRemindersService } from './platform/planning/planning-reminders.service';
+import { ensurePlanningSchema } from './platform/planning/planning.schema';
+import { ensurePartnerSchema } from './platform/partners/schema';
 import { ensureWorkspaceThemeSchema } from './platform/workspace-theme/workspace-theme.schema';
 import { TaskDeadlineService } from './platform/team-chat/task-deadline.service';
 import { ensureTeamChatSchema } from './platform/team-chat/team-chat.schema';
@@ -205,7 +208,9 @@ export class AppModule implements OnApplicationBootstrap {
     // single-wedding schema, `tenants` does not exist until the line above it.
     await this.ensureMultiTenantSchema();
     await this.ensureOrganizerSchema();
+    await ensurePartnerSchema(this.dataSource);
     await ensureTeamChatSchema(this.dataSource);
+    await ensurePlanningSchema(this.dataSource);
     await ensureWorkspaceThemeSchema(this.dataSource);
     await this.dataSource.query('ALTER TABLE IF EXISTS platform_users ADD COLUMN IF NOT EXISTS "jobRole" varchar');
     await this.dataSource.query('ALTER TABLE IF EXISTS tenant_invites ADD COLUMN IF NOT EXISTS "jobRole" varchar');
@@ -229,6 +234,7 @@ export class AppModule implements OnApplicationBootstrap {
     await ensureCustomerDataSchema(this.dataSource);
     await this.seedPlatform();
     this.moduleRef.get(TaskDeadlineService, { strict: false }).start();
+    this.moduleRef.get(PlanningRemindersService, { strict: false }).start();
   }
 
   /**

@@ -48,11 +48,12 @@ export class MembershipService {
     // The organisation that bought this wedding. Its owner sees everything in
     // it; staff reach it only through an explicit membership, below.
     if (
-      (user.role === PlatformRole.OrganizerOwner || user.role === PlatformRole.OrganizerStaff) &&
+      user.role === PlatformRole.OrganizerOwner &&
       user.organizationId &&
       tenant.organizationId === user.organizationId
     ) {
       const organization = await this.organizations.findOne({ where: { id: user.organizationId } });
+      if (organization?.status !== 'active') throw new ForbiddenException('This organiser account is suspended');
       if (organization) {
         return {
           tenant,
@@ -65,6 +66,11 @@ export class MembershipService {
 
     const membership = await this.members.findOne({ where: { tenantId: tenant.id, userId: user.id } });
     if (membership) {
+      if (tenant.organizationId) {
+        const organization = await this.organizations.findOne({ where: { id: tenant.organizationId } });
+        if (!organization || organization.status !== 'active') throw new ForbiddenException('This organiser account is suspended');
+        if (user.role === PlatformRole.OrganizerStaff && user.organizationId !== tenant.organizationId) throw new NotFoundException('Wedding not found');
+      }
       return {
         tenant,
         permissions: membership.permissions ?? null,
@@ -84,6 +90,17 @@ export class MembershipService {
     const access = await this.requireAccess(user, tenantId);
     if (!access.canManageBilling) {
       throw new ForbiddenException('Only the account that owns this wedding can change its package');
+    }
+    return access;
+  }
+
+  /** Couples may buy packages without gaining organiser team-management rights. */
+  async requirePurchaseAccess(user: PlatformPrincipal, tenantId: string): Promise<TenantAccess> {
+    const access = await this.requireAccess(user, tenantId);
+    if (access.canManageBilling) return access;
+    const membership = await this.find(tenantId, user.id);
+    if (user.role !== PlatformRole.Client || membership?.role !== TenantMemberRole.ClientOwner) {
+      throw new ForbiddenException('Only the couple account owner or organiser can purchase a package');
     }
     return access;
   }

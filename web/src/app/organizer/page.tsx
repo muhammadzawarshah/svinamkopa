@@ -1,21 +1,22 @@
 'use client';
 
 import Link from 'next/link';
+import { PlanningWorkspace } from '@/components/platform/PlanningWorkspace';
 import { isWeddingSetupComplete } from '@/lib/wedding-setup';
 import { weddingCalendarDate } from '@/lib/wedding-date';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, CheckCircle2, CircleDashed, ChevronRight, ClipboardList, Clock3, Timer } from 'lucide-react';
 import { PlatformShell } from '@/components/platform/PlatformShell';
-import { platformApi, type Wedding } from '@/lib/platform-api';
+import { platformApi, type PartnerSummary, type Wedding } from '@/lib/platform-api';
 import { isOrganizer, readPlatformToken, readPlatformUser, type PlatformOrganization, type PlatformUser } from '@/lib/platform-session';
 
 type Filter = 'upcoming' | 'needs-setup' | 'completed' | 'past' | 'all';
 
 const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: 'upcoming', label: 'Upcoming' },
-  { key: 'needs-setup', label: 'Pending setup' },
-  { key: 'completed', label: 'Completed setup' },
+  { key: 'needs-setup', label: 'Website setup pending' },
+  { key: 'completed', label: 'Website setup complete' },
   { key: 'past', label: 'Past' },
   { key: 'all', label: 'All' },
 ];
@@ -99,6 +100,7 @@ export default function OrganizerPage() {
   const [user, setUser] = useState<PlatformUser | null>(null);
   const canCreate = user?.role === 'organizer_owner';
   const [organization, setOrganization] = useState<PlatformOrganization | null>(null);
+  const [partner, setPartner] = useState<PartnerSummary | null>(null);
   const [weddings, setWeddings] = useState<Wedding[]>([]);
   const [filter, setFilter] = useState<Filter>('upcoming');
   const [query, setQuery] = useState('');
@@ -108,7 +110,8 @@ export default function OrganizerPage() {
 
   const load = useCallback(async () => {
     setUser(readPlatformUser());
-    const [org, list] = await Promise.all([platformApi.organization(), platformApi.weddings()]);
+    const [org, list, credits] = await Promise.all([platformApi.organization(), platformApi.weddings(), platformApi.partnerSummary()]);
+    setPartner(credits);
     setOrganization(org);
     setWeddings(list);
   }, []);
@@ -205,7 +208,7 @@ export default function OrganizerPage() {
         <header className="ow-head">
           <div>
             <p className="ow-eyebrow">{canCreate ? 'Organizer' : 'Team workspace'}</p>
-            <h1 className="ow-title">My weddings</h1>
+            <h1 className="ow-title">Workspace overview</h1>
             <p className="ow-summary">
               {weddings.length === 0
                 ? `${organization?.name ?? 'Your business'} has no weddings yet.`
@@ -217,16 +220,32 @@ export default function OrganizerPage() {
             {canCreate && (
               <Link href="/organizer/team" className="ow-btn ow-btn-quiet">Team</Link>
             )}
-            {canCreate && <button type="button" className="ow-btn" onClick={() => setShowForm((open) => !open)}>
+            {canCreate && <button type="button" className="ow-btn" disabled={!partner?.canCreateWedding} onClick={() => setShowForm((open) => !open)}>
               {showForm ? 'Close' : '+ New wedding'}
             </button>}
           </div>
         </header>
 
+        <PlanningWorkspace mode="overview"/>
         {error && <p className="ow-error">{error}</p>}
 
+        {partner && <section className="ow-partner" aria-label="Wedding Planner Partner Programme">
+          <div><p className="ow-eyebrow">Wedding Planner Partner Programme</p>
+            <h2 className="ow-h">{partner.balance} wedding {partner.balance === 1 ? 'credit' : 'credits'} available</h2>
+            <p>Start with 5 weddings on us. Each new paying couple earns you 1 additional credit. One credit creates one wedding.</p>
+            <p>{partner.referrals} paying {partner.referrals === 1 ? 'couple' : 'couples'} referred · {partner.creditsUsed} credits used</p>
+          </div>
+          {!partner.canCreateWedding && <p role="status">You have no credits available. Invite couples from your existing weddings to choose a paid package and earn another credit. Your existing weddings remain accessible.</p>}
+          <details><summary>Credit history</summary>
+            <div className="ow-credit-table"><table><thead><tr><th>Date</th><th>Activity</th><th>Credits</th></tr></thead>
+              <tbody>{partner.history.map(entry => <tr key={entry.id}><td>{new Date(entry.createdAt).toLocaleDateString()}</td><td>{{ initial: 'Welcome credits', wedding: 'Wedding created', referral: 'Paying couple referral', refund: 'Referral refund' }[entry.reason]}</td><td>{entry.amount > 0 ? '+' : ''}{entry.amount}</td></tr>)}</tbody>
+            </table></div>
+          </details>
+        </section>}
 
-        {canCreate && showForm && (
+
+
+        {canCreate && partner?.canCreateWedding && showForm && (
           <NewWeddingForm
             onCreated={(wedding) => {
               setShowForm(false);
@@ -239,7 +258,7 @@ export default function OrganizerPage() {
           !showForm && (
             <div className="ow-empty">
               <h2 className="ow-h">{canCreate ? 'Add your first wedding' : 'No weddings yet'}</h2>
-              {canCreate ? <><p>You get a private wedding site on a 2-day trial. Add the couple, then choose their package.</p><button type="button" className="ow-btn" onClick={() => setShowForm(true)}>+ New wedding</button></> : <p>Weddings created for your team will appear here.</p>}
+              {canCreate ? <><p>Use one wedding credit to create a private site. Invite the couple to explore their 2-day trial and choose a package. No automatic charge.</p><button type="button" className="ow-btn" disabled={!partner?.canCreateWedding} onClick={() => setShowForm(true)}>+ New wedding</button></> : <p>Weddings created for your team will appear here.</p>}
             </div>
           )
         ) : (
@@ -252,7 +271,7 @@ export default function OrganizerPage() {
               </article>
               <article className="ow-stat ow-stat-pending">
                 <span className="ow-stat-icon"><ClipboardList size={22} strokeWidth={1.7} aria-hidden="true" /></span>
-                <div className="ow-stat-main"><p className="ow-stat-value">{stats.needSetup}</p><h2 className="ow-stat-label">Pending setup</h2></div>
+                <div className="ow-stat-main"><p className="ow-stat-value">{stats.needSetup}</p><h2 className="ow-stat-label">Website setup pending</h2></div>
                 <p className="ow-stat-caption">Wedding details to finish</p>
               </article>
               <article className="ow-stat ow-stat-trial">

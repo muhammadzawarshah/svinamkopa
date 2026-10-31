@@ -1,9 +1,10 @@
+import { PartnerCreditsService } from '../partners/partner-credits.service';
 import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { OrganizationEntity, PaymentEntity, SubscriptionEntity, TenantEntity } from '../entities';
-import { BillingCycle, PaymentProvider, PaymentStatus, PlanKey } from '../platform.enums';
+import { BillingCycle, PaymentProvider, PaymentStatus, PlanKey, SubscriptionStatus } from '../platform.enums';
 import { PlansService } from '../plans/plans.service';
 import { PayPalProvider } from './paypal.provider';
 import { StripeProvider } from './stripe.provider';
@@ -26,6 +27,7 @@ export class BillingService implements OnModuleInit {
     private readonly stripe: StripeProvider,
     private readonly paypal: PayPalProvider,
     private readonly config: ConfigService,
+    private readonly partnerCredits: PartnerCreditsService,
   ) {}
 
   /**
@@ -162,6 +164,7 @@ export class BillingService implements OnModuleInit {
         amount,
         currency: plan.currency,
         payerEmail: input.email,
+        checkoutEmail: input.email,
         ...commission,
       }),
     );
@@ -241,29 +244,52 @@ export class BillingService implements OnModuleInit {
   /**
    * The one place a payment turns into access, shared by the Stripe webhook
    * and the PayPal capture. Idempotent by design: an already-paid payment row
-   * short-circuits, so a webhook delivered three times (as Stripe will) grants
-   * exactly one billing period.
+   * is locked, and activation and credit rewards are idempotent, so repeated
+   * callbacks grant exactly one billing period and one qualifying credit.
    */
-  private async confirm(providerRef: string, extra: { payerEmail?: string | null } = {}) {
-    const payment = await this.payments.findOne({ where: { providerRef } });
-    if (!payment) {
-      this.logger.warn(`Payment confirmation for unknown reference ${providerRef}`);
-      return null;
-    }
-    if (payment.status === PaymentStatus.Paid) return payment;
+  private async confirm(providerRef: string, extra: { payerEmail?: string | null; providerPaymentRef?: string | null } = {}) {
+    return this.payments.manager.transaction(async manager => {
+      const repository = manager.getRepository(PaymentEntity);
+      const payment = await repository.findOne({ where: { providerRef }, lock: { mode: 'pessimistic_write' } });
+      if (!payment) {
+        this.logger.warn(`Payment confirmation for unknown reference ${providerRef}`);
+        return null;
+      }
+      if (payment.status === PaymentStatus.Refunded) return payment;
+      if (extra.providerPaymentRef) payment.providerPaymentRef = extra.providerPaymentRef;
+      if (payment.status !== PaymentStatus.Paid) {
+        payment.status = PaymentStatus.Paid;
+        payment.paidAt = new Date();
+      }
+      if (extra.payerEmail) payment.payerEmail = extra.payerEmail;
+      await repository.save(payment);
+      if (payment.subscriptionId) await this.subscriptions.activate(payment.subscriptionId, providerRef, manager);
+      await this.partnerCredits.rewardPayment(payment, manager);
+      return payment;
+    });
+  }
 
-    payment.status = PaymentStatus.Paid;
-    payment.paidAt = new Date();
-    if (extra.payerEmail) payment.payerEmail = extra.payerEmail;
-    await this.payments.save(payment);
-
-    if (payment.subscriptionId) await this.subscriptions.activate(payment.subscriptionId, providerRef);
-    return payment;
+  /** Records a full refund already completed by the provider; never issues a new refund. */
+  async recordRefund(paymentId: string) {
+    return this.payments.manager.transaction(async manager => {
+      const payment = await manager.findOne(PaymentEntity, { where: { id: paymentId }, lock: { mode: 'pessimistic_write' } });
+      if (!payment) throw new NotFoundException('Payment not found');
+      if (payment.status !== PaymentStatus.Paid && payment.status !== PaymentStatus.Refunded) {
+        throw new BadRequestException('Only a settled payment can be recorded as refunded');
+      }
+      payment.status = PaymentStatus.Refunded;
+      await manager.save(payment);
+      await this.partnerCredits.reverseReward(payment.id, manager);
+      if (payment.subscriptionId) {
+        await manager.update(SubscriptionEntity, payment.subscriptionId, { status: SubscriptionStatus.Expired, expiresAt: new Date() });
+      }
+      return { id: payment.id, status: PaymentStatus.Refunded };
+    });
   }
 
   private async markFailed(providerRef: string) {
     const payment = await this.payments.findOne({ where: { providerRef } });
-    if (!payment || payment.status === PaymentStatus.Paid) return;
+    if (!payment || payment.status === PaymentStatus.Paid || payment.status === PaymentStatus.Refunded) return;
     payment.status = PaymentStatus.Failed;
     await this.payments.save(payment);
   }
@@ -275,12 +301,19 @@ export class BillingService implements OnModuleInit {
    */
   async handleStripeWebhook(rawBody: Buffer | string, signature: string | undefined) {
     const event = this.stripe.verifyWebhook(rawBody, signature) as
-      | { type?: string; data?: { object?: { id?: string; payment_status?: string; customer_details?: { email?: string } } } }
+      | { type?: string; data?: { object?: { id?: string; payment_status?: string; payment_intent?: string; refunded?: boolean; customer_details?: { email?: string } } } }
       | null;
     if (!event) throw new BadRequestException('Invalid webhook signature');
 
     const session = event.data?.object;
     if (!session?.id) return { received: true };
+
+    if (event.type === 'charge.refunded' && session.refunded && session.payment_intent) {
+      const payment = await this.payments.findOne({ where: { provider: PaymentProvider.Stripe, providerPaymentRef: session.payment_intent } });
+      if (!payment) throw new BadRequestException('Refund payment reference is not available yet; retry this event');
+      await this.recordRefund(payment.id);
+      return { received: true };
+    }
 
     // A card is paid on `completed`; a delayed method (SEPA, bank debit) is
     // `completed` but unpaid first and only settles with `async_payment_succeeded`.
@@ -288,7 +321,7 @@ export class BillingService implements OnModuleInit {
       (event.type === 'checkout.session.completed' && session.payment_status === 'paid') ||
       event.type === 'checkout.session.async_payment_succeeded';
     if (settled) {
-      await this.confirm(session.id, { payerEmail: session.customer_details?.email ?? null });
+      await this.confirm(session.id, { payerEmail: session.customer_details?.email ?? null, providerPaymentRef: session.payment_intent });
     } else if (event.type === 'checkout.session.async_payment_failed' || event.type === 'checkout.session.expired') {
       await this.markFailed(session.id);
     }
@@ -311,7 +344,7 @@ export class BillingService implements OnModuleInit {
     if (!subscription || subscription.tenantId !== tenantId) {
       throw new NotFoundException('This payment does not belong to your workspace');
     }
-    await this.confirm(orderId, { payerEmail: result.payerEmail });
+    await this.confirm(orderId, { payerEmail: result.payerEmail, providerPaymentRef: result.captureId });
     return this.subscriptions.entitlement(tenantId);
   }
 
@@ -341,7 +374,7 @@ export class BillingService implements OnModuleInit {
       try {
         await this.paypal.captureOrder(payment.providerRef).then(async (result) => {
           if (result.completed && result.subscriptionId === subscriptionId) {
-            await this.confirm(payment.providerRef, { payerEmail: result.payerEmail });
+            await this.confirm(payment.providerRef, { payerEmail: result.payerEmail, providerPaymentRef: result.captureId });
           }
         });
       } catch (error) {
@@ -355,7 +388,7 @@ export class BillingService implements OnModuleInit {
         // The session must be the one this subscription opened — the
         // reference is set server-side at creation, never by the buyer.
         if (session?.paymentStatus === 'paid' && session.reference === subscriptionId) {
-          await this.confirm(payment.providerRef, { payerEmail: session.payerEmail ?? null });
+          await this.confirm(payment.providerRef, { payerEmail: session.payerEmail ?? null, providerPaymentRef: session.paymentIntent });
         }
       } catch (error) {
         this.logger.warn(`Stripe session lookup for ${payment.providerRef}: ${String(error)}`);
@@ -374,6 +407,15 @@ export class BillingService implements OnModuleInit {
   /** Payment history for one workspace, newest first. */
   listForTenant(tenantId: string) {
     return this.payments.find({ where: { tenantId }, order: { createdAt: 'DESC' }, take: 100 });
+  }
+
+  /** A couple sees only their own purchases, without organiser commission details. */
+  listForPayer(tenantId: string, email: string) {
+    return this.payments.find({
+      where: [{ tenantId, checkoutEmail: email }, { tenantId, checkoutEmail: IsNull(), payerEmail: email }],
+      select: ['id', 'tenantId', 'subscriptionId', 'provider', 'providerRef', 'status', 'planKey', 'billingCycle', 'amount', 'currency', 'payerEmail', 'paidAt', 'createdAt'],
+      order: { createdAt: 'DESC' }, take: 100,
+    });
   }
 
   /**

@@ -1,4 +1,6 @@
-import { BadRequestException, Body, Controller, Get, Headers, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { PlatformRole } from '../platform.enums';
+import { PlatformSuperAdminGuard } from '../auth/platform-super-admin.guard';
+import { BadRequestException, Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { PlatformAuthGuard } from '../auth/platform-auth.guard';
@@ -26,7 +28,7 @@ export class BillingController {
    * of a workspace they merely know the id of.
    */
   private async billableTenant(user: PlatformPrincipal, tenantId?: string): Promise<string> {
-    if (tenantId) return (await this.membership.requireBillingAccess(user, tenantId)).tenant.id;
+    if (tenantId) return (await this.membership.requirePurchaseAccess(user, tenantId)).tenant.id;
     if (!user.tenantId) {
       throw new BadRequestException('Choose which wedding this package is for');
     }
@@ -103,6 +105,13 @@ export class BillingController {
     return this.billing.handleStripeWebhook(raw, signature);
   }
 
+  /** Support records a full PayPal/provider refund after completing it in that provider's dashboard. */
+  @UseGuards(PlatformSuperAdminGuard)
+  @Post('payments/:id/record-refund')
+  recordRefund(@Param('id', ParseUUIDPipe) id: string) {
+    return this.billing.recordRefund(id);
+  }
+
   /**
    * Receipts. A couple gets their own workspace's; an organiser names a
    * wedding, or omits it to get every wedding their organisation has paid for
@@ -111,6 +120,10 @@ export class BillingController {
   @UseGuards(PlatformAuthGuard)
   @Get('payments')
   async payments(@CurrentUser() user: PlatformPrincipal, @Query('tenantId') tenantId?: string) {
+    if (tenantId && user.role === PlatformRole.Client) {
+      await this.membership.requirePurchaseAccess(user, tenantId);
+      return this.billing.listForPayer(tenantId, user.email);
+    }
     if (tenantId) {
       const access = await this.membership.requireBillingAccess(user, tenantId);
       return this.billing.listForTenant(access.tenant.id);
@@ -125,6 +138,7 @@ export class BillingController {
   @Post('cancel')
   async cancel(@CurrentUser() user: PlatformPrincipal, @Body() body: { tenantId?: string }) {
     const tenantId = await this.billableTenant(user, body?.tenantId);
+    await this.membership.requireBillingAccess(user, tenantId);
     await this.subscriptions.cancel(tenantId);
     return this.subscriptions.entitlement(tenantId);
   }

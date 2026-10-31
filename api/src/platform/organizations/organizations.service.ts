@@ -1,3 +1,4 @@
+import { PartnerCreditsService } from '../partners/partner-credits.service';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import sharp from 'sharp';
 import { StaffJobRole } from './staff-job-role';
@@ -83,6 +84,7 @@ export class OrganizationsService {
     private readonly auth: PlatformAuthService,
     private readonly mail: MailService,
     private readonly config: ConfigService,
+    private readonly partnerCredits: PartnerCreditsService,
   ) {}
 
   private get appUrl(): string {
@@ -102,6 +104,11 @@ export class OrganizationsService {
       throw new ForbiddenException('This organiser account is suspended');
     }
     return organization;
+  }
+
+  async partnerSummary(user: PlatformPrincipal) {
+    const organization = await this.requireOrganization(user);
+    return this.partnerCredits.summary(organization.id);
   }
 
   /** Only the owner may rename the business or move where receipts go. */
@@ -244,48 +251,49 @@ export class OrganizationsService {
     const displayName = dto.displayName?.trim() || `${bride} & ${groom}`;
     const clientEmail = dto.clientEmail?.trim().toLowerCase() || null;
 
-    const tenant = await this.tenantService.create({
-      name: displayName,
-      slug: await this.tenantService.uniqueSlug(displayName),
-      // Receipts and platform notices go to the organiser, not the couple:
-      // the organiser is the one who bought the package.
-      ownerEmail: organization.billingEmail ?? user.email,
-      organizationId: organization.id,
-      clientEmail,
-      weddingDate: dto.weddingDate ?? null,
+    return this.partnerCredits.createWedding(organization.id, async manager => {
+      const tenant = await this.tenantService.create({
+        name: displayName,
+        slug: await this.tenantService.uniqueSlug(displayName),
+        // Workspace notices go to the organiser; each payment records its own payer.
+        ownerEmail: organization.billingEmail ?? user.email,
+        organizationId: organization.id,
+        clientEmail,
+        weddingDate: dto.weddingDate ?? null,
+      }, manager);
+
+      await manager.getRepository(WeddingConfigEntity).save(
+        this.weddingConfig.create({
+          tenantId: tenant.id,
+          brideName: bride,
+          groomName: groom,
+          weddingDate: dto.weddingDate,
+          venueName: dto.venueName?.trim(),
+          venueAddress: dto.venueAddress?.trim(),
+        }),
+      );
+
+      // A trial rather than nothing: the organiser needs a working site to show
+      // the client before anyone is asked to pay for it.
+      await this.subscriptions.startTrial(tenant.id, manager);
+
+      // The organiser's own password becomes the site admin password. An empty
+      // hash would create a login that can never succeed and never say why, so
+      // a missing account row stops the whole thing rather than shipping one.
+      const owner = await manager.getRepository(PlatformUserEntity).findOne({ where: { id: user.id } });
+      if (!owner?.passwordHash) {
+        throw new NotFoundException('Your account could not be loaded — sign in again and retry');
+      }
+      const { guestCode } = await this.provisioning.provisionWeddingLogins(tenant, owner.passwordHash, user.id, manager);
+
+      return { tenantId: tenant.id, result: {
+        ...this.publicWedding(tenant),
+        guestCode,
+        plan: this.publicPlan(await manager.getRepository(SubscriptionEntity).findOne({ where: { tenantId: tenant.id } })),
+        client: null,
+        memberCount: 0,
+      } };
     });
-
-    await this.weddingConfig.save(
-      this.weddingConfig.create({
-        tenantId: tenant.id,
-        brideName: bride,
-        groomName: groom,
-        weddingDate: dto.weddingDate,
-        venueName: dto.venueName?.trim(),
-        venueAddress: dto.venueAddress?.trim(),
-      }),
-    );
-
-    // A trial rather than nothing: the organiser needs a working site to show
-    // the client before anyone is asked to pay for it.
-    await this.subscriptions.startTrial(tenant.id);
-
-    // The organiser's own password becomes the site admin password. An empty
-    // hash would create a login that can never succeed and never say why, so
-    // a missing account row stops the whole thing rather than shipping one.
-    const owner = await this.users.findOne({ where: { id: user.id } });
-    if (!owner?.passwordHash) {
-      throw new NotFoundException('Your account could not be loaded — sign in again and retry');
-    }
-    const { guestCode } = await this.provisioning.provisionWeddingLogins(tenant, owner.passwordHash, user.id);
-
-    return {
-      ...this.publicWedding(tenant),
-      guestCode,
-      plan: this.publicPlan(await this.subscriptions.effective(tenant.id)),
-      client: null,
-      memberCount: 0,
-    };
   }
 
   /** One wedding, with its people, its package history and its open invites. */
@@ -819,6 +827,9 @@ export class OrganizationsService {
       passwordHash: account.passwordHash,
       permissions,
     });
+    if (role === TenantMemberRole.ClientOwner || role === TenantMemberRole.ClientMember) {
+      await this.partnerCredits.startCoupleTrial(tenant.id);
+    }
   }
 
   /**
@@ -902,6 +913,7 @@ export class OrganizationsService {
       permissions: this.normalizePermissions(invite.permissions),
     });
 
+    await this.partnerCredits.startCoupleTrial(tenant.id);
     invite.acceptedAt = new Date();
     await this.invites.save(invite);
 
