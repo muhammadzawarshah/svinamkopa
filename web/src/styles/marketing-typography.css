@@ -236,6 +236,7 @@
   .lp.sage-home .sage-collage-status { max-width: 100%; }
   .lp.sage-home .sage-collage-toggle { padding: 10px 0; white-space: normal; }
   .lp.sage-home .lp-toggle button { padding-inline: 16px; }
+  .lp.sage-home .sage-features span { margin-top: 2px; font-size: 14px; line-height: 1.45; }
 }
 
 /* Footer headings sit below section headings in the same type hierarchy. */
