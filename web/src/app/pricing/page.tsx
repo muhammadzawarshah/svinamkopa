@@ -10,6 +10,7 @@ import { LandingNavigation } from '@/components/marketing/LandingNavigation';
 import { PricingSection } from '@/components/marketing/PricingSection';
 import { WeddingMemoriesCollage } from '@/components/marketing/WeddingMemoriesCollage';
 import { PhotoImage } from '@/components/marketing/PhotoImage';
+import { SiteLoader } from '@/components/marketing/SiteLoader';
 
 import { HeroSessionCta, LandingHeaderActions, LandingHeroCta } from '@/components/marketing/SessionNav';
 import { LandingLangProvider, LandingLangToggle, LandingStoreButtons } from '@/components/marketing/LandingLang';
@@ -73,6 +74,7 @@ export default async function PricingPage() {
   const c = LANDING_COPY[lang];
   return (
     <LandingLangProvider lang={lang}>
+    <SiteLoader label={lang === 'lv' ? 'Ielādē…' : 'Loading…'} />
     {/* The landing page carries its own LV/EN copy, so the site-wide AI translator leaves it alone. */}
     <div className="lp sage-home" id="top" lang={lang} data-no-translate="true">
       <LandingHeader>
@@ -141,7 +143,7 @@ export default async function PricingPage() {
                   <Fragment key={paragraph}>
                     {i === 3 && <h3 className="sage-story-feature-heading">{c.story.featureHeading}</h3>}
                     <p className="sage-story-p">{paragraph}</p>
-                    {i === 3 && <h3 className="sage-story-feature-heading">{c.story.featureClosing}</h3>}
+                    {i === 3 && <h3 className="sage-story-feature-heading sage-story-closing">{c.story.featureClosing}</h3>}
                   </Fragment>
                 ))}
               </div>

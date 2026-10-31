@@ -623,16 +623,26 @@
 .sage-home .sage-story-grid {
   display: grid;
   grid-template-columns: 0.95fr 1.25fr;
-  align-items: start;
+  align-items: center;
   gap: 75px;
 }
 .sage-home .sage-story-art {
-  position: sticky;
-  top: 90px;
+  position: relative;
   width: 90%;
   max-width: 400px;
   margin: 0 auto;
 }
+/* The caption sits straight under the arch rather than hanging off its corner. */
+.sage-home .sage-story-art .sage-photo-caption {
+  position: static;
+  display: block;
+  margin-top: 18px;
+  padding-right: 18px;
+  transform: none;
+  text-align: center;
+  letter-spacing: 0.18em;
+}
+.sage-home .sage-story-art .sage-botanical { bottom: 40px; }
 .sage-home .sage-arch {
   height: 520px;
   border-radius: 240px 240px 0 0;
@@ -643,7 +653,7 @@
   object-position: center top;
 }
 .sage-home .sage-story-copy {
-  max-width: 580px;
+  max-width: 540px;
 }
 .sage-home .sage-story-interactive {
   margin: 18px 0 0;
@@ -657,12 +667,19 @@
   gap: 15px;
 }
 .sage-home .sage-story-intro .sage-story-feature-heading {
-  margin: 10px 0 -4px;
+  margin: 12px 0 -2px;
   font-family: var(--display);
-  font-size: clamp(22px, 2.2vw, 28px);
+  font-size: clamp(21px, 1.9vw, 25px);
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.25;
   color: var(--ink);
+  text-wrap: balance;
+}
+.sage-home .sage-story-intro .sage-story-closing {
+  margin: 4px 0 0;
+  font-size: clamp(19px, 1.7vw, 22px);
+  font-style: italic;
+  color: #6c755c;
 }
 .sage-home .sage-story-expandable {
   display: grid;
@@ -750,6 +767,7 @@
   line-height: 1.7;
   color: #494d40;
   margin: 0;
+  text-wrap: pretty;
 }
 .sage-home .sage-story-quote {
   margin: 10px 0 6px;
@@ -897,3 +915,92 @@
 
 /* While the drawer is open the header (its stacking context) sits above every floating widget. */
 .sage-home .lph-header:has(.lph-nav[data-open="true"]) { z-index: 1000; }
+
+/* ==========================================================================
+   Alignment and tablet layout. The tablet rules are bounded at 621px so the
+   phone layout above stays exactly as it is.
+   ========================================================================== */
+
+/* Feature icons sit level with their title, so the titles line up across the row. */
+.sage-home .sage-features li { align-items: flex-start; }
+.sage-home .sage-features svg { margin-top: 2px; }
+
+/* The arch outline is as tall as the photo, not the photo plus the caption under it. */
+.sage-home .sage-story-art { --arch-h: 520px; }
+.sage-home .sage-arch { height: var(--arch-h); }
+.sage-home .sage-story-art::before { bottom: auto; height: var(--arch-h); border-radius: 240px 240px 0 0; }
+
+/* The footer shares the page's content edges. */
+.sage-home .story-footer .story-footer-inner { width: min(1180px, 100%); padding-inline: 40px; }
+/* A link that wraps keeps its arrow beside the text, not pushed to the column edge. */
+.sage-home .story-footer .story-footer-nav a { justify-content: flex-start; }
+
+/* Room under the footer so the floating chat button never covers its links. */
+@media (max-width: 1280px) {
+  .sage-home .story-footer .story-footer-inner { padding-bottom: 92px; }
+}
+
+/* Side-by-side hero: the copy keeps to the cream half and stays off the phones. */
+@media (min-width: 961px) and (max-width: 1280px) {
+  .sage-home .sage-hero-copy { max-width: min(560px, 48%); }
+}
+@media (min-width: 961px) and (max-width: 1100px) {
+  .sage-home .sage-hero-scene { width: 60%; }
+}
+
+/* Four features are too tight to read in one row below 1100px. */
+@media (min-width: 621px) and (max-width: 1100px) {
+  .sage-home .sage-features { grid-template-columns: repeat(2, 1fr); gap: 28px 0; padding-block: 34px; }
+  .sage-home .sage-features li { padding: 0 28px; }
+  .sage-home .sage-features li:nth-child(odd) { border-left: 0; padding-left: 0; }
+}
+
+/* Stacked hero: clear the logo badge that hangs below the navbar. */
+@media (min-width: 621px) and (max-width: 960px) {
+  .sage-home .sage-hero-inner { padding-top: 76px; }
+}
+
+@media (max-width: 900px) {
+  /* Stacked: the outline rings the photo evenly instead of sitting offset to one side,
+     so the arch reads as centred on the page. */
+  .sage-home .sage-story-art { --arch-h: 420px; width: min(320px, 82%); padding: 12px 12px 0; }
+  .sage-home .sage-story-art::before { inset: 0 0 auto 0; height: calc(var(--arch-h) + 12px); border-radius: 260px 260px 0 0; }
+  .sage-home .sage-story-art .sage-photo-caption { padding-right: 0; }
+  /* Under the centred arch the copy is centred too, in a readable column. */
+  .sage-home .sage-story-copy { max-width: 560px; margin-inline: auto; text-align: center; }
+  .sage-home .sage-story-actions { justify-content: center; }
+}
+@media (max-width: 620px) {
+  .sage-home .sage-story-art { --arch-h: 370px; }
+}
+
+@media (min-width: 621px) and (max-width: 900px) {
+  .sage-home .sage-container { padding-inline: 32px; }
+  .sage-home .story-footer .story-footer-inner { padding-inline: 32px; }
+
+  .sage-home .sage-gallery-grid { grid-template-columns: 1fr; gap: 34px; }
+  .sage-home .sage-gallery-copy .sage-description { max-width: 520px; }
+  /* Full-width tiles on tablets get taller rows so the crop stays gentle. */
+  .sage-home .sage-gallery-photos { grid-template-rows: 210px 210px; gap: 12px; }
+  .sage-home .sage-gallery-photos .sage-botanical { right: -40px; width: 110px; }
+
+  /* One package per row: three columns leave each card a few words wide. */
+  .sage-home .lp-plans { grid-template-columns: 1fr; max-width: 520px; gap: 26px; }
+  .sage-home .lp-plan { padding: 28px; }
+  .sage-home .lp-plan .lp-btn { padding-inline: 27px; }
+  .lp.sage-home .lp-plans .lp-plan-tag { min-height: 0; }
+  .sage-home .sage-packages > .sage-botanical { width: 130px; right: -65px; }
+
+  .sage-home .sage-faq-grid { grid-template-columns: 1fr; gap: 28px; }
+  .sage-home .sage-faq-grid .sage-description { max-width: 520px; margin-bottom: 0; }
+
+  .sage-home .story-footer .story-footer-bottom { flex-direction: column; align-items: flex-start; gap: 13px; }
+  .sage-home .story-footer .story-footer-grid { grid-template-columns: 1fr 1fr; gap: 32px 25px; }
+  .sage-home .story-footer .story-footer-intro { grid-column: 1 / -1; grid-row: auto; }
+  .sage-home .story-footer .story-footer-keepsake { grid-column: 1 / -1; }
+}
+
+@media (max-width: 620px) {
+  .sage-home .sage-hero-inner { padding-top: 0; }
+  .sage-home .story-footer .story-footer-inner { padding-inline: 23px; }
+}

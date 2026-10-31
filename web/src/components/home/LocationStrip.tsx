@@ -11,8 +11,8 @@ export function LocationStrip({ overview, lang = 'en' }: { overview: WeddingOver
       <div>
         <MapPin />
         <span className="eyebrow light">{t(lang, 'location.eyebrow')}</span>
-        <h2>{overview.venueName}</h2>
-        <p>{overview.venueAddress}</p>
+        {overview.venueName?.trim() && <h2>{overview.venueName}</h2>}
+        {overview.venueAddress?.trim() && <p>{overview.venueAddress}</p>}
       </div>
       <div className="location-links">
         <a href={overview.mapUrl} target="_blank" rel="noreferrer">

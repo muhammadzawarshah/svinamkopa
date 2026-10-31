@@ -28,8 +28,9 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [store, setStore] = useState<null | 'play' | 'apple'>(null);
 
-  // On phones and tablets the nav is a drawer from the left.
-  useDrawer(open, () => setOpen(false), '(min-width: 901px)');
+  // On phones, tablets and small laptops the nav is a drawer from the left —
+  // the full row (links, language, both store badges) needs about 1400px.
+  useDrawer(open, () => setOpen(false), '(min-width: 1401px)');
 
   useEffect(() => {
     if (!store) return;

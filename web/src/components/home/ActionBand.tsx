@@ -68,7 +68,7 @@ export function ActionBand({ overview, paymentMethods, lang = 'en' }: { overview
       <ActionCard
         icon={MapPin}
         title={t(lang, 'action.venueTitle')}
-        text={`${overview.venueName}, ${overview.venueAddress}`}
+        text={[overview.venueName?.trim(), overview.venueAddress?.trim()].filter(Boolean).join(', ') || t(lang, 'footer.detailsSoon')}
         href={overview.mapUrl}
         action={t(lang, 'action.venueAction')}
       />

@@ -72,9 +72,9 @@ const en = {
       'Because we believe that planning a wedding should be a beautiful journey, every love story deserves an unforgettable celebration, and the memories created along the way should never be forgotten.',
     ],
     /** Shown above the "From sharing your guest posts…" paragraph (paragraphs[3]). */
-    featureHeading: 'Your Wedding, Your Memories, All in One Place. ❤️',
-    /** Shown below that same paragraph. */
-    featureClosing: 'Plan effortlessly. Celebrate beautifully. Cherish forever. 💍',
+    featureHeading: 'Your Wedding, Your Memories, All in One Place. ❤️',
+    /** Shown below that same paragraph. The no-break spaces keep each emoji on its word's line. */
+    featureClosing: 'Plan effortlessly. Celebrate beautifully. Cherish forever. 💍',
     tagline: 'We help create the magic. You keep the memories. Forever.',
     button: 'See how it works',
     readMore: 'Read more',
@@ -241,8 +241,8 @@ const lv: LandingCopy = {
       'Tas, kas sākās kā risinājums mūsu pašu kāzām, ir izaudzis par vīziju padarīt kāzu plānošanu patīkamāku, svinības — neaizmirstamākas un atmiņas — mūžīgas.',
       'Jo mēs ticam, ka kāzu plānošanai jābūt skaistam ceļojumam, katrs mīlas stāsts ir pelnījis neaizmirstamas svinības, un ceļā radītās atmiņas nekad nedrīkst aizmirst.',
     ],
-    featureHeading: 'Jūsu kāzas, jūsu atmiņas — viss vienuviet. ❤️',
-    featureClosing: 'Plānojiet viegli. Sviniet skaisti. Lolojiet mūžīgi. 💍',
+    featureHeading: 'Jūsu kāzas, jūsu atmiņas — viss vienuviet. ❤️',
+    featureClosing: 'Plānojiet viegli. Sviniet skaisti. Lolojiet mūžīgi. 💍',
     tagline: 'Mēs palīdzam radīt maģiju. Jūs saglabājat atmiņas. Mūžīgi.',
     button: 'Skatīt, kā tas darbojas',
     readMore: 'Lasīt vairāk',

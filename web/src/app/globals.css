@@ -1035,3 +1035,18 @@ table {
     padding: 4px 8px !important;
   }
 }
+
+/* --- Site-wide scrollbar ---
+   Slim sage thumb on the cream paper, matching the chat panels. Chromium and
+   Safari use the ::-webkit-scrollbar rules; Firefox only understands
+   scrollbar-color, which is kept out of Chromium because there it would
+   replace the rounded thumb with the plain native one. */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--paper-deep); }
+::-webkit-scrollbar-thumb { background: #a3ae94; border: 2px solid var(--paper-deep); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #7f8c70; }
+::-webkit-scrollbar-thumb:active { background: #67745a; }
+::-webkit-scrollbar-corner { background: var(--paper-deep); }
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-width: auto; scrollbar-color: #a3ae94 var(--paper-deep); }
+}
