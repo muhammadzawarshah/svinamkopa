@@ -1,0 +1,27 @@
+.oc-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+.oc-card { position:relative; scroll-margin-top:100px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.oc-card > .pf-tag { position:absolute; top:22px; right:22px; }
+.oc-card > h3 { padding-right:100px; margin:0; }
+.oc-page-head { margin-bottom:24px; }
+.oc-page-head h1 { font-family:var(--font-serif),Georgia,serif; font-weight:500; font-size:clamp(32px,4vw,48px); margin:8px 0 12px; }
+.oc-page-head p { font-size:15px; }
+.oc-card .pf-card-sub { margin:0; }
+.oc-featured { border-color:var(--pf-accent,#7b826a); }
+.oc-price { display:flex; flex-wrap:wrap; gap:10px; align-items:baseline; }
+.oc-price b { font-size:40px; line-height:1.1; }
+.oc-price span { font-size:14px; }
+.oc-card .pf-features { flex:1; margin:4px 0; }
+.oc-card-foot { margin-top:auto; }
+.oc-card-foot button,.oc-marketing .lp-plan-foot button { width:100%; }
+.oc-summary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px; }
+.oc-summary strong { font-size:32px; margin-right:8px; }
+.oc-section { margin-top:32px; }
+.oc-history { overflow:auto; }
+.oc-history table { border-collapse:collapse; width:100%; text-align:left; font-size:14px; }
+.oc-history th,.oc-history td { padding:14px 12px; border-bottom:1px solid var(--pf-border,#e5e1d7); white-space:nowrap; }
+.oc-audience { display:flex; justify-content:center; margin-bottom:24px; }
+.oc-audience button { min-width:130px; }
+.oc-admin { margin-top:44px; }
+.oc-admin-fields { display:grid; gap:12px; }
+@media(max-width:1100px) { .oc-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:700px) { .oc-grid { grid-template-columns:minmax(0,1fr); } .oc-history th,.oc-history td { padding:12px 8px; } }

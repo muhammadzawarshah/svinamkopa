@@ -60,9 +60,28 @@ export type NotificationBatch = {
 };
 
 /** What a purchase costs today, in minor units, after credit for a running package. */
+export type DeveloperOverview = {
+  checkedAt: string; api: { status: 'online' };
+  database: { status: 'connected' | 'unavailable'; latencyMs: number | null };
+  monitoringAvailable: boolean;
+  runtime: { environment: string; nodeVersion: string; uptimeSeconds: number; memoryMb: number };
+  services: Array<{ key: string; name: string; configured: boolean }>;
+  metrics: { users: number; weddings: number; organizers: number; failedSignIns24h: number } | null;
+  credits: { balance: number; purchased: number; used: number; pendingPurchases: number; unpricedPackages: number } | null;
+  organizations: Array<{ id: string; name: string; status: string; balance: number }>;
+  activity: Array<{ id: string; success: boolean; createdAt: string; role: string | null }>;
+};
+export type OrganizerPackage = {
+  id: string; key: string; name: string; tagline: string; credits: number;
+  price: number | null; currency: string; active: boolean; featured: boolean; sortOrder: number;
+};
+export type OrganizerCreditPurchase = {
+  id: string; packageName: string; credits: number; amount: number; currency: string;
+  status: 'pending' | 'paid' | 'failed' | 'refunded'; createdAt: string;
+};
 export type PartnerSummary = {
   balance: number; initialCredits: number; referrals: number; creditsUsed: number; canCreateWedding: boolean;
-  history: Array<{ id: string; amount: number; reason: 'initial' | 'wedding' | 'referral' | 'refund'; tenantId: string | null; createdAt: string }>;
+  history: Array<{ id: string; amount: number; reason: 'initial' | 'wedding' | 'referral' | 'refund' | 'purchase' | 'purchase_refund'; tenantId: string | null; createdAt: string }>;
 };
 export type Quote = { price: number; credit: number; amount: number; currency: string };
 
@@ -513,6 +532,13 @@ export const platformApi = {
     request<{ read: true }>(`/platform/team-chat/${encodeURIComponent(peerId)}/read`, { method: 'POST', body: JSON.stringify({ throughId }), signal }),
 
   // --- wedding organiser ----------------------------------------------------
+  organizerPackages: () => request<OrganizerPackage[]>('/organizer-packages', { auth: false }),
+  adminOrganizerPackages: () => request<OrganizerPackage[]>('/organizer-packages/all'),
+  updateOrganizerPackage: (id: string, body: Partial<Pick<OrganizerPackage, 'name' | 'tagline' | 'credits' | 'price' | 'currency' | 'active' | 'featured'>>) =>
+    request<OrganizerPackage>(`/organizer-packages/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  organizerCreditPurchases: () => request<OrganizerCreditPurchase[]>('/organizer-packages/purchases'),
+  buyOrganizerCredits: (packageId: string) => request<{ purchaseId: string; redirectUrl: string }>('/organizer-packages/checkout', { method: 'POST', body: JSON.stringify({ packageId }) }),
+  confirmOrganizerCredits: (purchaseId: string) => request<PartnerSummary & { status: string }>('/organizer-packages/confirm', { method: 'POST', body: JSON.stringify({ purchaseId }) }),
   partnerSummary: () => request<PartnerSummary>('/platform/org/partner'),
   organization: () => request<PlatformOrganization>('/platform/org'),
   updateOrganization: (body: { name?: string; billingEmail?: string }) =>
@@ -596,6 +622,7 @@ export const platformApi = {
     }),
 
   // --- platform super-admin -------------------------------------------------
+  developerOverview: () => request<DeveloperOverview>('/platform/developer/overview', { cache: 'no-store' }),
   adminOverview: () => request<PlatformOverview>('/platform/admin/overview'),
   adminAccounts: (options: { search?: string; limit?: number; offset?: number } = {}) =>
     request<Page<Account>>(`/platform/admin/accounts?${query(options)}`),

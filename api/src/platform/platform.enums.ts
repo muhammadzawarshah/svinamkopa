@@ -75,6 +75,8 @@ export enum PlatformRole {
   SuperAdmin = 'platform_super_admin',
   /** Platform support desk — chats with and assists wedding organisers. */
   Support = 'platform_support',
+  /** Technical operations; separate from platform business administration. */
+  Developer = 'platform_developer',
 }
 
 /** How one platform account is attached to one wedding. */

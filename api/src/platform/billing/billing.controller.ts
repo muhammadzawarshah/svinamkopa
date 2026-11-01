@@ -1,3 +1,4 @@
+import { OrganizerPackagesService } from '../partners/organizer-packages.service';
 import { PlatformRole } from '../platform.enums';
 import { PlatformSuperAdminGuard } from '../auth/platform-super-admin.guard';
 import { BadRequestException, Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
@@ -14,6 +15,7 @@ import { SubscriptionsService } from './subscriptions.service';
 export class BillingController {
   constructor(
     private readonly billing: BillingService,
+    private readonly organizerPackages: OrganizerPackagesService,
     private readonly subscriptions: SubscriptionsService,
     private readonly membership: MembershipService,
   ) {}
@@ -100,8 +102,9 @@ export class BillingController {
    * which is why this handler reads `request.rawBody` rather than a DTO.
    */
   @Post('stripe/webhook')
-  stripeWebhook(@Req() request: Request & { rawBody?: Buffer }, @Headers('stripe-signature') signature?: string) {
+  async stripeWebhook(@Req() request: Request & { rawBody?: Buffer }, @Headers('stripe-signature') signature?: string) {
     const raw = request.rawBody ?? Buffer.from(JSON.stringify(request.body ?? {}));
+    if (await this.organizerPackages.handleWebhook(raw, signature)) return { received: true };
     return this.billing.handleStripeWebhook(raw, signature);
   }
 

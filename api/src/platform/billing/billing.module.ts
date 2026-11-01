@@ -1,3 +1,5 @@
+import { OrganizerPackagesController } from '../partners/organizer-packages.controller';
+import { OrganizerPackagesService } from '../partners/organizer-packages.service';
 import { PartnerCreditsService } from '../partners/partner-credits.service';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -22,8 +24,8 @@ import { SubscriptionsService } from './subscriptions.service';
       useFactory: (config: ConfigService) => ({ secret: config.get('JWT_SECRET', 'dev-secret') }),
     }),
   ],
-  controllers: [BillingController],
-  providers: [PartnerCreditsService, BillingService, SubscriptionsService, StripeProvider, PayPalProvider],
+  controllers: [BillingController, OrganizerPackagesController],
+  providers: [OrganizerPackagesService, PartnerCreditsService, BillingService, SubscriptionsService, StripeProvider, PayPalProvider],
   exports: [PartnerCreditsService, BillingService, SubscriptionsService],
 })
 export class BillingModule {}

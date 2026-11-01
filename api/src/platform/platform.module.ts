@@ -1,3 +1,4 @@
+import { DeveloperModule } from './developer/developer.module';
 import { PlanningModule } from './planning/planning.module';
 import { WorkspaceThemeModule } from './workspace-theme/workspace-theme.module';
 import { AssistantModule } from './assistant/assistant.module';
@@ -22,7 +23,7 @@ import { TenantMiddleware } from './tenancy/tenant.middleware';
  * for every request in the application, including the wedding-side routes.
  */
 @Module({
-  imports: [PlanningModule, WorkspaceThemeModule, CustomizationModule,
+  imports: [DeveloperModule, PlanningModule, WorkspaceThemeModule, CustomizationModule,
     MailModule,
     TenancyModule,
     PlatformAuthModule,

@@ -44,7 +44,7 @@ export class PartnerCreditsService {
     return this.db.transaction(async manager => {
       await this.lock(manager, organizationId);
       if (await this.balance(manager, organizationId) <= 0) {
-        throw new ForbiddenException('You have no wedding credits left. Refer a paying couple to earn another credit. Existing weddings remain accessible.');
+        throw new ForbiddenException('You have no wedding credits left. Buy a credit package or refer a paying couple to earn another credit. Existing weddings remain accessible.');
       }
       const { tenantId, result } = await provision(manager);
       await manager.query(`INSERT INTO organizer_credit_history ("organizationId","entryKey",amount,reason,"tenantId")

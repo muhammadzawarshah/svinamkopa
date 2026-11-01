@@ -4,9 +4,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { formatMoney } from '@/lib/money';
 import { platformApi, type BillingCycle, type Plan } from '@/lib/platform-api';
-import { readPlatformToken } from '@/lib/platform-session';
+import { readPlatformToken, readPlatformUser } from '@/lib/platform-session';
 import type { LandingCopy } from '@/lib/landing-i18n';
-import { useLandingCopy } from './LandingLang';
+import { useLandingCopy, useLandingLang } from './LandingLang';
+import { OrganizerPackageCards } from '@/components/platform/OrganizerPackageCards';
+import type { OrganizerPackage } from '@/lib/platform-api';
 
 type PackagesCopy = LandingCopy['packages'];
 
@@ -38,6 +40,10 @@ function yearlySaving(plan: Plan, copy: PackagesCopy): string | null {
  */
 export function PricingSection() {
   const router = useRouter();
+  const lang = useLandingLang();
+  const [audience, setAudience] = useState<'couples' | 'organizers'>('couples');
+  const [organizerPackages, setOrganizerPackages] = useState<OrganizerPackage[]>([]);
+  const [organizerError, setOrganizerError] = useState(false);
   const copy = useLandingCopy().packages;
   const [plans, setPlans] = useState<Plan[]>([]);
   const [cycle, setCycle] = useState<BillingCycle>('yearly');
@@ -50,6 +56,10 @@ export function PricingSection() {
       .catch(() => setError('loadError'));
   }, []);
 
+  useEffect(() => {
+    platformApi.organizerPackages().then(setOrganizerPackages).catch(() => setOrganizerError(true));
+  }, []);
+
   // Unchanged from the old page: signed in goes straight to checkout, signed
   // out signs up first and is returned to the same checkout.
   const choose = (plan: Plan) => {
@@ -59,6 +69,18 @@ export function PricingSection() {
 
   return (
     <>
+      <div className="oc-audience"><div className="lp-toggle" role="group" aria-label={lang === 'lv' ? 'Pakotņu veids' : 'Package audience'}>
+        <button type="button" aria-pressed={audience === 'couples'} onClick={() => setAudience('couples')}>{lang === 'lv' ? 'Pāriem' : 'For couples'}</button>
+        <button type="button" aria-pressed={audience === 'organizers'} onClick={() => setAudience('organizers')}>{lang === 'lv' ? 'Organizatoriem' : 'For organizers'}</button>
+      </div></div>
+      {audience === 'organizers' ? <>
+        <p className="lp-lede" style={{ textAlign: 'center', margin: '0 auto 24px' }}>{lang === 'lv' ? 'Kredīti vairāku kāzu pārvaldībai. 1 kredīts = 1 kāzas.' : 'Credits for managing multiple weddings. 1 credit = 1 wedding.'}</p>
+        {organizerError && <p role="alert">{copy.loadError}</p>}
+        <OrganizerPackageCards packages={organizerPackages} marketing lang={lang} choose={(pack) => {
+          const userTarget = `/organizer/credits#package-${pack.id}`;
+          router.push(readPlatformUser()?.role === 'organizer_owner' ? userTarget : `/signup?type=organizer&next=${encodeURIComponent(userTarget)}`);
+        }} />
+      </> : <>
       <div style={{ textAlign: 'center' }}>
         <div className="lp-toggle" role="group" aria-label={copy.billingPeriod}>
           {CYCLES.map((option) => (
@@ -120,6 +142,7 @@ export function PricingSection() {
           );
         })}
       </div>
+      </>}
     </>
   );
 }

@@ -16,6 +16,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 const ROLE_COOKIE = 'platform-role';
 
 const RULES: Array<{ prefix: string; allow: string[]; fallback: string }> = [
+  { prefix: '/developer', allow: ['platform_developer'], fallback: '/developer/login' },
   { prefix: '/superadmin', allow: ['platform_super_admin'], fallback: '/dashboard' },
   { prefix: '/support', allow: ['platform_support', 'platform_super_admin'], fallback: '/dashboard' },
   { prefix: '/organizer', allow: ['organizer_owner', 'organizer_staff'], fallback: '/dashboard' },
@@ -23,6 +24,7 @@ const RULES: Array<{ prefix: string; allow: string[]; fallback: string }> = [
 
 export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  if (path === '/developer/login') return NextResponse.next();
   const rule = RULES.find((candidate) => path === candidate.prefix || path.startsWith(`${candidate.prefix}/`));
   if (!rule) return NextResponse.next();
 
@@ -30,7 +32,7 @@ export function middleware(request: NextRequest) {
 
   // Not signed in at all: send them to sign in, and back here afterwards.
   if (!role) {
-    const login = new URL('/login', request.url);
+    const login = new URL(rule.prefix === '/developer' ? '/developer/login' : '/login', request.url);
     login.searchParams.set('next', path);
     return NextResponse.redirect(login);
   }
@@ -38,4 +40,4 @@ export function middleware(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/superadmin/:path*', '/support/:path*', '/organizer/:path*'] };
+export const config = { matcher: ['/developer/:path*', '/superadmin/:path*', '/support/:path*', '/organizer/:path*'] };

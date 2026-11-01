@@ -26,11 +26,9 @@
   --ink:var(--ws-on-sidebar); --muted:var(--ws-muted-sidebar); --line:var(--ws-line-sidebar);
   background:var(--ws-sidebar); color:var(--ws-on-sidebar); border-color:var(--ws-line-sidebar);
 }
-.pf.pf-workspace[data-workspace-theme] .studio-rail :is(.studio-nav-label,.studio-rail-note p,.studio-rail-footer) { color:var(--ws-muted-sidebar); }
+.pf.pf-workspace[data-workspace-theme] .studio-rail :is(.studio-nav-label,.studio-rail-footer) { color:var(--ws-muted-sidebar); }
 .pf.pf-workspace[data-workspace-theme] .studio-rail nav a { color:var(--ws-on-sidebar); }
 .pf.pf-workspace[data-workspace-theme] .studio-rail nav :is(a:hover,a[aria-current]) { background:var(--ws-sidebar-active); color:var(--ws-sidebar-active-ink); }
-.pf.pf-workspace[data-workspace-theme] .studio-rail-note { background:var(--ws-sidebar); border-color:var(--ws-line-sidebar); }
-.pf.pf-workspace[data-workspace-theme] .studio-rail-note strong { color:var(--ws-on-sidebar); }
 .pf.pf-workspace[data-workspace-theme] :is(.pf-card,.pf-stat,.ow-stat,.ow-row,.ow-branding,.ow-masthead,.ow-panel,.ot-panel,.ot-stats,.on-list>li,.on-empty,.studio-profile-dropdown,.team-chat,.tc-message,.tc-task-list>li,.wedding-setup-status) {
   --ink:var(--ws-on-surface); --ink-2:var(--ws-muted-surface); --muted:var(--ws-muted-surface);
   --text:var(--ws-on-surface); --text-70:var(--ws-muted-surface); --text-45:var(--ws-muted-surface);

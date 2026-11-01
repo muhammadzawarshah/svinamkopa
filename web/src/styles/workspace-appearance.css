@@ -1,4 +1,4 @@
-.wa-page { max-width:1040px; }
+.wa-page { width:100%; max-width:none; min-width:0; }
 .wa-heading { margin-bottom:28px; }
 .wa-heading h1 { margin:12px 0; font-family:var(--font-serif),Georgia,serif; font-size:clamp(36px,4vw,52px); font-weight:500; line-height:1.12; }
 .wa-heading > p:last-child { color:var(--muted); font-size:16px; }

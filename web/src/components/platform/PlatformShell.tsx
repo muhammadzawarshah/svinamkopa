@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Bell, Building2, CalendarHeart, Heart, Headset, Menu, MessageCircle, Palette, ShieldCheck, Users, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Building2, CalendarHeart, CreditCard, Headset, Menu, MessageCircle, Palette, ShieldCheck, Users, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
@@ -227,16 +227,17 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
             ? { href: customerSite, label: customerWorkspace?.entitlement?.features.includes('website') ? 'View wedding' : 'View memories' }
             : { href: '/dashboard/package', label: 'My package' };
     const organizerLinks = [
-      { href: '/organizer', label: 'Overview & weddings', icon: CalendarHeart },
-      { href: '/organizer/tasks', label: 'Tasks & checklists', icon: CalendarHeart },
-      { href: '/organizer/calendar', label: 'Planning calendar', icon: CalendarHeart },
+      { href: '/organizer', label: 'Weddings', icon: CalendarHeart },
+      { href: '/organizer/tasks', label: 'Tasks', icon: CalendarHeart },
+      { href: '/organizer/calendar', label: 'Calendar', icon: CalendarHeart },
       { href: '/organizer/pipeline', label: 'Enquiries', icon: Users },
-      { href: '/organizer/team', label: 'Team members', icon: Users },
-      { href: '/organizer/branding', label: 'Company branding', icon: Building2 },
+      { href: '/organizer/team', label: 'Team', icon: Users },
+      { href: '/organizer/branding', label: 'Branding', icon: Building2 },
       { href: '/organizer/messages', label: 'Messages', icon: MessageCircle },
       { href: '/organizer/notifications', label: 'Notifications', icon: Bell },
+      { href: '/organizer/credits', label: 'Credits & packages', icon: CreditCard },
       { href: '/organizer/appearance', label: 'Appearance', icon: Palette },
-    ].filter(link => !['/organizer/team', '/organizer/branding', '/organizer/appearance', '/organizer/pipeline'].includes(link.href) || user?.role === 'organizer_owner');
+    ].filter(link => !['/organizer/credits', '/organizer/team', '/organizer/branding', '/organizer/appearance', '/organizer/pipeline'].includes(link.href) || user?.role === 'organizer_owner');
     const supportLinks = [
       { href: '/support', label: 'Support desk', icon: Headset },
       { href: '/support/messages', label: 'Organizer messages', icon: MessageCircle },
@@ -284,6 +285,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
 
           <div className="studio-context"><span />{isSuperAdmin ? 'Platform administration' : isSupport ? 'Support team workspace' : organizer ? (memberRole ? `${memberRole} workspace` : 'Organiser workspace') : 'Your wedding workspace'}</div>
           <div className="studio-top-actions">
+            {organizerOwner && <div className="studio-editor-launcher" id="organizer-editor-launcher" />}
             <SiteLangSwitch />
             {headerAction && pathname !== headerAction.href && (
               <Link href={headerAction.href} className="studio-package-link">
@@ -339,7 +341,6 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
                 );
               })}
             </nav>
-            <div className="studio-rail-note"><span className="studio-note-icon"><Heart size={20}/></span><strong>{isSupport ? <>Here for every organiser.<br/>Every single day.</> : <>A little planning.<br/>A lifetime of memories.</>}</strong><p>{isSupport ? 'Direct chat with every wedding organiser on the platform.' : 'Everything for your special day, together in one place.'}</p></div>
             </>}
             <div className="studio-rail-footer"><ShieldCheck size={16}/><span>{isSuperAdmin ? 'Platform administration' : isSupport ? 'Official support desk' : 'Your private workspace'}</span></div>
           </aside>}

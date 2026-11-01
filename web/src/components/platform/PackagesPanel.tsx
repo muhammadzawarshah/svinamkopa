@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { OrganizerPackagesPanel } from './OrganizerPackagesPanel';
 import { parseMoney } from '@/lib/money';
 import { platformApi, type Plan } from '@/lib/platform-api';
 
@@ -167,6 +168,7 @@ export function PackagesPanel() {
 
   return (
     <>
+      <h2 className="pf-card-title" style={{ marginBottom: 20 }}>Couple packages</h2>
       <div className="pf-grid pf-grid-3">
         {plans.map((plan) => {
           const draft = drafts[plan.id];
@@ -323,6 +325,7 @@ export function PackagesPanel() {
           </button>
         </div>
       </div>
+      <OrganizerPackagesPanel />
     </>
   );
 }

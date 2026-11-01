@@ -501,11 +501,19 @@
   .ow-search { max-width: none; width: 100%; }
 }
 
-/* Partner programme balances and auditable credit movements. */
-.ow-partner { border: 1px solid var(--gold-line, #e7d9bd); border-radius: 16px; padding: 24px; margin: 20px 0 28px; background: var(--gold-wash, #fffbf3); }
-.ow-partner p { line-height: 1.6; }
-.ow-partner details { margin-top: 16px; }
-.ow-partner summary { cursor: pointer; font-weight: 600; }
+/* Compact wedding dashboard and credit history. */
+.ow-home .ow-head { align-items: center; }
+.ow-home .ow-head-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ow-credits { position: relative; }
+.ow-credits > summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 10px 0; }
+.ow-credit-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 25; width: min(390px, calc(100vw - 36px)); max-height: 340px; overflow: auto; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 36px #26362d18; }
+.ow-credit-panel h2 { margin: 0; font: 600 16px/1.4 var(--body), sans-serif; }
+.ow-credit-panel p { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.ow-home .ow-empty > svg { margin-bottom: 12px; color: var(--muted); }
+.ow-home .ow-empty .ow-h { font-size: 22px; }
+@media (max-width: 560px) {
+  .ow-credit-panel { right: auto; left: 0; }
+}
 .ow-credit-table { overflow-x: auto; margin-top: 12px; }
 .ow-credit-table table { width: 100%; border-collapse: collapse; text-align: left; }
 .ow-credit-table th, .ow-credit-table td { padding: 10px 12px; border-bottom: 1px solid var(--gold-line, #e7d9bd); }

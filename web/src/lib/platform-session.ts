@@ -31,7 +31,8 @@ export type PlatformRole =
   /** The couple an organiser built a site for, joined to that one wedding. */
   | 'client'
   | 'platform_super_admin'
-  | 'platform_support';
+  | 'platform_support'
+  | 'platform_developer';
 
 export type PlatformUser = {
   id: string;
@@ -57,6 +58,7 @@ export type PlatformOrganization = {
 /** Organisers, support, and super-admins land in their own consoles; everyone else in the dashboard. */
 export function homePathFor(user: PlatformUser | null): string {
   if (!user) return '/login';
+  if (user.role === 'platform_developer') return '/developer';
   if (user.role === 'platform_super_admin') return '/superadmin';
   if (user.role === 'platform_support') return '/support';
   if (user.role === 'organizer_owner' || user.role === 'organizer_staff') return '/organizer';

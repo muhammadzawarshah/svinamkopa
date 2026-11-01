@@ -218,10 +218,6 @@
 .pf-admin-unread-badge {
   margin-left: auto;
 }
-.studio-rail-note {margin:38px 7px 24px;padding:19px 16px;background:linear-gradient(145deg,#f7f5ef,#eff0e8);border:1px solid #e2e0d5;border-radius:16px;}
-.studio-note-icon {display:block;color:var(--rose);margin-bottom:15px;}
-.studio-rail-note strong {font:500 20px/1.3 var(--display),Georgia,serif;color:var(--ink);}
-.studio-rail-note p {font-size:13.5px;line-height:1.7;color:var(--muted);margin-bottom:0;}
 .studio-rail-footer {display:flex;align-items:center;gap:8px;margin-top:auto;padding:15px 10px 0;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);}
 .studio-main {min-width:0;padding:32px clamp(22px,3vw,48px) 64px;max-width:1450px;width:100%;margin:0 auto;}
 .studio-main:focus {outline:none;}
@@ -393,7 +389,7 @@
 }
 @media(max-width:800px) {
   .studio-topbar{height:70px;padding:0 18px;gap:14px;}.studio-brand{font-size:18px;}.studio-brand-icon{width:36px;height:36px;}.studio-top-actions{gap:10px;}.studio-user{padding:0;border:0;background:transparent;}.studio-profile-copy,.studio-user .studio-profile-copy,.studio-profile-trigger .studio-profile-copy,.studio-profile-trigger svg,.studio-package-link{display:none!important;}
-  .studio-menu-toggle{display:inline-grid;}.studio-workspace-body{display:block;min-height:calc(100vh - 70px);}.studio-rail-note{display:none;}
+  .studio-menu-toggle{display:inline-grid;}.studio-workspace-body{display:block;min-height:calc(100vh - 70px);}
   .studio-main{padding:24px 18px 48px;}.pf.pf-workspace .pf-dashboard-heading{padding:25px;}.pf.pf-workspace .pf-setup-list{gap:14px;}
   .pf.pf-workspace .pf-admin{display:block;}
   .admin-page{display:block;}.admin-page .admin-sidebar{height:auto;position:sticky;top:0;z-index:40;display:grid;grid-template-columns:1fr auto;padding:15px 18px;border-right:0;border-bottom:1px solid var(--line);overflow:visible;}
@@ -1127,222 +1123,119 @@
   .pf .pf-admin .pf-admin-sidebar,.pf .pf-admin .pf-admin-scrim {transition:none;}
 }
 
-/* --- Organizer overview ("My weddings") responsive improvements --- */
-@media(max-width: 1100px) {
-  .pf.pf-workspace .ow-stats,
-  .pf.pf-workspace .ow .ow-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 14px;
-    margin-bottom: 24px;
-  }
-  .pf.pf-workspace .ow-stat,
-  .pf.pf-workspace .ow .ow-stat {
-    min-height: 145px;
-    padding: 18px 20px;
-  }
-  .pf.pf-workspace .ow-stat-value,
-  .pf.pf-workspace .ow .ow-stat-value {
-    font-size: 34px !important;
-  }
-  .pf.pf-workspace .ow-stat-next .ow-stat-value,
-  .pf.pf-workspace .ow .ow-stat-next .ow-stat-value {
-    font-size: 24px !important;
-  }
+/* Organizer home: shared spacing and column alignment at every width. */
+.pf.pf-workspace .ow-home {
+  --ow-row-columns: 72px minmax(0, 1fr) 180px 132px 18px;
 }
-
-@media(max-width: 640px) {
-  .pf.pf-workspace .ow-stats,
-  .pf.pf-workspace .ow .ow-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px;
-    margin-bottom: 20px;
-  }
-  .pf.pf-workspace .ow-stat,
-  .pf.pf-workspace .ow .ow-stat {
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: flex-start !important;
-    gap: 4px !important;
-    min-height: 125px !important;
-    padding: 14px 14px 12px !important;
-    border-radius: 16px !important;
-    position: relative !important;
-    box-sizing: border-box !important;
-  }
-  .pf.pf-workspace .ow-stat-icon,
-  .pf.pf-workspace .ow .ow-stat-icon {
-    position: absolute !important;
-    top: 12px !important;
-    right: 12px !important;
-    width: 30px !important;
-    height: 30px !important;
-    border-radius: 9px !important;
-  }
-  .pf.pf-workspace .ow-stat-icon svg,
-  .pf.pf-workspace .ow .ow-stat-icon svg {
-    width: 16px !important;
-    height: 16px !important;
-  }
-  .pf.pf-workspace .ow-stat-main,
-  .pf.pf-workspace .ow .ow-stat-main {
-    padding-right: 32px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-  }
-  .pf.pf-workspace .ow-stat-value,
-  .pf.pf-workspace .ow .ow-stat-value {
-    margin: 0 0 4px !important;
-    font-size: 26px !important;
-    line-height: 1.1 !important;
-    letter-spacing: -0.8px !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    word-break: keep-all !important;
-  }
-  .pf.pf-workspace .ow-stat-next .ow-stat-value,
-  .pf.pf-workspace .ow .ow-stat-next .ow-stat-value {
-    font-size: 19px !important;
-    letter-spacing: -0.4px !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    word-break: keep-all !important;
-  }
-  .pf.pf-workspace .ow-stat-label,
-  .pf.pf-workspace .ow .ow-stat-label {
-    font-size: 12px !important;
-    line-height: 1.35 !important;
-    color: #646d63;
-    word-break: normal !important;
-    overflow-wrap: break-word !important;
-    hyphens: none !important;
-  }
-  .pf.pf-workspace .ow-stat-upcoming .ow-stat-label,
-  .pf.pf-workspace .ow .ow-stat-upcoming .ow-stat-label {
-    color: #e5efe2 !important;
-  }
-  .pf.pf-workspace .ow-stat-upcoming .ow-stat-value,
-  .pf.pf-workspace .ow .ow-stat-upcoming .ow-stat-value {
-    color: #ffffff !important;
-  }
-  .pf.pf-workspace .ow-stat-caption,
-  .pf.pf-workspace .ow .ow-stat-caption {
-    display: none !important;
-  }
-
-  .pf.pf-workspace .ow-head,
-  .pf.pf-workspace .ow .ow-head {
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 14px !important;
-    margin: 18px 0 16px !important;
-  }
-  .pf.pf-workspace .ow-head > div:last-child,
-  .pf.pf-workspace .ow .ow-head > div:last-child {
-    width: 100% !important;
-    display: flex !important;
-    gap: 10px !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-  }
-  .pf.pf-workspace .ow-title,
-  .pf.pf-workspace .ow .ow-title {
-    font-size: 32px !important;
-    line-height: 1.1 !important;
-    letter-spacing: -0.5px !important;
-  }
-
-  .pf.pf-workspace .ow-toolbar,
-  .pf.pf-workspace .ow .ow-toolbar {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 10px !important;
-  }
-  .pf.pf-workspace .ow-segment,
-  .pf.pf-workspace .ow .ow-segment {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    width: 100% !important;
-    overflow-x: auto !important;
-    scrollbar-width: none !important;
-    -webkit-overflow-scrolling: touch !important;
-    padding: 3px !important;
-  }
-  .pf.pf-workspace .ow-segment::-webkit-scrollbar,
-  .pf.pf-workspace .ow .ow-segment::-webkit-scrollbar {
-    display: none !important;
-  }
-  .pf.pf-workspace .ow-segment button,
-  .pf.pf-workspace .ow .ow-segment button {
-    flex: 0 0 auto !important;
-    padding: 7px 12px !important;
-    font-size: 13px !important;
-    white-space: nowrap !important;
-  }
-  .pf.pf-workspace .ow-search,
-  .pf.pf-workspace .ow .ow-search {
-    width: 100% !important;
-    max-width: none !important;
-    min-width: 0 !important;
-  }
-
-  .pf.pf-workspace .ow-row,
-  .pf.pf-workspace .ow .ow-row {
-    grid-template-columns: 60px minmax(0, 1fr) !important;
-    column-gap: 12px !important;
-    row-gap: 12px !important;
-    padding: 14px 16px !important;
-    border-radius: 14px !important;
-  }
-  .pf.pf-workspace .ow-row > :nth-child(n+3),
-  .pf.pf-workspace .ow .ow-row > :nth-child(n+3) {
-    grid-column: 1 / -1 !important;
-  }
-  .pf.pf-workspace .ow-chev,
-  .pf.pf-workspace .ow .ow-chev {
-    display: none !important;
-  }
-  .pf.pf-workspace .ow-couple,
-  .pf.pf-workspace .ow .ow-couple {
-    display: block !important;
-    font-size: 18px !important;
-    line-height: 1.25 !important;
-    white-space: normal !important;
-    overflow: visible !important;
-    text-overflow: clip !important;
-    overflow-wrap: anywhere !important;
-  }
-  .pf.pf-workspace .ow-meta,
-  .pf.pf-workspace .ow .ow-meta {
-    flex-wrap: wrap !important;
-    font-size: 12.5px !important;
-    gap: 8px !important;
-  }
+.pf.pf-workspace .ow-home .ow-head {
+  align-items: center;
+  margin: 0 0 24px;
+  gap: 16px;
 }
-
-@media(max-width: 380px) {
-  .pf.pf-workspace .ow-stats,
-  .pf.pf-workspace .ow .ow-stats {
-    grid-template-columns: 1fr !important;
-    gap: 10px !important;
+.pf.pf-workspace .ow-home .ow-title { margin: 0; line-height: 1.2; }
+.pf.pf-workspace .ow-home .ow-head-actions { align-items: center; gap: 12px; }
+.pf.pf-workspace .ow-home .ow-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 24px;
+}
+.pf.pf-workspace .ow-home .ow-stat {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  min-height: 112px;
+}
+.pf.pf-workspace .ow-home .ow-stat-icon { position: static; width: 40px; height: 40px; }
+.pf.pf-workspace .ow-home .ow-stat-value { margin: 0 0 6px; font-size: 30px; line-height: 1.15; }
+.pf.pf-workspace .ow-home .ow-stat-label { margin: 0; font-size: 13px; line-height: 1.4; }
+.pf.pf-workspace .ow-home .ow-stat-unit { font-size: 13px; letter-spacing: 0; }
+.pf.pf-workspace .ow-home .ow-toolbar { align-items: center; gap: 16px; margin: 0 0 20px; }
+.pf.pf-workspace .ow-home .ow-segment { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.pf.pf-workspace .ow-home .ow-segment button { white-space: nowrap; }
+.pf.pf-workspace .ow-home .ow-search { flex: 1 1 200px; min-width: 0; }
+.pf.pf-workspace .ow-home .ow-cols,
+.pf.pf-workspace .ow-home .ow-row {
+  display: grid;
+  grid-template-columns: var(--ow-row-columns);
+  column-gap: 16px;
+}
+.pf.pf-workspace .ow-home .ow-cols { padding: 0 20px 12px; border: 1px solid transparent; border-bottom-color: var(--line); }
+.pf.pf-workspace .ow-home .ow-row {
+  grid-template-areas: "date couple setup status arrow";
+  align-items: center;
+  padding: 20px;
+  row-gap: 12px;
+}
+.pf.pf-workspace .ow-home .ow-row > .ow-datechip { grid-area: date; }
+.pf.pf-workspace .ow-home .ow-row > .ow-couple-details { grid-area: couple; min-width: 0; }
+.pf.pf-workspace .ow-home .ow-row > .ow-setup { grid-area: setup; }
+.pf.pf-workspace .ow-home .ow-row > .ow-row-status { grid-area: status; }
+.pf.pf-workspace .ow-home .ow-row > .ow-chev { grid-area: arrow; justify-self: end; }
+.pf.pf-workspace .ow-home .ow-couple { display: block; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+.pf.pf-workspace .ow-home .ow-meta { gap: 8px; }
+.pf.pf-workspace .ow-home .ow-empty { margin-top: 0; }
+.studio-editor-launcher { display: flex; align-items: center; flex: none; }
+.studio-editor-launcher .we-toolbar {
+  position: static;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.studio-editor-launcher .we-toolbar .we-edit {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+@media (max-width: 1200px) {
+  .pf.pf-workspace .ow-home .ow-cols { display: none; }
+  .pf.pf-workspace .ow-home .ow-row {
+    grid-template-columns: 64px minmax(0, 1fr) 132px;
+    grid-template-areas: "date couple status" "date setup setup";
   }
-  .pf.pf-workspace .ow-stat,
-  .pf.pf-workspace .ow .ow-stat {
-    min-height: 0 !important;
-    padding: 14px 16px !important;
+  .pf.pf-workspace .ow-home .ow-datechip { align-self: start; }
+  .pf.pf-workspace .ow-home .ow-row > .ow-chev { display: none; }
+  .pf.pf-workspace .ow-home .ow-toolbar { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .pf.pf-workspace .ow-home .ow-search { width: 100%; max-width: none; }
+  .pf.pf-workspace .ow-home .ow-segment { width: fit-content; max-width: 100%; }
+}
+@media (max-width: 1100px) {
+  .pf.pf-workspace .ow-home .ow-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .pf.pf-workspace .ow-home .ow-head { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0 0 20px; }
+  .pf.pf-workspace .ow-home .ow-title { font-size: 32px; }
+  .pf.pf-workspace .ow-home .ow-head-actions { width: 100%; justify-content: space-between; gap: 10px; }
+  .pf.pf-workspace .ow-home .ow-stats { gap: 12px; margin-bottom: 20px; }
+  .pf.pf-workspace .ow-home .ow-stat { display: block; position: relative; min-height: 112px; padding: 16px; }
+  .pf.pf-workspace .ow-home .ow-stat-icon { position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; border-radius: 8px; }
+  .pf.pf-workspace .ow-home .ow-stat-icon svg { width: 15px; height: 15px; }
+  .pf.pf-workspace .ow-home .ow-stat-value { padding-right: 28px; font-size: 28px; }
+  .pf.pf-workspace .ow-home .ow-stat-next .ow-stat-value { font-size: 22px; }
+  .pf.pf-workspace .ow-home .ow-stat-label { font-size: 12px; }
+  .pf.pf-workspace .ow-home .ow-segment { width: 100%; overflow: visible; }
+  .pf.pf-workspace .ow-home .ow-segment button { flex: 1 1 auto; padding: 8px 10px; font-size: 12.5px; }
+  .pf.pf-workspace .ow-home .ow-row {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    grid-template-areas: "date couple couple" "setup setup status";
+    gap: 16px 12px;
+    padding: 16px;
   }
-  .pf.pf-workspace .ow-stat-icon,
-  .pf.pf-workspace .ow .ow-stat-icon {
-    display: block !important;
-  }
-  .pf.pf-workspace .ow-stat-value,
-  .pf.pf-workspace .ow .ow-stat-value {
-    font-size: 26px !important;
-  }
-  .pf.pf-workspace .ow-stat-next .ow-stat-value,
-  .pf.pf-workspace .ow .ow-stat-next .ow-stat-value {
-    font-size: 20px !important;
+  .pf.pf-workspace .ow-home .ow-couple { font-size: 19px; }
+  .pf.pf-workspace .ow-home .ow-meta { font-size: 12px; gap: 6px; }
+  .pf.pf-workspace .ow-home .ow-row-status { justify-self: end; }
+  .pf.pf-workspace .ow-home .ow-setup-label { font-size: 11.5px; }
+  .studio-editor-launcher .we-toolbar .we-edit { width: 36px; min-height: 36px; padding: 0; font-size: 0; gap: 0; }
+}
+@media (max-width: 360px) {
+  .pf.pf-workspace .ow-home .ow-row {
+    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-areas: "date couple" "setup setup" "status status";
   }
 }
 

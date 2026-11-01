@@ -1,0 +1,59 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { platformApi, type OrganizerPackage } from '@/lib/platform-api';
+import { parseMoney } from '@/lib/money';
+import '@/styles/organizer-credits.css';
+
+type Draft = { name: string; tagline: string; credits: string; price: string; currency: string; active: boolean; featured: boolean };
+const draftFor = (p: OrganizerPackage): Draft => ({ name: p.name, tagline: p.tagline, credits: String(p.credits), price: p.price === null ? '' : (p.price / 100).toFixed(2), currency: p.currency, active: p.active, featured: p.featured });
+export function OrganizerPackagesPanel() {
+  const [packages, setPackages] = useState<OrganizerPackage[]>([]);
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const dirty = packages.some(p => JSON.stringify(drafts[p.id]) !== JSON.stringify(draftFor(p)));
+  useEffect(() => {
+    platformApi.adminOrganizerPackages().then(packs => { setPackages(packs); setDrafts(Object.fromEntries(packs.map(p => [p.id, draftFor(p)]))); })
+      .catch(err => setError(err instanceof Error ? err.message : 'Could not load organizer packages')).finally(() => setLoading(false));
+  }, []);
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  function field(id: string, key: keyof Draft, value: string | boolean) { setDrafts(prev => ({ ...prev, [id]: { ...prev[id], [key]: value } })); setNotice(''); }
+  async function save(id: string) {
+    setError(''); setNotice(''); setBusy(id);
+    try {
+      const d = drafts[id]; const credits = Number(d.credits);
+      if (!Number.isInteger(credits) || credits < 1 || credits > 100000) throw new Error('Enter a whole number of credits between 1 and 100,000.');
+      const price = d.price.trim() ? parseMoney(d.price) : null;
+      if (price !== null && price < 50) throw new Error('Set a price of at least 0.50, or leave it blank while undecided.');
+      const saved = await platformApi.updateOrganizerPackage(id, { ...d, credits, price });
+      setPackages(prev => prev.map(p => p.id === id ? saved : p));
+      setDrafts(prev => ({ ...prev, [id]: draftFor(saved) })); setNotice(`${saved.name} saved.`);
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not save organizer package'); }
+    finally { setBusy(null); }
+  }
+  return <section className="oc-admin" aria-labelledby="organizer-packages-title">
+    <h2 className="pf-card-title" id="organizer-packages-title">Organizer credit packages</h2>
+    <p className="pf-card-sub">One-off credit bundles. One credit creates one wedding; couple packages stay separate. Leave a price blank until it is decided.</p>
+    {error && <p className="pf-error" role="alert">{error}</p>}{notice && <p className="pf-hint" role="status">{notice}</p>}
+    {loading ? <p>Loading organizer packages...</p> : <div className="oc-grid">{packages.map(p => {
+      const d = drafts[p.id]; if (!d) return null;
+      return <form className="pf-card pf-form oc-admin-fields" key={p.id} onSubmit={e => { e.preventDefault(); void save(p.id); }}>
+        <h3 className="pf-card-title">{p.name}</h3>
+        <label className="pf-label">Name<input className="pf-input" value={d.name} maxLength={80} required onChange={e => field(p.id, 'name', e.target.value)} /></label>
+        <label className="pf-label">Tagline<input className="pf-input" value={d.tagline} maxLength={160} onChange={e => field(p.id, 'tagline', e.target.value)} /></label>
+        <label className="pf-label">Credits<input className="pf-input" type="number" min="1" max="100000" step="1" required value={d.credits} onChange={e => field(p.id, 'credits', e.target.value)} /></label>
+        <label className="pf-label">One-off price<input className="pf-input" type="number" min="0.50" step="0.01" placeholder="Not set" value={d.price} onChange={e => field(p.id, 'price', e.target.value)} /></label>
+        <label className="pf-label">Currency<input className="pf-input" value={d.currency} minLength={3} maxLength={3} required onChange={e => field(p.id, 'currency', e.target.value.toUpperCase())} /></label>
+        <label><input type="checkbox" checked={d.active} onChange={e => field(p.id, 'active', e.target.checked)} /> Available on pricing page</label>
+        <label><input type="checkbox" checked={d.featured} onChange={e => field(p.id, 'featured', e.target.checked)} /> Featured package</label>
+        <div className="pf-row"><button className="pf-btn pf-btn-primary" disabled={busy !== null || JSON.stringify(d) === JSON.stringify(draftFor(p))}>{busy === p.id ? 'Saving...' : 'Save package'}</button><button type="button" className="pf-btn" disabled={busy !== null} onClick={() => setDrafts(prev => ({ ...prev, [p.id]: draftFor(p) }))}>Reset</button></div>
+      </form>;
+    })}</div>}
+  </section>;
+}

@@ -12,6 +12,8 @@
     "test:team-roles": "npm run build && node --test test/team-roles.test.cjs",
     "test:branding": "npm run build && node --test test/branding.test.cjs",
     "test:customer-policy": "npm run build && node --test test/customer-policy.test.cjs",
+    "test:developer-dashboard": "npm run build && node --test test/developer-dashboard.test.cjs",
+    "test:organizer-packages": "npm run build && node --test test/organizer-packages.test.cjs",
     "test:partner-credits": "npm run build && node --test test/partner-credits.test.cjs",
     "test:planning": "npm run build && node --test test/planning.test.cjs"
   },

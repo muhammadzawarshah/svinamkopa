@@ -16,4 +16,27 @@ export async function ensurePartnerSchema(db: Pick<DataSource, 'query'>) {
   )`);
   await db.query('CREATE TABLE IF NOT EXISTS organizer_couple_trials ("tenantId" uuid PRIMARY KEY, "startedAt" timestamptz NOT NULL DEFAULT now())');
   await db.query('CREATE INDEX IF NOT EXISTS organizer_credit_org_idx ON organizer_credit_history ("organizationId", "createdAt")');
+  await db.query(`CREATE TABLE IF NOT EXISTS organizer_packages (
+    id uuid PRIMARY KEY DEFAULT uuid_generate_v4(), key varchar(40) NOT NULL UNIQUE,
+    name varchar(80) NOT NULL, tagline varchar(160) NOT NULL DEFAULT '',
+    credits integer NOT NULL CHECK (credits>0), price integer CHECK (price>=50),
+    currency varchar(3) NOT NULL DEFAULT 'EUR', active boolean NOT NULL DEFAULT true,
+    featured boolean NOT NULL DEFAULT false, "sortOrder" integer NOT NULL DEFAULT 0
+  )`);
+  await db.query(`CREATE TABLE IF NOT EXISTS organizer_credit_purchases (
+    id uuid PRIMARY KEY DEFAULT uuid_generate_v4(), "organizationId" uuid NOT NULL REFERENCES organizations(id),
+    "packageId" uuid NOT NULL REFERENCES organizer_packages(id), "packageName" varchar(80) NOT NULL,
+    credits integer NOT NULL CHECK (credits>0), amount integer NOT NULL CHECK (amount>=50), currency varchar(3) NOT NULL,
+    status varchar(16) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','failed','refunded')),
+    "providerRef" varchar UNIQUE, "providerPaymentRef" varchar UNIQUE,
+    "createdAt" timestamptz NOT NULL DEFAULT now()
+  )`);
+  await db.query('CREATE INDEX IF NOT EXISTS organizer_purchases_org_idx ON organizer_credit_purchases ("organizationId", "createdAt")');
+  // Draft rates stay unset until the business sets its prices. Never overwrite admin edits.
+  await db.query(`INSERT INTO organizer_packages (key,name,tagline,credits,featured,"sortOrder") VALUES
+    ('starter','Starter','For independent wedding planners.',10,false,1),
+    ('studio','Studio','For a growing planning team.',25,true,2),
+    ('agency','Agency','For agencies managing more weddings.',50,false,3)
+    ON CONFLICT (key) DO NOTHING`);
+
 }

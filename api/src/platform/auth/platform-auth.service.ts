@@ -54,6 +54,21 @@ export class PlatformAuthService {
     private readonly partnerCredits: PartnerCreditsService,
   ) {}
 
+  /** Developer provisioning is explicit and never converts an existing business account. */
+  async ensurePlatformDeveloper() {
+    const email = this.config.get<string>('PLATFORM_DEVELOPER_EMAIL')?.trim().toLowerCase();
+    const password = this.config.get<string>('PLATFORM_DEVELOPER_PASSWORD');
+    if (!email || !password) return;
+    if (password.length < 12) throw new BadRequestException('Developer password must contain at least 12 characters');
+    const existing = await this.users.findOne({ where: { email } });
+    if (existing) {
+      if (existing.role !== PlatformRole.Developer) throw new ConflictException('Developer email belongs to another account role');
+      return;
+    }
+    await this.users.save(this.users.create({ email, fullName: 'Developer', role: PlatformRole.Developer,
+      passwordHash: await bcrypt.hash(password, BCRYPT_COST), tenantId: null, organizationId: null, active: true }));
+  }
+
   /**
    * Creates (or repairs) the platform owner's account from environment
    * variables (falling back to the demo credentials in development). Doing it
