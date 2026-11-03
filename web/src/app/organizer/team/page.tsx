@@ -1,4 +1,6 @@
 'use client';
+import {confirmUi} from '@/lib/ui-prompts';
+
 
 import Link from 'next/link';
 import { CalendarDays, Check, Clock3, Mail, MessageCircle, Plus, Send, ShieldCheck, Trash2, UserPlus, Users, X } from 'lucide-react';
@@ -105,7 +107,7 @@ export default function TeamPage() {
   }
 
   async function remove(id: string, name: string) {
-    if (!window.confirm(`Remove ${name}? They lose access to every wedding they were working on.`)) return;
+    if (!confirmUi(`Remove ${name}? They lose access to every wedding they were working on.`)) return;
     try {
       await platformApi.removeStaff(id);
       await load();

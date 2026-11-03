@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { translateUiText } from '@/lib/platform-i18n';
 import { formatMoney } from '@/lib/money';
 import { platformApi, type BillingCycle, type Plan } from '@/lib/platform-api';
 import { readPlatformToken, readPlatformUser } from '@/lib/platform-session';
@@ -106,8 +107,8 @@ export function PricingSection() {
             <article key={plan.id} className={`lp-plan${plan.featured ? ' lp-plan-featured' : ''}`}>
               {plan.featured && <span className="lp-pill">{copy.mostChosen}</span>}
               <span className="lp-plan-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-              <h3>{plan.name}</h3>
-              <p className="lp-plan-tag">{plan.tagline}</p>
+              <h3 data-no-translate="true">{translateUiText(lang, plan.name)}</h3>
+              <p className="lp-plan-tag" data-no-translate="true">{translateUiText(lang, plan.tagline ?? '')}</p>
 
               <div className="lp-price">
                 {/* A zero means this package is not sold on this cycle —
@@ -123,7 +124,7 @@ export function PricingSection() {
                 <li>{copy.unlimitedEvents}</li>
                 <li>{plan.storageLimitBytes==null?copy.storageTbc:copy.storage(plan.storageLimitBytes/1_000_000_000)}</li>
                 <li>{copy.freeDays}</li>
-                {(plan.highlights ?? []).map((highlight) => <li key={highlight}>{highlight}</li>)}
+                {(plan.highlights ?? []).map((highlight) => <li key={highlight} data-no-translate="true">{translateUiText(lang, highlight)}</li>)}
               </ul>
 
               <div className="lp-plan-foot">

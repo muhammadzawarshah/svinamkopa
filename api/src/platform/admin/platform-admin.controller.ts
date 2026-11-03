@@ -1,9 +1,11 @@
 import { Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { PlatformSuperAdminGuard } from '../auth/platform-super-admin.guard';
 import { BillingCycle, PaymentStatus } from '../platform.enums';
-import { GrantAccountPlanDto, SetAccountStatusDto, SetCommissionDto } from './platform-admin.dto';
+import { AdjustOrganizerCreditsDto, GrantAccountPlanDto, SetAccountStatusDto, SetCommissionDto } from './platform-admin.dto';
 import { NotFoundException } from '@nestjs/common';
 import { PlatformAdminService } from './platform-admin.service';
+import { PartnerCreditsService } from '../partners/partner-credits.service';
+import { CurrentUser, type PlatformPrincipal } from '../auth/platform-user.decorator';
 
 /**
  * The platform owner's dashboard. Every route here reads or changes other
@@ -19,7 +21,7 @@ function toInt(value?: string): number | undefined {
 @Controller('platform/admin')
 @UseGuards(PlatformSuperAdminGuard)
 export class PlatformAdminController {
-  constructor(private readonly admin: PlatformAdminService) {}
+  constructor(private readonly admin: PlatformAdminService, private readonly credits: PartnerCreditsService) {}
 
   @Get('overview')
   overview() {
@@ -84,6 +86,16 @@ export class PlatformAdminController {
   @Patch('organizations/:id/commission')
   setOrganizationCommission(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SetCommissionDto) {
     return this.admin.setOrganizationCommission(id, dto.commissionPercent);
+  }
+
+  @Get('organizations/:id/credits')
+  organizationCredits(@Param('id', ParseUUIDPipe) id: string) {
+    return this.credits.summary(id, true);
+  }
+
+  @Post('organizations/:id/credits/adjust')
+  adjustOrganizationCredits(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: PlatformPrincipal, @Body() dto: AdjustOrganizerCreditsDto) {
+    return this.credits.adjustByAdmin(id, user.id, dto);
   }
 
   @Get('logins')

@@ -1,0 +1,13 @@
+.tabs { display: flex; align-items: center; gap: 22px; border-bottom: 1px solid var(--line); margin: -4px 0 22px; overflow-x: auto; padding: 0 0 1px; scrollbar-width: thin; }
+.tabs a { display: inline-flex; flex: 0 0 auto; align-items: center; min-height: 43px; padding: 8px 2px 11px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.tabs a:hover { color: var(--rose-deep); }
+.tabs a[aria-current='page'] { color: var(--rose-deep); border-bottom-color: var(--rose-deep); }
+.tabs a:focus-visible { outline: 2px solid var(--rose-deep); outline-offset: -2px; border-radius: 3px; }
+.group { margin-bottom: 22px; }
+.group:last-child { margin-bottom: 0; }
+.group > p { margin: 0 0 8px; padding-left: 12px; }
+.rail { display: grid; gap: 4px; }
+.rail a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 11px 12px; }
+.rail a > svg { flex: 0 0 18px; width: 18px; height: 18px; }
+.rail a > span:first-of-type { flex: 1; min-width: 0; line-height: 20px; }
+@media(max-width: 560px) { .tabs { gap: 18px; margin-bottom: 18px; } .tabs a { font-size: 12px; } }

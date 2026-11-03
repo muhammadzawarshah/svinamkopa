@@ -24,13 +24,9 @@ export function FamilyPanel({ family, onUpload, onCreate, onUpdate, onDelete, on
       <PanelTitle
         eyebrow="Manage content"
         title="Family members & photos"
-        description="The Family section of your website. Members are grouped by the side you choose — the couple, the bride's family, the groom's — and a guest can tap anyone to browse their photos."
         icon={Users}
       />
-      <p className="panel-note">
-        Add each member with one or more photos (guests browse them like a gallery). Choose a{' '}
-        <strong>side</strong> (Groom&apos;s / Bride&apos;s / Couple), and drag rows to reorder.
-      </p>
+
       <FamilyForm mode="create" onUpload={onUpload} onSubmit={onCreate} />
       <div className="content-records">
         {order.map((item, index) => (

@@ -220,7 +220,7 @@ function applyTextNodeTranslation(textNode: Text, lang: Lang) {
 
 function applyElementAttrTranslation(el: Element, lang: Lang) {
   if (SKIP_TAGS.has(el.tagName)) return;
-  if (el.closest('[data-no-translate="true"], [translate="no"], .notranslate, .studio-avatar, .pf-admin-avatar, .tc-avatar, .ot-avatar, .lph-lang, .site-lang-switch')) return;
+  if (el.closest('[translate="no"], .notranslate, .studio-avatar, .pf-admin-avatar, .tc-avatar, .ot-avatar, .lph-lang, .site-lang-switch')) return;
 
   for (const attr of TRANSLATABLE_ATTRS) {
     const current = el.getAttribute(attr);
@@ -303,6 +303,13 @@ export function LanguageProvider({ initial, children }: { initial: Lang; childre
     if (typeof document === 'undefined' || !document.body) return;
     document.documentElement.lang = lang;
     translateSubtree(document.body, lang);
+    const translateTitle = () => {
+      const node = document.head.querySelector('title')?.firstChild;
+      if (node?.nodeType === Node.TEXT_NODE) applyTextNodeTranslation(node as Text, lang);
+    };
+    translateTitle();
+    const titleObserver = new MutationObserver(translateTitle);
+    titleObserver.observe(document.head, { subtree: true, childList: true, characterData: true });
 
     let applying = false;
     const observer = new MutationObserver((mutations) => {
@@ -331,7 +338,7 @@ export function LanguageProvider({ initial, children }: { initial: Lang; childre
       attributeFilter: [...TRANSLATABLE_ATTRS],
     });
 
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); titleObserver.disconnect(); };
   }, [lang, pathname]);
 
   function setLang(next: Lang) {

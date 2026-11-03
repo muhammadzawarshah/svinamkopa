@@ -1,4 +1,6 @@
 'use client';
+import {confirmUi} from '@/lib/ui-prompts';
+
 import { PlanningWorkspace } from './PlanningWorkspace';
 
 import Link from 'next/link';
@@ -152,7 +154,7 @@ export function WeddingDetailApp({ weddingId }: { weddingId: string }) {
   const setup = detail.setup;
 
   async function cancelPackage() {
-    if (!window.confirm('Cancel this package? The site stays online until the end of the paid period.')) return;
+    if (!confirmUi('Cancel this package? The site stays online until the end of the paid period.')) return;
     try {
       await platformApi.cancelSubscription(id);
       await load();
@@ -180,7 +182,7 @@ export function WeddingDetailApp({ weddingId }: { weddingId: string }) {
     const message = archive
       ? 'Archive this wedding? The site goes offline. Every photo and setting is kept.'
       : 'Bring this wedding back online?';
-    if (!window.confirm(message)) return;
+    if (!confirmUi(message)) return;
     try {
       await (archive ? platformApi.archiveWedding(id) : platformApi.restoreWedding(id));
       await load();
@@ -466,7 +468,7 @@ function ClientPanel({
   }
 
   async function remove(userId: string) {
-    if (!window.confirm('Remove this person from the wedding? Their login stops working here.')) return;
+    if (!confirmUi('Remove this person from the wedding? Their login stops working here.')) return;
     await platformApi.removeMember(weddingId, userId).catch(() => null);
     await onChanged();
   }

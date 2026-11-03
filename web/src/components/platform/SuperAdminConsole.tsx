@@ -5,10 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   BadgeDollarSign,
-  Bell,
-  Briefcase,
   CreditCard,
-  Image as ImageIcon,
   LayoutDashboard,
   MessageCircle,
   ShieldCheck,
@@ -16,7 +13,12 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { PlatformShell } from './PlatformShell';
+import { AdminSectionNavigation, ADMIN_NAV_PARENT } from './AdminSectionNavigation';
+import navigationStyles from './AdminSectionNavigation.module.css';
 import { AdminOverviewPanel } from './AdminOverviewPanel';
+import { SalesDashboardPanel } from './SalesDashboardPanel';
+import { MarketingDashboardPanel } from './MarketingDashboardPanel';
+import { FinanceDashboardPanel } from './FinanceDashboardPanel';
 import { AccountsPanel } from './AccountsPanel';
 import { OrganizersPanel } from './OrganizersPanel';
 import { SiteImagesPanel } from './SiteImagesPanel';
@@ -29,21 +31,15 @@ import { platformApi, TEAM_CHAT_UNREAD_CHANGED } from '@/lib/platform-api';
 import { readPlatformUser, type PlatformUser } from '@/lib/platform-session';
 import { ADMIN_SECTIONS, adminSectionHref, isAdminSection, type AdminSection } from '@/lib/superadmin-sections';
 
-const ICONS: Record<AdminSection, LucideIcon> = {
-  overview: LayoutDashboard,
-  accounts: Users,
-  organizers: Briefcase,
-  messages: MessageCircle,
-  payments: CreditCard,
-  logins: ShieldCheck,
-  notifications: Bell,
-  packages: BadgeDollarSign,
-  images: ImageIcon,
+const ICONS: Partial<Record<AdminSection, LucideIcon>> = {
+  overview: LayoutDashboard, sales: BadgeDollarSign, marketing: Users, finance: CreditCard,
+  accounts: Users, messages: MessageCircle, logins: ShieldCheck,
 };
-
-const NAV_GROUPS: { label: string; sections: AdminSection[] }[] = [
-  { label: 'Manage',        sections: ['overview', 'accounts', 'organizers', 'messages', 'payments', 'logins', 'notifications'] },
-  { label: 'Configuration', sections: ['packages', 'images'] },
+const NAV_GROUPS: { label: string; links: { section: AdminSection; label: string }[] }[] = [
+  { label: 'Dashboard', links: [{ section: 'overview', label: 'Overview' }] },
+  { label: 'Business', links: [{ section: 'sales', label: 'Sales' }, { section: 'marketing', label: 'Marketing' }, { section: 'finance', label: 'Finance' }] },
+  { label: 'Workspace', links: [{ section: 'accounts', label: 'Customers' }, { section: 'messages', label: 'Messages' }] },
+  { label: 'Security', links: [{ section: 'logins', label: 'Sign-in activity' }] },
 ];
 
 /**
@@ -107,20 +103,20 @@ export function SuperAdminConsole({ section }: { section: AdminSection }) {
 
   // Rendered inside the shell's left rail, the same one the support desk uses.
   const railNav = (closeMenu: () => void) => NAV_GROUPS.map((group) => (
-    <div key={group.label} className="studio-admin-nav-group">
+    <div key={group.label} className={navigationStyles.group}>
       <p className="studio-nav-label">{group.label}</p>
-      <nav aria-label={`${group.label} sections`}>
-        {group.sections.map((key) => {
-          const Icon = ICONS[key];
+      <nav className={navigationStyles.rail} aria-label={`${group.label} sections`}>
+        {group.links.map(({ section: key, label }) => {
+          const Icon = ICONS[key] ?? LayoutDashboard;
           return (
             <Link
               key={key}
               href={adminSectionHref(key)}
-              aria-current={section === key ? 'page' : undefined}
+              aria-current={ADMIN_NAV_PARENT[section] === key ? 'page' : undefined}
               onClick={closeMenu}
             >
               <Icon size={18} />
-              <span>{ADMIN_SECTIONS[key].label}</span>
+              <span>{label}</span>
               {key === 'messages' && unreadChatCount > 0 && (
                 <span className="studio-nav-badge" aria-label={`${unreadChatCount} unread messages`}>
                   {unreadChatCount > 99 ? '99+' : unreadChatCount}
@@ -156,7 +152,7 @@ export function SuperAdminConsole({ section }: { section: AdminSection }) {
             <div className="pf-admin-section-copy">
               <p className="pf-admin-section-eyebrow">{meta.eyebrow}</p>
               <h1 className="pf-admin-section-title">{meta.title}</h1>
-              <p className="pf-admin-section-desc">{meta.desc}</p>
+              {meta.desc && <p className="pf-admin-section-desc">{meta.desc}</p>}
             </div>
             <div className="pf-admin-section-actions">
               {section === 'accounts'   && <ExportButton kind="accounts" />}
@@ -166,9 +162,14 @@ export function SuperAdminConsole({ section }: { section: AdminSection }) {
             </div>
           </header>
 
+          <AdminSectionNavigation section={section} />
+
           {/* Section content */}
           <div className="pf-admin-content">
             {section === 'overview'      && <AdminOverviewPanel />}
+            {section === 'sales' && <SalesDashboardPanel />}
+            {section === 'marketing' && <MarketingDashboardPanel />}
+            {section === 'finance' && <FinanceDashboardPanel />}
             {section === 'accounts'      && <AccountsPanel />}
             {section === 'organizers'    && <OrganizersPanel />}
             {section === 'payments'      && <PaymentsPanel onNavigate={(target) => { if (isAdminSection(target)) router.push(adminSectionHref(target)); }} />}

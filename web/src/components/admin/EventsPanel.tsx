@@ -39,19 +39,19 @@ export function EventsPanel({ events, onCreate, onUpdate, onDelete, onReorder, o
 
       {flashing ? <FormFlash /> : (
       <form className="editor-form" onSubmit={add}>
-        <Field label="Event title" hint="Name of the event guests will see.">
+        <Field label="Event title">
           <input name="title" placeholder="e.g. Henna Night" required />
         </Field>
-        <Field label="Day / date" hint="How the day is labelled on the itinerary.">
+        <Field label="Day / date">
           <input name="eventDate" placeholder="e.g. Day 1 / 11 July" required />
         </Field>
-        <Field label="Time" hint="Start time of the event.">
+        <Field label="Time">
           <input name="eventTime" placeholder="e.g. 6:00 PM" required />
         </Field>
-        <Field label="Venue" hint="Where this event takes place.">
+        <Field label="Venue">
           <input name="venue" placeholder="e.g. Garden Lawn" required />
         </Field>
-        <Field label="Description" hint="Describe the event for guests. Use the toolbar to add headings, bold, links, or bullets." wide>
+        <Field label="Description" wide>
           <RichTextField name="description" placeholder="e.g. Traditional henna ceremony with music and dinner." rows={3} />
         </Field>
         <Field label="Display order" hint="Lower numbers show first (0 = top).">

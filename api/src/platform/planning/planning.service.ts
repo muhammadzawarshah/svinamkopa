@@ -100,9 +100,9 @@ export class PlanningService {
     const ids = weddings.map(w=>w.id);
     let legacyTasks: any[] = [];
     if (ids.length && [PlatformRole.OrganizerOwner,PlatformRole.OrganizerStaff].includes(user.role)) {
-      legacyTasks = await this.db.query(`SELECT id,title,"tenantId","assigneeId","dueAt","completedAt",'team' AS source
+      legacyTasks = await this.db.query(`SELECT id,title,"tenantId","assigneeId","dueAt","completedAt",'team' AS source,"createdAt","weddingName"
         FROM team_tasks WHERE "tenantId"=ANY($1::uuid[]) AND ($2='organizer_owner' OR "assigneeId"=$3)
-        UNION ALL SELECT t.id,t.title,t."tenantId",NULL,t."dueAt",t."completedAt",'group' AS source
+        UNION ALL SELECT t.id,t.title,t."tenantId",NULL,t."dueAt",t."completedAt",'group' AS source,t."createdAt",t."weddingName"
         FROM team_chat_group_tasks t WHERE t."tenantId"=ANY($1::uuid[]) AND ($2='organizer_owner' OR
           EXISTS (SELECT 1 FROM team_chat_group_members m WHERE m."groupId"=t."groupId" AND m."userId"=$3))`,[ids,user.role,user.id]);
     }

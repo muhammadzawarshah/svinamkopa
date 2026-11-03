@@ -14,6 +14,8 @@ export async function ensurePartnerSchema(db: Pick<DataSource, 'query'>) {
     "paymentId" uuid,
     "createdAt" timestamptz NOT NULL DEFAULT now()
   )`);
+  await db.query('ALTER TABLE organizer_credit_history ADD COLUMN IF NOT EXISTS note varchar(240)');
+  await db.query('ALTER TABLE organizer_credit_history ADD COLUMN IF NOT EXISTS "actorUserId" uuid');
   await db.query('CREATE TABLE IF NOT EXISTS organizer_couple_trials ("tenantId" uuid PRIMARY KEY, "startedAt" timestamptz NOT NULL DEFAULT now())');
   await db.query('CREATE INDEX IF NOT EXISTS organizer_credit_org_idx ON organizer_credit_history ("organizationId", "createdAt")');
   await db.query(`CREATE TABLE IF NOT EXISTS organizer_packages (
@@ -32,11 +34,11 @@ export async function ensurePartnerSchema(db: Pick<DataSource, 'query'>) {
     "createdAt" timestamptz NOT NULL DEFAULT now()
   )`);
   await db.query('CREATE INDEX IF NOT EXISTS organizer_purchases_org_idx ON organizer_credit_purchases ("organizationId", "createdAt")');
-  // Draft rates stay unset until the business sets its prices. Never overwrite admin edits.
-  await db.query(`INSERT INTO organizer_packages (key,name,tagline,credits,featured,"sortOrder") VALUES
-    ('starter','Starter','For independent wedding planners.',10,false,1),
-    ('studio','Studio','For a growing planning team.',25,true,2),
-    ('agency','Agency','For agencies managing more weddings.',50,false,3)
+  // Default organiser rates in euro cents. Existing admin edits are preserved.
+  await db.query(`INSERT INTO organizer_packages (key,name,tagline,credits,featured,"sortOrder",price,currency) VALUES
+    ('starter','Early Birds','For independent wedding planners.',10,false,1,500,'EUR'),
+    ('studio','Studio','For a growing planning team.',25,true,2,1500,'EUR'),
+    ('agency','Agency','For agencies managing more weddings.',50,false,3,3000,'EUR')
     ON CONFLICT (key) DO NOTHING`);
 
 }

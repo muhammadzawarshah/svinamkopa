@@ -1,5 +1,7 @@
 'use client';
 
+import { useLang } from '@/components/LanguageProvider';
+import { translateUiText } from '@/lib/platform-i18n';
 import { formatMoney } from '@/lib/money';
 import type { BillingCycle, Plan, PlanKey } from '@/lib/platform-api';
 
@@ -31,9 +33,10 @@ export function BillingCycleSwitch({
   cycle: BillingCycle;
   onChange: (cycle: BillingCycle) => void;
 }) {
+  const { lang } = useLang();
   return (
-    <div className="pf-row" style={{ justifyContent: 'center' }}>
-      <div className="pf-switch" role="group" aria-label="Billing period">
+    <div data-no-translate="true" className="pf-row" style={{ justifyContent: 'center' }}>
+      <div className="pf-switch" role="group" aria-label={translateUiText(lang, 'Billing period')}>
         {CYCLES.map((option) => (
           <button
             key={option.key}
@@ -41,7 +44,7 @@ export function BillingCycleSwitch({
             aria-pressed={cycle === option.key}
             onClick={() => onChange(option.key)}
           >
-            {option.label}
+            {translateUiText(lang, option.label)}
           </button>
         ))}
       </div>
@@ -65,36 +68,38 @@ export function PlanCards({
   onChoose: (plan: Plan) => void;
   busyPlan?: PlanKey | null;
 }) {
+  const { lang } = useLang();
+  const text = (value: string) => translateUiText(lang, value);
   return (
-    <div className="pf-grid pf-grid-3" style={{ marginTop: 28 }}>
+    <div data-no-translate="true" className="pf-grid pf-grid-3" style={{ marginTop: 28 }}>
       {plans.map((plan) => {
         const price = priceFor(plan, cycle);
         const owned = currentPlan === plan.key;
         const saving = cycle === 'yearly' ? yearlySaving(plan) : null;
         return (
           <article key={plan.id} className={`pf-card pf-plan${plan.featured ? ' pf-plan-featured' : ''}`}>
-            {plan.featured && <span className="pf-ribbon">Most popular</span>}
-            <h3 className="pf-card-title" style={{ fontSize: 20 }}>{plan.name}</h3>
-            <p className="pf-card-sub" style={{ marginBottom: 0 }}>{plan.tagline}</p>
+            {plan.featured && <span className="pf-ribbon">{text('Most popular')}</span>}
+            <h3 className="pf-card-title" style={{ fontSize: 20 }}>{text(plan.name)}</h3>
+            <p className="pf-card-sub" style={{ marginBottom: 0 }}>{text(plan.tagline ?? '')}</p>
 
             <div className="pf-price">
               {/* A price of zero means this package is not sold on this cycle —
                   saying "€0" would read as free rather than unavailable. */}
               <span className="pf-price-amount">{price > 0 ? formatMoney(price, plan.currency) : '—'}</span>
               {price > 0 && (
-                <span className="pf-price-cycle">{CYCLES.find((c) => c.key === cycle)?.suffix}</span>
+                <span className="pf-price-cycle">{text(CYCLES.find((c) => c.key === cycle)?.suffix ?? '')}</span>
               )}
             </div>
             <p className="pf-price-note">
-              {price > 0 ? saving ?? ' ' : `Not available as a ${cycle} plan`}
+              {text(price > 0 ? saving ?? ' ' : `Not available as a ${cycle} plan`)}
             </p>
 
             <ul className="pf-features">
-                <li>Unlimited events</li>
-                <li>{plan.storageLimitBytes==null?'Storage allowance to be confirmed':`${plan.storageLimitBytes/1_000_000_000} GB storage per wedding`}</li>
-                <li>2 days free</li>
+                <li>{text('Unlimited events')}</li>
+                <li>{text(plan.storageLimitBytes==null?'Storage allowance to be confirmed':`${plan.storageLimitBytes/1_000_000_000} GB storage per wedding`)}</li>
+                <li>{text('2 days free')}</li>
               {(plan.highlights ?? []).map((highlight) => (
-                <li key={highlight}>{highlight}</li>
+                <li key={highlight}>{text(highlight)}</li>
               ))}
             </ul>
 
@@ -104,7 +109,7 @@ export function PlanCards({
               disabled={price <= 0 || owned || busyPlan === plan.key}
               onClick={() => onChoose(plan)}
             >
-              {owned ? 'Your current package' : busyPlan === plan.key ? 'Opening checkout…' : ctaLabel}
+              {text(owned ? 'Your current package' : busyPlan === plan.key ? 'Opening checkout…' : ctaLabel)}
             </button>
           </article>
         );

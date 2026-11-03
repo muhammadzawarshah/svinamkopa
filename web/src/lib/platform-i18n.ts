@@ -1,3 +1,4 @@
+import { UI_LV_COPY, translateUiTemplateLv } from './ui-lv-copy';
 import type { Lang } from './i18n';
 
 /**
@@ -5,6 +6,8 @@ import type { Lang } from './i18n';
  * organizer, customer dashboard, support, superadmin, and chat screens.
  */
 export const EN_TO_LV_PHRASES: Record<string, string> = {
+  'Meetings': 'Tik\u0161an\u0101s',
+  "Early Birds": "Agr\u0101 pieteik\u0161an\u0101s",
   // Brand & Shell
   'Your moments, forever': 'Jūsu mirkļi, mūžīgi',
   'Your wedding. Our passion.': 'Jūsu kāzas. Mūsu sirdslieta.',
@@ -490,7 +493,82 @@ export const EN_TO_LV_PHRASES: Record<string, string> = {
   'Retry': 'Mēģināt vēlreiz',
 };
 
+// Package copy is available immediately, including when AI translation is offline.
+Object.assign(EN_TO_LV_PHRASES, {
+  "Monthly": "Katru m\u0113nesi",
+  "Yearly": "Katru gadu",
+  "One-off": "Vienreiz\u0113ji",
+  "/month": "/m\u0113nes\u012b",
+  "/year": "/gad\u0101",
+  "once": "vienreiz",
+  "Billing period": "Maks\u0101jumu periods",
+  "Most popular": "Popul\u0101r\u0101k\u0101",
+  "Memories": "Atmi\u0146as",
+  "Wedding Website": "K\u0101zu m\u0101jaslapa",
+  "Complete": "Piln\u0101 pakotne",
+  "Unlimited events": "Neierobe\u017eots pas\u0101kumu skaits",
+  "Storage allowance to be confirmed": "Kr\u0101tuves apjoms tiks preciz\u0113ts",
+  "2 days free": "2 dienas bez maksas",
+  "Your current package": "J\u016bsu pa\u0161reiz\u0113j\u0101 pakotne",
+  "Opening checkout...": "Atver maks\u0101jumu...",
+  "Opening checkout\u2026": "Atver maks\u0101jumu...",
+  "Choose package": "Izv\u0113l\u0113ties pakotni",
+  "Choose this package": "Izv\u0113l\u0113ties \u0161o pakotni",
+  "Starter": "S\u0101kuma pakotne",
+  "Studio": "Studija",
+  "Agency": "A\u0123ent\u016bra",
+  "For independent wedding planners.": "Neatkar\u012bgiem k\u0101zu pl\u0101not\u0101jiem.",
+  "For a growing planning team.": "Augo\u0161ai k\u0101zu pl\u0101no\u0161anas komandai.",
+  "For agencies managing more weddings.": "A\u0123ent\u016br\u0101m, kas organiz\u0113 vair\u0101kas k\u0101zas.",
+  "For teams": "Komand\u0101m",
+  "wedding credits": "k\u0101zu kred\u012bti",
+  "Price to be confirmed": "Cena tiks preciz\u0113ta",
+  "one-off": "vienreiz\u0113ji",
+  "1 credit = 1 new wedding": "1 kred\u012bts = 1 jaunas k\u0101zas",
+  "Credits never expire": "Kred\u012btiem nav der\u012bguma termi\u0146a",
+  "Tasks, calendar and team tools": "Uzdevumi, kalend\u0101rs un komandas r\u012bki",
+  "Couple website package sold separately": "P\u0101ra m\u0101jaslapas pakotne j\u0101ieg\u0101d\u0101jas atsevi\u0161\u0137i",
+  "Choose organizer package": "Izv\u0113l\u0113ties organizatora pakotni",
+  "Pricing coming soon": "Cena dr\u012bzum\u0101",
+  "Purchases unavailable": "Pirkumi nav pieejami",
+  "Buy credits": "Pirkt kred\u012btus",
+  "Credits & packages": "Kred\u012bti un pakotnes",
+  "available credits": "pieejamie kred\u012bti",
+  "Credit purchases": "Kred\u012btu pirkumi",
+  "Credit history": "Kred\u012btu v\u0113sture",
+  "Credits": "Kred\u012bti",
+  "Package": "Pakotne",
+  "Activity": "Darb\u012bba",
+  "No organizer packages are available yet.": "Organizatoru pakotnes v\u0113l nav pieejamas.",
+  "Credit purchases are not available yet. Please contact support.": "Kred\u012btu ieg\u0101de pa\u0161laik nav pieejama. Sazinieties ar atbalstu.",
+  "Loading credits...": "Iel\u0101d\u0113 kred\u012btus...",
+  "Start with 5 credits. One wedding uses 1 credit; its couple's first paid package earns 1 back.": "S\u0101kum\u0101 sa\u0146emat 5 kred\u012btus. Vienas k\u0101zas izmanto 1 kred\u012btu; p\u0101ra pirmais pakotnes pirkums atgrie\u017e 1 kred\u012btu.",
+  "The shared photo feed your guests actually use.": "Kop\u012bga foto pl\u016bsma j\u016bsu viesiem.",
+  "One link that answers every guest question.": "Viena saite visai viesiem nepiecie\u0161amajai inform\u0101cijai.",
+  "Both, for less than buying them separately.": "Abas iesp\u0113jas par izdev\u012bg\u0101ku cenu.",
+  "Guest photo & video uploads": "Viesu foto un video aug\u0161upiel\u0101des",
+  "Facebook-style feed, stories and albums": "Foto pl\u016bsma, st\u0101sti un albumi",
+  "Reactions and comments": "Reakcijas un koment\u0101ri",
+  "Moderation queue before anything goes public": "Satura p\u0101rskat\u012b\u0161ana pirms public\u0113\u0161anas",
+  "Download everything in full quality": "Lejupiel\u0101d\u0113jiet visu piln\u0101 kvalit\u0101t\u0113",
+  "Custom hero, story and countdown": "Piel\u0101gots s\u0101kuma ekr\u0101ns, st\u0101sts un laika atskaite",
+  "Event schedule, venue and transport": "Pas\u0101kumu programma, norises vieta un transports",
+  "Family and wedding-party pages": "\u0122imenes un k\u0101zu dal\u012bbnieku lapas",
+  "Gift & payment options (link, QR, bank details)": "D\u0101vanu un maks\u0101jumu iesp\u0113jas (saite, QR, bankas dati)",
+  "Live stream and multi-language content": "Tie\u0161raide un saturs vair\u0101k\u0101s valod\u0101s",
+  "Everything in Memories": "Viss no Atmi\u0146u pakotnes",
+  "Everything in Wedding Website": "Viss no K\u0101zu m\u0101jaslapas pakotnes",
+  "One guest login for both": "Viena viesu pieteik\u0161an\u0101s ab\u0101m iesp\u0113j\u0101m",
+  "Photos tagged to your real event schedule": "Fotoatt\u0113li, kas piesaist\u012bti j\u016bsu pas\u0101kumiem",
+  "Priority support": "Priorit\u0101rs atbalsts"
+});
+
+Object.assign(EN_TO_LV_PHRASES, UI_LV_COPY);
+
 const PATTERN_TRANSLATORS_LV: Array<[RegExp, (...matches: string[]) => string]> = [
+  [/^(\d+(?:[.,]\d+)?) GB storage per wedding$/i, (_, n) => `${n} GB kr\u0101tuves katr\u0101m k\u0101z\u0101m`],
+  [/^Save (\d+)% vs monthly$/i, (_, n) => `Ietaupiet ${n}%, sal\u012bdzinot ar m\u0113ne\u0161a maksu`],
+  [/^Not available as a (monthly|yearly|lifetime) plan$/i, (_, cycle) => ({monthly: 'Nav pieejams ar ikm\u0113ne\u0161a maks\u0101jumu', yearly: 'Nav pieejams ar gada maks\u0101jumu', lifetime: 'Nav pieejams ar vienreiz\u0113ju maks\u0101jumu'}[cycle.toLowerCase()] ?? '')],
   [/^In (\d+) days$/i, (_, n) => `Pēc ${n} dienām`],
   [/^In (\d+) weeks$/i, (_, n) => `Pēc ${n} nedēļām`],
   [/^In (\d+) months$/i, (_, n) => `Pēc ${n} mēnešiem`],
@@ -530,7 +608,7 @@ export function translateUiText(lang: Lang, raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return raw;
 
-  const direct = EN_TO_LV_PHRASES[trimmed];
+  const direct = EN_TO_LV_PHRASES[trimmed] ?? EN_TO_LV_PHRASES[trimmed.replace(/\s+/g, ' ')];
   if (direct) {
     const leading = raw.slice(0, raw.indexOf(trimmed));
     const trailing = raw.slice(raw.indexOf(trimmed) + trimmed.length);
@@ -546,5 +624,10 @@ export function translateUiText(lang: Lang, raw: string): string {
     }
   }
 
+  const template = translateUiTemplateLv(trimmed);
+  if (template !== undefined) {
+    const start = raw.indexOf(trimmed);
+    return `${raw.slice(0,start)}${template}${raw.slice(start+trimmed.length)}`;
+  }
   return raw;
 }

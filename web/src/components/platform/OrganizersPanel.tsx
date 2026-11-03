@@ -5,6 +5,7 @@ import { formatMoney } from '@/lib/money';
 import { platformApi, type OrganizerAccount, type OrganizerDetail } from '@/lib/platform-api';
 import { RowMenu, type MenuItem } from './RowMenu';
 import { ConfirmDialog } from './ConfirmDialog';
+import { OrganizerCreditControl } from './OrganizerCreditControl';
 
 const PAGE_SIZE = 25;
 type FilterKey = 'all' | 'active' | 'suspended';
@@ -37,6 +38,7 @@ export function OrganizersPanel() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [suspendTarget, setSuspendTarget] = useState<OrganizerAccount | null>(null);
+  const [creditTarget, setCreditTarget] = useState<OrganizerAccount | null>(null);
   const [commissionTarget, setCommissionTarget] = useState<OrganizerAccount | null>(null);
   /** Kept as typed text so "12." mid-edit does not become 12 under the cursor. */
   const [commissionInput, setCommissionInput] = useState('');
@@ -111,6 +113,7 @@ export function OrganizersPanel() {
   function menuFor(organizer: OrganizerAccount): MenuItem[] {
     const isSuspended = organizer.status === 'suspended';
     return [
+      { kind: 'item', label: 'Manage credits', onClick: () => setCreditTarget(organizer) },
       {
         kind: 'item',
         label: 'See their weddings',
@@ -343,6 +346,8 @@ export function OrganizersPanel() {
           </div>
         </div>
       )}
+
+      {creditTarget && <OrganizerCreditControl key={creditTarget.id} organizer={creditTarget} onClose={() => setCreditTarget(null)} />}
 
       {/* Commission dialog */}
       {commissionTarget && (

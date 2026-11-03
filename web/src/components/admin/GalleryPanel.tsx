@@ -35,7 +35,7 @@ export function GalleryPanel({ gallery, events, onUpload, onCreate, onBulkCreate
       <PanelTitle
         eyebrow="Manage content"
         title="Gallery media"
-        description="Photos and videos you curate yourself. They appear on the Gallery page, separately from what guests upload — and tagging one to an event also puts it in that event's chapter in the memories album."
+        description="Tag photos and videos to an event to include them in its album."
         icon={Images}
       />
       <MediaForm type="gallery" events={events} onUpload={onUpload} onSubmit={onCreate} />

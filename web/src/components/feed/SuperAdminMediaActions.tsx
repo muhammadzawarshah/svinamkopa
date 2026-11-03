@@ -1,4 +1,6 @@
 'use client';
+import {confirmUi} from '@/lib/ui-prompts';
+
 
 import { Check, Power, Trash2 } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
@@ -17,7 +19,7 @@ export function SuperAdminMediaActions({ memoryId, onDeleted, className = '' }: 
   if (!isSuperAdmin) return null;
 
   async function remove() {
-    if (!window.confirm('Delete this memory from the platform? This cannot be undone.')) return;
+    if (!confirmUi('Delete this memory from the platform? This cannot be undone.')) return;
     setDeleting(true);
     setError('');
     try {

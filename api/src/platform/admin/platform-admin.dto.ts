@@ -1,4 +1,4 @@
-import { IsEnum, IsNumber, IsOptional, Max, Min } from 'class-validator';
+import { IsEnum, IsNumber, IsOptional, Max, Min, IsInt, IsString, MaxLength, MinLength, IsUUID, NotEquals } from 'class-validator';
 import { BillingCycle, PlanKey, TenantStatus } from '../platform.enums';
 
 export class SetAccountStatusDto {
@@ -21,4 +21,11 @@ export class SetCommissionDto {
   @Min(0, { message: 'Commission cannot be negative' })
   @Max(100, { message: 'Commission cannot be more than 100%' })
   commissionPercent!: number;
+}
+
+export class AdjustOrganizerCreditsDto {
+  @IsInt() @Min(-1000000) @Max(1000000) @NotEquals(0) amount!: number;
+  @IsInt() expectedBalance!: number;
+  @IsUUID() requestId!: string;
+  @IsString() @MinLength(1) @MaxLength(240) note!: string;
 }

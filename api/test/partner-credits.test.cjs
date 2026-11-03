@@ -205,3 +205,74 @@ test('signed full-refund events expire their package and reverse rewards; partia
   await send({type:'checkout.session.completed',data:{object:{id:p.providerRef,payment_status:'paid',payment_intent:'pi_'+p.id}}});
   assert.equal((await repo(SubscriptionEntity).findOneByOrFail({id:sub.id})).status,'expired');
 });
+
+
+test('five weddings exhaust credits, then a qualifying couple purchase unlocks one more wedding',async()=>{
+  const org=await organization(); const weddings=[];
+  for(let i=0;i<5;i++)weddings.push(await consume(org));
+  assert.equal((await credits.summary(org.id)).balance,0);
+  await assert.rejects(consume(org),/no wedding credits/);
+  const payer=await client(weddings[0]); const p=await payment(org,weddings[0],payer);
+  await credits.rewardPayment(p); await credits.rewardPayment(p);
+  assert.equal((await credits.summary(org.id)).balance,1);
+  await consume(org); assert.equal((await credits.summary(org.id)).balance,0);
+});
+
+test('admin adds and removes credits with immutable reason and actor audit',async()=>{
+  const org=await organization(),actor=randomUUID();
+  let result=await credits.adjustByAdmin(org.id,actor,{amount:3,expectedBalance:5,requestId:randomUUID(),note:'  Support grant  '});
+  assert.equal(result.balance,8);
+  const entry=result.history.find(e=>e.reason==='admin_adjustment');
+  assert.equal(entry.note,'Support grant');assert.equal(entry.actorUserId,actor);assert.equal(entry.amount,3);
+  result=await credits.adjustByAdmin(org.id,actor,{amount:-8,expectedBalance:8,requestId:randomUUID(),note:'Remove unused allocation'});
+  assert.equal(result.balance,0);assert.equal(result.canCreateWedding,false);
+  await assert.rejects(consume(org),/no wedding credits/);
+  assert.equal((await credits.summary(org.id)).history.find(e=>e.amount===3).actorUserId,undefined);
+});
+
+test('repeated admin save with the same reference applies once, including concurrent retries',async()=>{
+  const org=await organization(),actor=randomUUID();
+  const input={amount:2,expectedBalance:5,requestId:randomUUID(),note:'Retry-safe adjustment'};
+  await Promise.all(Array.from({length:6},()=>credits.adjustByAdmin(org.id,actor,input)));
+  assert.equal((await credits.summary(org.id)).balance,7);
+  assert.equal((await credits.summary(org.id)).history.filter(e=>e.reason==='admin_adjustment').length,1);
+  await assert.rejects(credits.adjustByAdmin(org.id,actor,{...input,amount:4}),/already been used/);
+});
+
+test('stale admin adjustments and excessive removals fail without changing balance',async()=>{
+  const org=await organization(),actor=randomUUID();await credits.summary(org.id);
+  await assert.rejects(credits.adjustByAdmin(org.id,actor,{amount:1,expectedBalance:4,requestId:randomUUID(),note:'Stale request'}),/changed while/);
+  await assert.rejects(credits.adjustByAdmin(org.id,actor,{amount:-6,expectedBalance:5,requestId:randomUUID(),note:'Too many credits'}),/more credits/);
+  for(const amount of [0,1.5,1000001])await assert.rejects(credits.adjustByAdmin(org.id,actor,{amount,expectedBalance:5,requestId:randomUUID(),note:'Invalid amount'}));
+  await assert.rejects(credits.adjustByAdmin(org.id,actor,{amount:1,expectedBalance:5,requestId:randomUUID(),note:' '}));
+  assert.equal((await credits.summary(org.id)).balance,5);
+});
+
+test('concurrent admin changes cannot use a stale balance and wedding creation cannot overspend',async()=>{
+  const org=await organization(),actor=randomUUID();await credits.summary(org.id);
+  const results=await Promise.allSettled([credits.adjustByAdmin(org.id,actor,{amount:-5,expectedBalance:5,requestId:randomUUID(),note:'Remove allocation'}),consume(org)]);
+  const balance=(await credits.summary(org.id)).balance;
+  assert.ok(balance===0||balance===4);assert.ok(results.some(r=>r.status==='rejected'));
+  assert.ok(balance>=0);
+});
+
+test('admin can adjust suspended organisers without enabling wedding creation',async()=>{
+  const org=await organization(),actor=randomUUID();await credits.summary(org.id);
+  await repo(OrganizationEntity).update(org.id,{status:'suspended'});
+  const result=await credits.adjustByAdmin(org.id,actor,{amount:2,expectedBalance:5,requestId:randomUUID(),note:'Account correction'});
+  assert.equal(result.balance,7);assert.equal(result.canCreateWedding,false);
+  await assert.rejects(consume(org),/suspended/);
+});
+
+test('credit administration controller retains current-user Super Admin protection',async()=>{
+  const { GUARDS_METADATA }=require('@nestjs/common/constants');
+  const { PlatformAdminController }=require('../dist/platform/admin/platform-admin.controller');
+  const { PlatformSuperAdminGuard }=require('../dist/platform/auth/platform-super-admin.guard');
+  assert.ok(Reflect.getMetadata(GUARDS_METADATA,PlatformAdminController).includes(PlatformSuperAdminGuard));
+  for(const role of ['organizer_owner','organizer_staff','client','owner','platform_support']){
+    const user={id:randomUUID(),email:'test@example.invalid',role,active:true,tokenVersion:1};
+    const request={headers:{authorization:'Bearer test'}};
+    const guard=new PlatformSuperAdminGuard({verifyAsync:async()=>({typ:'platform',sub:user.id,tokenVersion:1})},{findOne:async()=>user});
+    await assert.rejects(guard.canActivate({switchToHttp:()=>({getRequest:()=>request})}),/administrators only/);
+  }
+});

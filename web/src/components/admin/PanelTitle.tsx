@@ -7,7 +7,7 @@ import type { LucideIcon } from 'lucide-react';
  * guest-facing site. Someone uploading a photo can otherwise only guess
  * whether it lands on the home page, the gallery, or nowhere they will see.
  */
-export function PanelTitle({ eyebrow, title, description, icon: Icon }: {
+export function PanelTitle({ title, description, icon: Icon }: {
   eyebrow: string;
   title: string;
   description?: string;
@@ -18,7 +18,6 @@ export function PanelTitle({ eyebrow, title, description, icon: Icon }: {
       <div className="panel-heading-main">
         {Icon && <span className="panel-icon"><Icon size={18} /></span>}
         <div>
-          <span className="eyebrow">{eyebrow}</span>
           <h2>{title}</h2>
           {description && <p className="panel-description">{description}</p>}
         </div>

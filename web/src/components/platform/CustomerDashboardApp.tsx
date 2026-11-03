@@ -1,7 +1,9 @@
 'use client';
+import {confirmUi} from '@/lib/ui-prompts';
+
 
 import Link from 'next/link';
-import { ArrowUpRight, Camera, Copy, Globe2, KeyRound, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Camera, Copy, Globe2, KeyRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { BillingCycleSwitch, PlanCards } from './PlanCards';
@@ -94,7 +96,7 @@ export function CustomerDashboardApp({ view }: { view: CustomerDashboardView }) 
   }
   async function buy(plan: Plan) { setBusyPlan(plan.key); router.push(`/checkout?plan=${plan.key}&cycle=${cycle}${tenant ? `&wedding=${tenant.id}` : ''}`); }
   async function cancel() {
-    if (!window.confirm('Cancel your package? The site stays online until the end of the paid period.')) return;
+    if (!confirmUi('Cancel your package? The site stays online until the end of the paid period.')) return;
     try { setEntitlement(await platformApi.cancelSubscription()); }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not cancel'); }
   }
@@ -107,17 +109,22 @@ export function CustomerDashboardApp({ view }: { view: CustomerDashboardView }) 
   return <PlatformShell customerWorkspace={{ tenant, entitlement, managedByOrganizer, canEdit }}>
     <div className="pf-dashboard" data-dashboard-page={view}>
       <header className="pf-spread pf-dashboard-heading">
-        <div><span className="pf-eyebrow"><Sparkles size={14} />{view === 'overview' ? 'Your wedding, beautifully organised' : tenant?.name ?? 'Wedding Studio'}</span><h1 className="pf-title" style={{ margin: '8px 0 0' }}>{view === 'overview' ? tenant?.name ?? pages[view].title : pages[view].title}</h1><p className="studio-welcome-copy">{pages[view].description}</p></div>
+        <div>{view !== 'overview' && <span className="pf-eyebrow">{tenant?.name ?? 'Wedding Studio'}</span>}<h1 className="pf-title" style={{ margin: 0 }}>{view === 'overview' ? tenant?.name ?? pages[view].title : pages[view].title}</h1>{view !== 'overview' && <p className="studio-welcome-copy">{pages[view].description}</p>}</div>
         <span className="pf-tag pf-tag-accent">{planSummary(entitlement)}</span>
       </header>
       {error && <p className="pf-error" role="alert">{error} <button className="pf-btn pf-btn-sm" onClick={() => void retry()}>Retry</button></p>}
       {view === 'overview' && <>
-        <div className="pf-grid pf-grid-3 studio-quick-cards">
-          <div className="pf-card studio-quick-feature"><span className="studio-card-icon is-lilac"><Globe2 size={22}/></span><div className="studio-quick-feature-copy"><h2 className="pf-card-title">Wedding website</h2><p className="pf-card-sub">Schedule, venue, families, gifts and live stream.</p></div>{tenant && features.includes('website') ? <a className="pf-btn pf-btn-primary" href={siteLink('/website')}>View website <ArrowUpRight size={16}/></a> : hasPaidPackage ? <p className="pf-hint">Not included in your package.</p> : <Link className="pf-btn" href="/dashboard/package">View packages</Link>}</div>
-          <div className="pf-card"><span className="studio-card-icon"><Camera size={22}/></span><h2 className="pf-card-title">Your memories</h2><p className="pf-card-sub">Guest photos, stories, reactions and comments.</p>{tenant && features.includes('memories') ? <a className="pf-btn pf-btn-primary" href={siteLink('/memories')}>Explore memories <ArrowUpRight size={16}/></a> : hasPaidPackage ? <p className="pf-hint">Not included in your package.</p> : <Link className="pf-btn" href="/dashboard/package">View packages</Link>}</div>
-          <div className="pf-card"><span className="studio-card-icon is-sage"><KeyRound size={22}/></span><h2 className="pf-card-title">Invite your guests</h2><p className="pf-card-sub">Find your guest code and share your wedding links.</p><Link className="pf-btn pf-btn-primary" href="/dashboard/guests">Open guest access <ArrowUpRight size={16}/></Link></div>
-        </div>
-        <div className="pf-card studio-overview-actions"><div><h2 className="pf-card-title">Make it your own</h2><p className="pf-card-sub">Add your wedding details and keep your account up to date.</p></div><div className="pf-row">{tenant && canEdit && <a className="pf-btn pf-btn-primary" href={siteLink('/admin')}>Open site editor</a>}{!hasPaidPackage && <Link className="pf-btn" href="/dashboard/package">My package</Link>}<Link className="pf-btn" href="/dashboard/planning">Wedding plan & approvals</Link><Link className="pf-btn" href="/dashboard/account">Account settings</Link></div></div>
+        {tenant && canEdit && <div className="studio-owner-edit"><a className="pf-btn pf-btn-primary" href={siteLink('/admin')}>Edit website <ArrowUpRight size={16} aria-hidden="true" /></a></div>}
+        <nav className="studio-owner-links" aria-label="Wedding shortcuts">
+          {[
+            { label: 'Wedding website', icon: Globe2, href: tenant && features.includes('website') ? siteLink('/website') : !hasPaidPackage ? '/dashboard/package' : null, available: features.includes('website') },
+            { label: 'Guest memories', icon: Camera, href: tenant && features.includes('memories') ? siteLink('/memories') : !hasPaidPackage ? '/dashboard/package' : null, available: features.includes('memories') },
+            ...(tenant ? [{ label: 'Guest access', icon: KeyRound, href: '/dashboard/guests', available: true }] : []),
+          ].map(({ label, icon: Icon, href, available }) => {
+            const content = <><span className="studio-card-icon"><Icon size={21} aria-hidden="true" /></span><span className="studio-owner-link-copy"><strong>{label}</strong>{!available && <small>{hasPaidPackage ? 'Not included' : 'Choose package'}</small>}</span>{href && <ArrowUpRight size={18} aria-hidden="true" />}</>;
+            return href ? <Link key={label} className="pf-card studio-owner-link" href={href}>{content}</Link> : <div key={label} className="pf-card studio-owner-link" aria-disabled="true">{content}</div>;
+          })}
+        </nav>
       </>}
       {view === 'guests' && (tenant ? <GuestAccess guestCode={guestCode} features={features} siteLink={siteLink} canEdit={canEdit} /> : <p className="pf-empty">No wedding is linked to this account yet.</p>)}
       {view === 'storage' && (tenant ? <CustomerDataPanel tenantId={tenant.id} billingHref="/dashboard/package" allowUpgrade={!hasPaidPackage} /> : <p className="pf-empty">No wedding is linked to this account yet.</p>)}

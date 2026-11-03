@@ -5,6 +5,9 @@
  * validate a route segment against it.
  */
 export const ADMIN_SECTIONS = {
+  sales: { label: 'Sales', eyebrow: 'Analytics', title: 'Sales dashboard', desc: '' },
+  marketing: { label: 'Marketing', eyebrow: 'Analytics', title: 'Marketing dashboard', desc: '' },
+  finance: { label: 'Finance', eyebrow: 'Analytics', title: 'Finance dashboard', desc: '' },
   overview:      { label: 'Overview',          eyebrow: 'Platform',      title: 'Overview',           desc: 'Live numbers across every account on the platform.' },
   accounts:      { label: 'Accounts',          eyebrow: 'Manage',        title: 'Accounts',           desc: 'Customer workspaces — grant packages, suspend or remove.' },
   organizers:    { label: 'Organisers',        eyebrow: 'Manage',        title: 'Organisers',         desc: 'Wedding-agency accounts and the weddings they run.' },

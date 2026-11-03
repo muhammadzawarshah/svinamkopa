@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { PaymentEntity, SubscriptionEntity } from '../entities';
 import { BillingCycle, PaymentStatus, PlanKey, SubscriptionStatus, TenantStatus, TRIAL_DAYS } from '../platform.enums';
@@ -15,11 +15,12 @@ export class PartnerCreditsService {
       [organizationId, `initial:${organizationId}`, INITIAL_WEDDING_CREDITS]);
   }
 
-  async lock(manager: EntityManager, organizationId: string) {
+  async lock(manager: EntityManager, organizationId: string, admin = false) {
     const rows = await manager.query('SELECT status FROM organizations WHERE id=$1 FOR UPDATE', [organizationId]);
     if (!rows.length) throw new NotFoundException('Organiser account not found');
-    if (rows[0].status !== TenantStatus.Active) throw new ForbiddenException('This organiser account is suspended');
+    if (!admin && rows[0].status !== TenantStatus.Active) throw new ForbiddenException('This organiser account is suspended');
     await this.initialize(manager, organizationId);
+    return rows[0].status;
   }
 
   async balance(manager: EntityManager, organizationId: string): Promise<number> {
@@ -27,16 +28,42 @@ export class PartnerCreditsService {
     return row.balance;
   }
 
-  async summary(organizationId: string) {
+  async summary(organizationId: string, admin = false) {
     return this.db.transaction(async manager => {
-      await this.lock(manager, organizationId);
+      const status = await this.lock(manager, organizationId, admin);
       const balance = await this.balance(manager, organizationId);
-      const history = await manager.query(`SELECT id,amount,reason,"tenantId","createdAt" FROM organizer_credit_history
+      const history = await manager.query(`SELECT id,amount,reason,"tenantId","createdAt",note${admin ? ',"actorUserId"' : ''} FROM organizer_credit_history
         WHERE "organizationId"=$1 ORDER BY "createdAt" DESC,id DESC LIMIT 100`, [organizationId]);
       const [totals] = await manager.query(`SELECT COUNT(*) FILTER (WHERE reason='referral')::int AS referrals,
         COUNT(*) FILTER (WHERE reason='wedding')::int AS "creditsUsed" FROM organizer_credit_history WHERE "organizationId"=$1`, [organizationId]);
-      return { balance, initialCredits: INITIAL_WEDDING_CREDITS, ...totals, canCreateWedding: balance > 0, history };
+      return { balance, initialCredits: INITIAL_WEDDING_CREDITS, ...totals, canCreateWedding: balance > 0 && status === TenantStatus.Active, history };
     });
+  }
+
+  /** Append an audited movement; lock against wedding spending and payment rewards. */
+  async adjustByAdmin(organizationId: string, actorUserId: string, input: { amount: number; expectedBalance: number; requestId: string; note: string }) {
+    if (!Number.isInteger(input.amount) || input.amount === 0 || Math.abs(input.amount) > 1000000 ||
+        !Number.isInteger(input.expectedBalance) || !input.note?.trim() || input.note.trim().length > 240 ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.requestId)) {
+      throw new BadRequestException('Enter a non-zero whole number of credits and a reason.');
+    }
+    await this.db.transaction(async manager => {
+      await this.lock(manager, organizationId, true);
+      const key = `admin-adjustment:${input.requestId}`;
+      const [existing] = await manager.query('SELECT "organizationId",amount,note,"actorUserId" FROM organizer_credit_history WHERE "entryKey"=$1', [key]);
+      if (existing) {
+        if (existing.organizationId !== organizationId || existing.amount !== input.amount || existing.note !== input.note.trim() || existing.actorUserId !== actorUserId)
+          throw new ConflictException('This adjustment reference has already been used. Reload the balance.');
+        return; // A retried save must not change the balance a second time.
+      }
+      const balance = await this.balance(manager, organizationId);
+      if (balance !== input.expectedBalance) throw new ConflictException('Credits changed while you were editing. Reload the balance and try again.');
+      if (input.amount < 0 && balance + input.amount < 0) throw new BadRequestException('You cannot remove more credits than the current balance.');
+      if (balance + input.amount > 2147483647) throw new BadRequestException('The resulting balance is too large.');
+      await manager.query(`INSERT INTO organizer_credit_history ("organizationId","entryKey",amount,reason,note,"actorUserId")
+        VALUES ($1,$2,$3,'admin_adjustment',$4,$5)`, [organizationId, key, input.amount, input.note.trim(), actorUserId]);
+    });
+    return this.summary(organizationId, true);
   }
 
   /** All provisioning uses this transaction: failed weddings never spend credits. */

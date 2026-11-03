@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, ExternalLink, Images, KeyRound, LoaderCircle, Settings2, Users } from 'lucide-react';
+import { ExternalLink, LoaderCircle } from 'lucide-react';
 import { useAdminDashboard } from '@/hooks/useAdminDashboard';
 import { useSiteHome } from '@/lib/site-home';
 import { AdminLogin } from '@/components/admin/AdminLogin';
@@ -46,7 +46,6 @@ export default function AdminPage() {
 
   const { content } = dash;
   const isOwner = dash.canManageAccessCodes;
-  const totalContent = content.events.length + content.family.length + content.gallery.length + content.carousel.length;
 
   return (
     <main className="admin-page">
@@ -61,13 +60,7 @@ export default function AdminPage() {
           <div>
             {/* Organisers only: which of their weddings this screen is editing. */}
             <WeddingSwitcher />
-            <span className="eyebrow">{isOwner ? 'Owner workspace' : 'Content management'}</span>
-            <h1>{isOwner ? 'Make your day unforgettable' : 'Your wedding dashboard'}</h1>
-            <p className="admin-header-copy">
-              {isOwner
-                ? 'Manage your website, guest experience, content and team access from one place.'
-                : 'Use the sections below to manage the parts of the wedding site assigned to you.'}
-            </p>
+            <h1>Site editor</h1>
           </div>
           <div className="admin-header-actions">
             <a className="admin-preview-link" href={siteHome} target="_blank" rel="noreferrer"><ExternalLink size={16} />View website</a>
@@ -75,27 +68,6 @@ export default function AdminPage() {
           </div>
         </header>
         <AdminToast message={dash.message} type={dash.messageType} onDismiss={dash.clearMessage} />
-
-        <section className="admin-overview" aria-label="Dashboard overview">
-          <div className="admin-overview-intro">
-            <span className="eyebrow">At a glance</span>
-            <h2>Your wedding, in one place</h2>
-            <p>Use a shortcut to jump straight to the task you need. Every change is saved to your wedding website.</p>
-          </div>
-          <div className="admin-stats">
-            <div className="admin-stat"><CalendarDays size={18} /><strong>{content.events.length}</strong><span>Events</span></div>
-            <div className="admin-stat"><Users size={18} /><strong>{content.family.length}</strong><span>Family members</span></div>
-            <div className="admin-stat"><Images size={18} /><strong>{content.gallery.length}</strong><span>Gallery photos</span></div>
-            {isOwner && <div className="admin-stat"><KeyRound size={18} /><strong>{dash.accessCodes.length}</strong><span>Team logins</span></div>}
-          </div>
-          <div className="admin-shortcuts">
-            {dash.can('settings') && <a href="#settings"><Settings2 size={17} /><span><strong>Wedding details</strong><small>Names, venue, links and hero</small></span></a>}
-            {dash.can('events') && <a href="#events"><CalendarDays size={17} /><span><strong>Plan itinerary</strong><small>{content.events.length ? `${content.events.length} event${content.events.length === 1 ? '' : 's'} added` : 'Add your first event'}</small></span></a>}
-            {dash.can('gallery') && <a href="#gallery"><Images size={17} /><span><strong>Manage gallery</strong><small>{content.gallery.length ? `${content.gallery.length} photo${content.gallery.length === 1 ? '' : 's'} added` : 'Upload wedding photos'}</small></span></a>}
-            {isOwner && <a href="#access-codes"><KeyRound size={17} /><span><strong>Manage team access</strong><small>{dash.accessCodes.length ? `${dash.accessCodes.length} login${dash.accessCodes.length === 1 ? '' : 's'} active` : 'Create secure logins'}</small></span></a>}
-          </div>
-          <p className="admin-overview-note">{totalContent} content item{totalContent === 1 ? '' : 's'} currently managed in this workspace.</p>
-        </section>
 
         {dash.can('settings') && <WeddingSettingsPanel wedding={content.wedding} onSave={dash.saveWedding} onUpload={dash.uploadMedia} />}
 
@@ -136,12 +108,9 @@ export default function AdminPage() {
         {dash.can('guest-uploads') && (
           <section className={'admin-panel'} id={'guest-uploads'}>
             <div className={'panel-title'}>
-              <span>Guest memories</span>
-              <h2>Uploads publish automatically</h2>
+              <h2>Guest memories</h2>
             </div>
-            <p className={'panel-note'}>
-              Photos and videos shared by your guests appear in your memories. Open the feed to browse and manage them.
-            </p>
+
             <a className={'primary-button'} href={'/memories'}>Open memories</a>
           </section>
         )}

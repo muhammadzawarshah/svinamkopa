@@ -29,11 +29,13 @@ For PayPal or historical provider payments, a superadmin can record a **full ref
 
 This endpoint does not send money or issue a refund. It marks the payment refunded, expires that payment's package, and reverses the associated referral credit. Partial refunds do not reverse a referral reward. PayPal refund webhooks are not implemented.
 
-## Remaining commercial decisions
+## Credit purchases and Super Admin controls
 
-Additional-credit checkout and optional rolling organiser subscriptions are not implemented or enabled. They require an extra-credit price, a monthly EUR price, and wedding limits. No organiser is automatically charged when credits run out. Couple packages continue to use the existing payment providers and prices.
+Organisers can buy additional credits at `/organizer/credits`. The existing Stripe checkout adds the purchased credit quantity only after verified payment. Default prices are EUR 5 (Early Birds), EUR 15 (Studio), and EUR 30 (Agency). Super Admin can edit them under Sales > Packages & rates > Organiser packages; reseeding preserves those edits. Stripe keys must be configured before purchases become available. Pending payments and cancelled checkouts add no credits. Duplicate confirmations add credits once; full credit-package refunds reverse that purchase allocation once.
 
-The zero-balance UI currently offers earning another referral credit. Do not advertise credit purchases or an organiser subscription until their checkout and recurring-payment lifecycle have been implemented and tested.
+Super Admin: Customers > Organisers > row actions > Manage credits. Add or remove a whole number of credits with a required reason. The balance preview and recent history are shown in the dialog. Removals cannot take the balance below zero. Adjustments work for suspended organisers without restoring wedding access.
+
+`GET /api/platform/admin/organizations/<id>/credits` reads the balance and history. `POST /api/platform/admin/organizations/<id>/credits/adjust` accepts a signed `amount`, `expectedBalance`, UUID `requestId`, and `note`. The controller rechecks the current Super Admin role. Each adjustment stores the actor ID and reason as a new ledger entry; existing purchases and wedding deductions are preserved. A stale balance returns a conflict; retrying the same request does not apply it twice.
 
 ## Validation
 

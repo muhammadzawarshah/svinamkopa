@@ -1,0 +1,29 @@
+.dialog.dialog { width: min(540px, calc(100vw - 28px)); max-height: calc(100dvh - 32px); min-height: 0; margin: auto; padding: 24px; overflow: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); font-family: var(--body); box-sizing: border-box; }
+.dialog::backdrop { background: rgba(30,38,27,.4); backdrop-filter: blur(3px); }
+.header { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 20px; }
+.header h2 { margin: 0; font-size: 21px; line-height: 1.4; }
+.header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.close { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 8px 12px; cursor: pointer; }
+.balance { padding: 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; margin-bottom: 20px; }
+.balance span { font-size: 13px; }
+.balance strong { font-size: 30px; font-variant-numeric: tabular-nums; grid-row: span 2; }
+.balance small { font-size: 12px; color: var(--muted); }
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form label { display: grid; gap: 6px; min-width: 0; font-size: 12px; }
+.form input, .form select { width: 100%; min-width: 0; height: 42px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; padding: 8px 10px; box-sizing: border-box; }
+.full, .preview, .submit { grid-column: 1 / -1; }
+.preview { margin: 0; font-size: 12px; color: var(--muted); }
+.submit { padding: 11px 16px; border: 0; border-radius: 8px; background: var(--rose-deep); color: white; font: inherit; cursor: pointer; }
+.dialog button:disabled { opacity: .5; cursor: not-allowed; }
+.dialog :focus-visible { outline: 2px solid var(--rose-deep); outline-offset: 3px; }
+.error { color: var(--red); font-size: 13px; margin-bottom: 14px; }
+.error button { padding: 0; color: inherit; background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.success { color: var(--green); font-size: 13px; }
+.history { margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--line); font-size: 12px; }
+.history summary { cursor: pointer; }
+.history > div { overflow-x: auto; max-height: 230px; margin-top: 12px; }
+.history table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+.history th, .history td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.history th:last-child, .history td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.history small { display: block; margin-top: 4px; color: var(--muted); overflow-wrap: anywhere; }
+@media(max-width: 440px) { .dialog.dialog { padding: 18px; } }

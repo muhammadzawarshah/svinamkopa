@@ -25,6 +25,7 @@ import { AccountMenu } from './AccountMenu';
 import { useWorkspaceTheme } from './useWorkspaceTheme';
 import { workspaceThemeStyle } from '@/lib/workspace-theme';
 import '@/styles/workspace-theme.css';
+import '@/styles/customer-dashboard.css';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { OnPageEditor } from '@/components/OnPageEditor';
 import { SiteLangSwitch } from '@/components/LanguageProvider';
@@ -222,7 +223,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
       : isSupport
         ? { href: '/support/messages', label: 'Open messages' }
         : isSuperAdmin
-          ? { href: '/superadmin/messages', label: 'Organizer chat' }
+          ? null
           : customerSite
             ? { href: customerSite, label: customerWorkspace?.entitlement?.features.includes('website') ? 'View wedding' : 'View memories' }
             : { href: '/dashboard/package', label: 'My package' };
@@ -230,6 +231,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
       { href: '/organizer', label: 'Weddings', icon: CalendarHeart },
       { href: '/organizer/tasks', label: 'Tasks', icon: CalendarHeart },
       { href: '/organizer/calendar', label: 'Calendar', icon: CalendarHeart },
+      { href: '/organizer/meetings', label: 'Meetings', icon: CalendarHeart },
       { href: '/organizer/pipeline', label: 'Enquiries', icon: Users },
       { href: '/organizer/team', label: 'Team', icon: Users },
       { href: '/organizer/branding', label: 'Branding', icon: Building2 },
@@ -237,7 +239,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
       { href: '/organizer/notifications', label: 'Notifications', icon: Bell },
       { href: '/organizer/credits', label: 'Credits & packages', icon: CreditCard },
       { href: '/organizer/appearance', label: 'Appearance', icon: Palette },
-    ].filter(link => !['/organizer/credits', '/organizer/team', '/organizer/branding', '/organizer/appearance', '/organizer/pipeline'].includes(link.href) || user?.role === 'organizer_owner');
+    ].filter(link => !['/organizer/meetings', '/organizer/credits', '/organizer/team', '/organizer/branding', '/organizer/appearance', '/organizer/pipeline'].includes(link.href) || user?.role === 'organizer_owner');
     const supportLinks = [
       { href: '/support', label: 'Support desk', icon: Headset },
       { href: '/support/messages', label: 'Organizer messages', icon: MessageCircle },
@@ -246,7 +248,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
     const showRail = !isSuperAdmin || !!railNav;
     const customerRail = !organizer && !isSupport && !isSuperAdmin;
 
-    return <div data-workspace-theme={personalColors ? 'custom' : undefined} data-wedding-edit-page={organizerOwner ? 'organizer' : undefined} style={personalColors ? workspaceThemeStyle(personalColors) : undefined} className={`pf pf-workspace${isSuperAdmin && !isMessagesRoute ? ' pf-workspace-admin' : ''}${isMessagesRoute ? ' pf-workspace-messages' : ''}`}>
+    return <div data-workspace-theme={personalColors ? 'custom' : undefined} data-wedding-edit-page={organizerOwner ? 'organizer' : undefined} style={personalColors ? workspaceThemeStyle(personalColors) : undefined} className={`pf pf-workspace${customerRail ? ' pf-workspace-customer' : ''}${isSuperAdmin && !isMessagesRoute ? ' pf-workspace-admin' : ''}${isMessagesRoute ? ' pf-workspace-messages' : ''}`}>
       {organizerOwner && user && <OnPageEditor key={user.id} page="organizer" userId={user.id} />}
       <a className="studio-skip" href="#workspace-main">Skip to content</a>
       <div className="pf-shell">
@@ -342,7 +344,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
               })}
             </nav>
             </>}
-            <div className="studio-rail-footer"><ShieldCheck size={16}/><span>{isSuperAdmin ? 'Platform administration' : isSupport ? 'Official support desk' : 'Your private workspace'}</span></div>
+            {!customerRail && <div className="studio-rail-footer"><ShieldCheck size={16}/><span>{isSuperAdmin ? 'Platform administration' : isSupport ? 'Official support desk' : 'Your private workspace'}</span></div>}
           </aside>}
           <main className="studio-main" id="workspace-main" tabIndex={-1}>{children}</main>
         </div>

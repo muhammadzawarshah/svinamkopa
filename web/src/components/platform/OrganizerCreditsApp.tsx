@@ -10,7 +10,7 @@ import { formatMoney } from '@/lib/money';
 
 const REASONS: Record<PartnerSummary['history'][number]['reason'], string> = {
   initial: 'Welcome credits', wedding: 'Wedding created', referral: 'Couple referral', refund: 'Referral refund',
-  purchase: 'Credit package purchased', purchase_refund: 'Credit package refunded',
+  purchase: 'Credit package purchased', purchase_refund: 'Credit package refunded', admin_adjustment: 'Admin adjustment',
 };
 export function OrganizerCreditsApp() {
   const router = useRouter();
@@ -53,7 +53,7 @@ export function OrganizerCreditsApp() {
     catch (err) { setError(err instanceof Error ? err.message : 'Could not open checkout'); setBusy(null); }
   }
   return <PlatformShell><div>
-    <header className="oc-page-head"><h1 className="pf-title">Credits &amp; packages</h1><p className="pf-hint">One credit creates one wedding. Top up whenever you need.</p></header>
+    <header className="oc-page-head"><h1 className="pf-title">Credits &amp; packages</h1><p className="pf-hint">Start with 5 credits. One wedding uses 1 credit; its couple's first paid package earns 1 back.</p></header>
     {error && <p className="pf-error" role="alert">{error}</p>}
     {notice && <p className="pf-hint" role="status">{notice}</p>}
     {params.get('cancelled') === '1' && <p className="pf-hint" role="status">Checkout cancelled. No credits were added.</p>}
@@ -63,7 +63,7 @@ export function OrganizerCreditsApp() {
       <OrganizerPackageCards packages={packages} choose={buy} busy={busy} paymentsAvailable={available} />
       {!packages.length && <p className="pf-empty">No organizer packages are available yet.</p>}
       {purchases.length > 0 && <section className="oc-section"><h2 className="pf-card-title">Credit purchases</h2><div className="pf-card oc-history"><table><thead><tr><th>Date</th><th>Package</th><th>Credits</th><th>Amount</th><th>Status</th></tr></thead><tbody>{purchases.map(p => <tr key={p.id}><td>{new Date(p.createdAt).toLocaleDateString()}</td><td>{p.packageName}</td><td>{p.credits}</td><td>{formatMoney(p.amount, p.currency)}</td><td>{p.status}</td></tr>)}</tbody></table></div></section>}
-      {summary && <section className="oc-section"><h2 className="pf-card-title">Credit history</h2><div className="pf-card oc-history"><table><thead><tr><th>Date</th><th>Activity</th><th>Credits</th></tr></thead><tbody>{summary.history.map(entry => <tr key={entry.id}><td>{new Date(entry.createdAt).toLocaleDateString()}</td><td>{REASONS[entry.reason]}</td><td>{entry.amount > 0 ? '+' : ''}{entry.amount}</td></tr>)}</tbody></table></div></section>}
+      {summary && <section className="oc-section"><h2 className="pf-card-title">Credit history</h2><div className="pf-card oc-history"><table><thead><tr><th>Date</th><th>Activity</th><th>Credits</th></tr></thead><tbody>{summary.history.map(entry => <tr key={entry.id}><td>{new Date(entry.createdAt).toLocaleDateString()}</td><td>{REASONS[entry.reason]}{entry.note && <small style={{ display: 'block' }}>{entry.note}</small>}</td><td>{entry.amount > 0 ? '+' : ''}{entry.amount}</td></tr>)}</tbody></table></div></section>}
     </>}
   </div></PlatformShell>;
 }

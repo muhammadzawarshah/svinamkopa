@@ -137,9 +137,11 @@
   overflow-y: auto;
   padding: 24px 28px 48px;
   background: #fbfaf6;
-  max-width: 900px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   scrollbar-width: thin;
   scrollbar-color: #d1d8c7 transparent;
 }

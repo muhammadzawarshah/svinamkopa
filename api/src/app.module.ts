@@ -1,3 +1,5 @@
+import { ensureMeetingsSchema } from './platform/meetings/meetings.schema';
+import { MeetingsService } from './platform/meetings/meetings.service';
 import { PlanningRemindersService } from './platform/planning/planning-reminders.service';
 import { ensurePlanningSchema } from './platform/planning/planning.schema';
 import { ensurePartnerSchema } from './platform/partners/schema';
@@ -211,6 +213,7 @@ export class AppModule implements OnApplicationBootstrap {
     await ensurePartnerSchema(this.dataSource);
     await ensureTeamChatSchema(this.dataSource);
     await ensurePlanningSchema(this.dataSource);
+    await ensureMeetingsSchema(this.dataSource);
     await ensureWorkspaceThemeSchema(this.dataSource);
     await this.dataSource.query('ALTER TABLE IF EXISTS platform_users ADD COLUMN IF NOT EXISTS "jobRole" varchar');
     await this.dataSource.query('ALTER TABLE IF EXISTS tenant_invites ADD COLUMN IF NOT EXISTS "jobRole" varchar');
@@ -235,6 +238,7 @@ export class AppModule implements OnApplicationBootstrap {
     await this.seedPlatform();
     this.moduleRef.get(TaskDeadlineService, { strict: false }).start();
     this.moduleRef.get(PlanningRemindersService, { strict: false }).start();
+    this.moduleRef.get(MeetingsService, { strict: false }).start();
   }
 
   /**

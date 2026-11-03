@@ -1,5 +1,6 @@
 'use client';
 
+import type { BusinessReport, DashboardKind } from './business-dashboard';
 import type { WorkspaceColors } from './workspace-theme';
 import type { StaffJobRole } from './staff-job-roles';
 import { API_URL } from './config';
@@ -81,7 +82,7 @@ export type OrganizerCreditPurchase = {
 };
 export type PartnerSummary = {
   balance: number; initialCredits: number; referrals: number; creditsUsed: number; canCreateWedding: boolean;
-  history: Array<{ id: string; amount: number; reason: 'initial' | 'wedding' | 'referral' | 'refund' | 'purchase' | 'purchase_refund'; tenantId: string | null; createdAt: string }>;
+  history: Array<{ id: string; amount: number; reason: 'initial' | 'wedding' | 'referral' | 'refund' | 'purchase' | 'purchase_refund' | 'admin_adjustment'; tenantId: string | null; note?: string | null; actorUserId?: string | null; createdAt: string }>;
 };
 export type Quote = { price: number; credit: number; amount: number; currency: string };
 
@@ -291,6 +292,8 @@ export type TeamChatContact = {
 };
 export type TaskWedding = { id: string; name: string };
 export type InboxNotification = { id: string; tenantId: string | null; type: string; title: string; body: string; createdAt: string; readAt: string | null };
+export type OrganizerMeeting = {id:string;email:string;title:string;startsAt:string;timeZone:string;language:'en'|'lv';status:string;reminderSentAt:string|null;attempts:number;createdAt:string};
+export type MeetingInput = {requestId:string;email:string;title?:string;startsAt:string;timeZone:string;language:'en'|'lv'};
 export type TeamTask = { dueAt: string | null; overdueNotifiedAt: string | null; tenantId: string | null; weddingName: string | null; id: string; groupId?: string | null; organizerId: string; assigneeId: string; title: string; createdAt: string; completedAt: string | null; completedByUserId?: string | null; completedByName?: string | null };
 export type TeamChatHistory = { messages: TeamChatMessage[]; hasMore: boolean };
 export type TeamChatGroupMember = {
@@ -389,6 +392,7 @@ async function request<T>(path: string, init?: RequestInit & { auth?: boolean })
 export type StorageSummary = { usedBytes:number; reservedBytes:number; limitBytes:number|null; remainingBytes:number|null; configured:boolean; canDownload:boolean; trialDays:number; eventLimit:null };
 export type WeddingDateAlert = { id:string; tenantId:string; weddingName:string; oldDate:string; newDate:string; createdAt:string; readAt:string|null };
 export const platformApi = {
+  businessDashboard: (kind: DashboardKind, filters: { from: string; to: string; currency: string }, signal?: AbortSignal) => request<BusinessReport>(`/platform/admin/dashboards/${kind}?${new URLSearchParams(filters)}`, { signal, cache: 'no-store' }),
   workspaceTheme: (signal?: AbortSignal) => request<{ colors: WorkspaceColors | null }>('/platform/workspace-theme', { signal, cache: 'no-store' }),
   saveWorkspaceTheme: (colors: WorkspaceColors) => request<{ colors: WorkspaceColors }>('/platform/workspace-theme', { method: 'PATCH', body: JSON.stringify({ colors }) }),
   resetWorkspaceTheme: () => request<{ colors: null }>('/platform/workspace-theme', { method: 'DELETE' }),
@@ -489,6 +493,9 @@ export const platformApi = {
   notifications: (signal?: AbortSignal) => request<{ items: InboxNotification[]; unread: number }>('/platform/notifications', { signal }),
   readNotification: (id: string) => request('/platform/notifications/' + encodeURIComponent(id) + '/read', { method: 'POST' }),
   readAllNotifications: () => request('/platform/notifications/read-all', { method: 'POST' }),
+  meetings: () => request<{meetings:OrganizerMeeting[];emailConfigured:boolean}>('/platform/meetings'),
+  createMeeting: (body:MeetingInput) => request<OrganizerMeeting>('/platform/meetings',{method:'POST',body:JSON.stringify(body)}),
+  cancelMeeting: (id:string) => request<{cancelled:boolean}>(`/platform/meetings/${encodeURIComponent(id)}/cancel`,{method:'POST'}),
   taskWeddings: (signal?: AbortSignal) => request<TaskWedding[]>('/platform/team-chat/task-weddings', { signal }),
   // --- notifications ----------------------------------------------------------
   sendNotification: (body: { title: string; body: string; audience: NotificationAudience; target?: string }) =>
@@ -636,6 +643,8 @@ export const platformApi = {
   adminDeleteAccount: (id: string) => request<unknown>(`/platform/admin/accounts/${id}`, { method: 'DELETE' }),
   adminOrganizations: (options: { search?: string; limit?: number; offset?: number } = {}) =>
     request<Page<OrganizerAccount>>(`/platform/admin/organizations?${query(options)}`),
+  adminOrganizerCredits: (id: string) => request<PartnerSummary>(`/platform/admin/organizations/${id}/credits`, { cache: 'no-store' }),
+  adminAdjustOrganizerCredits: (id: string, input: { amount: number; expectedBalance: number; requestId: string; note: string }) => request<PartnerSummary>(`/platform/admin/organizations/${id}/credits/adjust`, { method: 'POST', body: JSON.stringify(input) }),
   adminOrganization: (id: string) => request<OrganizerDetail>(`/platform/admin/organizations/${id}`),
   adminSetOrganizationStatus: (id: string, status: 'active' | 'suspended') =>
     request<unknown>(`/platform/admin/organizations/${id}/status`, {

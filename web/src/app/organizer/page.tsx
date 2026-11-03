@@ -214,7 +214,7 @@ export default function OrganizerPage() {
                       <tbody>{partner.history.map(entry => (
                         <tr key={entry.id}>
                           <td>{new Date(entry.createdAt).toLocaleDateString()}</td>
-                          <td>{{ initial: 'Welcome credits', wedding: 'Wedding created', referral: 'Couple referral', refund: 'Referral refund', purchase: 'Credit package purchased', purchase_refund: 'Credit package refunded' }[entry.reason]}</td>
+                          <td>{{ initial: 'Welcome credits', wedding: 'Wedding created', referral: 'Couple referral', refund: 'Referral refund', purchase: 'Credit package purchased', purchase_refund: 'Credit package refunded', admin_adjustment: 'Admin adjustment' }[entry.reason]}</td>
                           <td>{entry.amount > 0 ? '+' : ''}{entry.amount}</td>
                         </tr>
                       ))}</tbody>

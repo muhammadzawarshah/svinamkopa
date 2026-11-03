@@ -30,7 +30,7 @@ export function CarouselPanel({ carousel, onUpload, onCreate, onUpdate, onDelete
       <PanelTitle
         eyebrow="Manage content"
         title="Home screen slider"
-        description="The rotating banner at the very top of your website's home page — the first thing a guest sees. Images only, and they play in the display order below."
+        description="Images only. Drag slides to reorder."
         icon={GalleryHorizontalEnd}
       />
       <MediaForm type="carousel" onUpload={onUpload} onSubmit={onCreate} />

@@ -15,6 +15,8 @@ import {
 } from '../entities';
 import { PlatformAdminController } from './platform-admin.controller';
 import { PlatformAdminService } from './platform-admin.service';
+import { BusinessDashboardController } from './business-dashboard.controller';
+import { BusinessDashboardService } from './business-dashboard.service';
 
 @Module({
   imports: [
@@ -35,7 +37,7 @@ import { PlatformAdminService } from './platform-admin.service';
       useFactory: (config: ConfigService) => ({ secret: config.get('JWT_SECRET', 'dev-secret') }),
     }),
   ],
-  controllers: [PlatformAdminController],
-  providers: [PlatformAdminService],
+  controllers: [PlatformAdminController, BusinessDashboardController],
+  providers: [PlatformAdminService, BusinessDashboardService],
 })
 export class PlatformAdminModule {}
