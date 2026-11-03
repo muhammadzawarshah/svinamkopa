@@ -74,6 +74,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
   const isSupport = pathname === '/support' || pathname.startsWith('/support/');
   const isMessagesRoute =
     pathname === '/organizer/messages' ||
+    pathname === '/support' ||
     pathname === '/support/messages';
   const [unreadChatCount, setUnreadChatCount] = useState(0);
 
