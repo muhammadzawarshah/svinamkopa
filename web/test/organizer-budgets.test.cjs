@@ -1,0 +1,4 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript'),Module=require('node:module'),path=require('node:path');
+const p=path.resolve(__dirname,'../src/lib/organizer-budgets.ts');const m=new Module(p,module);m.filename=p;m.paths=module.paths;m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,p);const {euroCents}=m.exports;
+test('euros parse into exact integer cents with English and Latvian decimal input',()=>{for(const [s,n] of [['0',0],['0.01',1],['10.1',1010],['1,99',199],[' 200.50 ',20050],['1000000000',100000000000]])assert.equal(euroCents(s),n);});
+test('invalid, negative, excessive precision and huge values are rejected',()=>{for(const s of ['', '-1','1e3','Infinity','1.234','12x','0x10','1000000001','1,000.00'])assert.equal(euroCents(s),null,s);});

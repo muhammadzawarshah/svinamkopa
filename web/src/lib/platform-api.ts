@@ -1,5 +1,6 @@
 'use client';
 
+import type { BudgetOverview, WeddingPayment, WeddingPaymentInput } from './organizer-budgets';
 import type { BusinessReport, DashboardKind } from './business-dashboard';
 import type { WorkspaceColors } from './workspace-theme';
 import type { StaffJobRole } from './staff-job-roles';
@@ -493,6 +494,11 @@ export const platformApi = {
   notifications: (signal?: AbortSignal) => request<{ items: InboxNotification[]; unread: number }>('/platform/notifications', { signal }),
   readNotification: (id: string) => request('/platform/notifications/' + encodeURIComponent(id) + '/read', { method: 'POST' }),
   readAllNotifications: () => request('/platform/notifications/read-all', { method: 'POST' }),
+  budgets: () => request<BudgetOverview>('/platform/organizer-budgets',{cache:'no-store'}),
+  saveWeddingBudget: (id:string,body:{total:number;version:number}) => request(`/platform/organizer-budgets/${encodeURIComponent(id)}`,{method:'PUT',body:JSON.stringify(body)}),
+  weddingPayments: (id:string) => request<WeddingPayment[]>(`/platform/organizer-budgets/${encodeURIComponent(id)}/payments`,{cache:'no-store'}),
+  addWeddingPayment: (id:string,body:WeddingPaymentInput) => request<{id:string}>(`/platform/organizer-budgets/${encodeURIComponent(id)}/payments`,{method:'POST',body:JSON.stringify(body)}),
+  voidWeddingPayment: (id:string,paymentId:string) => request(`/platform/organizer-budgets/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentId)}/void`,{method:'POST'}),
   meetings: () => request<{meetings:OrganizerMeeting[];emailConfigured:boolean}>('/platform/meetings'),
   createMeeting: (body:MeetingInput) => request<OrganizerMeeting>('/platform/meetings',{method:'POST',body:JSON.stringify(body)}),
   cancelMeeting: (id:string) => request<{cancelled:boolean}>(`/platform/meetings/${encodeURIComponent(id)}/cancel`,{method:'POST'}),

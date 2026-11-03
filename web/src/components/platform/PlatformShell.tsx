@@ -231,6 +231,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
       { href: '/organizer', label: 'Weddings', icon: CalendarHeart },
       { href: '/organizer/tasks', label: 'Tasks', icon: CalendarHeart },
       { href: '/organizer/calendar', label: 'Calendar', icon: CalendarHeart },
+      { href: '/organizer/budget', label: 'Wedding budgets', icon: CreditCard },
       { href: '/organizer/meetings', label: 'Meetings', icon: CalendarHeart },
       { href: '/organizer/pipeline', label: 'Enquiries', icon: Users },
       { href: '/organizer/team', label: 'Team', icon: Users },
@@ -239,7 +240,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
       { href: '/organizer/notifications', label: 'Notifications', icon: Bell },
       { href: '/organizer/credits', label: 'Credits & packages', icon: CreditCard },
       { href: '/organizer/appearance', label: 'Appearance', icon: Palette },
-    ].filter(link => !['/organizer/meetings', '/organizer/credits', '/organizer/team', '/organizer/branding', '/organizer/appearance', '/organizer/pipeline'].includes(link.href) || user?.role === 'organizer_owner');
+    ].filter(link => !['/organizer/budget', '/organizer/meetings', '/organizer/credits', '/organizer/team', '/organizer/branding', '/organizer/appearance', '/organizer/pipeline'].includes(link.href) || user?.role === 'organizer_owner');
     const supportLinks = [
       { href: '/support', label: 'Support desk', icon: Headset },
       { href: '/support/messages', label: 'Organizer messages', icon: MessageCircle },

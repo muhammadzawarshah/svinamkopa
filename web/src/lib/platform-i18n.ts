@@ -6,6 +6,7 @@ import type { Lang } from './i18n';
  * organizer, customer dashboard, support, superadmin, and chat screens.
  */
 export const EN_TO_LV_PHRASES: Record<string, string> = {
+  'Wedding budgets': 'K\u0101zu bud\u017eeti',
   'Meetings': 'Tik\u0161an\u0101s',
   "Early Birds": "Agr\u0101 pieteik\u0161an\u0101s",
   // Brand & Shell

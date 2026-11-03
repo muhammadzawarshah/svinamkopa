@@ -1125,7 +1125,7 @@
 
 /* Organizer home: shared spacing and column alignment at every width. */
 .pf.pf-workspace .ow-home {
-  --ow-row-columns: 72px minmax(0, 1fr) 180px 132px 18px;
+  --ow-row-columns: 64px minmax(0, 1fr) minmax(140px, 180px) minmax(160px, 220px) 18px;
 }
 .pf.pf-workspace .ow-home .ow-head {
   align-items: center;
@@ -1176,6 +1176,14 @@
 .pf.pf-workspace .ow-home .ow-couple { display: block; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
 .pf.pf-workspace .ow-home .ow-meta { gap: 8px; }
 .pf.pf-workspace .ow-home .ow-empty { margin-top: 0; }
+.pf.pf-workspace .ow-home .ow-stat-main,
+.pf.pf-workspace .ow-home .ow-setup,
+.pf.pf-workspace .ow-home .ow-row-status { min-width: 0; max-width: 100%; }
+.pf.pf-workspace .ow-home .ow-row-status { justify-self: start; }
+.pf.pf-workspace .ow-home .ow-status { width: fit-content; max-width: 100%; box-sizing: border-box; white-space: normal; }
+.pf.pf-workspace .ow-home .ow-status-copy { min-width: 0; overflow-wrap: anywhere; }
+.pf.pf-workspace .ow-home .ow-stat-label { overflow-wrap: anywhere; }
+.pf.pf-workspace .ow-home .ow-head-actions { min-width: 0; flex-wrap: wrap; }
 .studio-editor-launcher { display: flex; align-items: center; flex: none; }
 .studio-editor-launcher .we-toolbar {
   position: static;
@@ -1195,7 +1203,7 @@
 @media (max-width: 1200px) {
   .pf.pf-workspace .ow-home .ow-cols { display: none; }
   .pf.pf-workspace .ow-home .ow-row {
-    grid-template-columns: 64px minmax(0, 1fr) 132px;
+    grid-template-columns: 64px minmax(0, 1fr) minmax(160px, 220px);
     grid-template-areas: "date couple status" "date setup setup";
   }
   .pf.pf-workspace .ow-home .ow-datechip { align-self: start; }
@@ -1221,14 +1229,14 @@
   .pf.pf-workspace .ow-home .ow-segment { width: 100%; overflow: visible; }
   .pf.pf-workspace .ow-home .ow-segment button { flex: 1 1 auto; padding: 8px 10px; font-size: 12.5px; }
   .pf.pf-workspace .ow-home .ow-row {
-    grid-template-columns: 52px minmax(0, 1fr) auto;
-    grid-template-areas: "date couple couple" "setup setup status";
+    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-areas: "date couple" "status status" "setup setup";
     gap: 16px 12px;
     padding: 16px;
   }
   .pf.pf-workspace .ow-home .ow-couple { font-size: 19px; }
   .pf.pf-workspace .ow-home .ow-meta { font-size: 12px; gap: 6px; }
-  .pf.pf-workspace .ow-home .ow-row-status { justify-self: end; }
+  .pf.pf-workspace .ow-home .ow-row-status { justify-self: start; }
   .pf.pf-workspace .ow-home .ow-setup-label { font-size: 11.5px; }
   .studio-editor-launcher .we-toolbar .we-edit { width: 36px; min-height: 36px; padding: 0; font-size: 0; gap: 0; }
 }
@@ -1237,6 +1245,35 @@
     grid-template-columns: 48px minmax(0, 1fr);
     grid-template-areas: "date couple" "setup setup" "status status";
   }
+}
+
+/* Long translated labels must fit their own card, not just the viewport. */
+@media(max-width:980px) {
+  .studio-editor-launcher .we-toolbar .we-edit { width:38px; min-height:38px; padding:0; font-size:0; gap:0; display:inline-flex; align-items:center; justify-content:center; }
+  .studio-editor-launcher .we-toolbar .we-edit svg { width:16px; height:16px; flex-shrink:0; }
+}
+@media(max-width:860px) {
+  .pf.pf-workspace .ow-home .ow-row { grid-template-columns:52px minmax(0,1fr); grid-template-areas:"date couple" "status status" "setup setup"; gap:14px 12px; }
+  .pf.pf-workspace .ow-home .ow-row-status { justify-self:start; }
+  .pf.pf-workspace .ow-home .ow-setup { grid-column:1/-1; }
+  .pf.pf-workspace .ow-home .ow-toolbar { min-width:0; }
+  .pf.pf-workspace .ow-home .ow-segment { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; box-sizing:border-box; overflow:visible; }
+  .pf.pf-workspace .ow-home .ow-segment button { min-width:0; white-space:normal; overflow-wrap:anywhere; min-height:44px; padding:8px 10px; line-height:1.4; }
+}
+@media(max-width:640px) {
+  .pf.pf-workspace .ow-home .ow-segment { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pf.pf-workspace .ow-home .ow-segment button:last-child { grid-column:1/-1; }
+  .pf.pf-workspace .ow-home .ow-stat-next .ow-stat-value { display:flex; flex-wrap:wrap; column-gap:4px; white-space:normal; overflow:visible; }
+  .pf.pf-workspace .ow-home .ow-stat-unit { align-self:baseline; line-height:inherit; }
+  .pf.pf-workspace .ow-home .ow-head-actions .ow-btn { min-width:0; white-space:normal; text-align:center; }
+}
+@media(max-width:520px) {
+  .pf.pf-workspace .studio-top-actions .site-lang-switch { display:inline-flex!important; flex-shrink:0; }
+  .pf.pf-workspace .studio-topbar { flex-wrap:nowrap; }
+  .pf.pf-workspace .studio-top-actions { gap:5px!important; flex-shrink:0; }
+  .pf.pf-workspace .studio-brand-copy { display:none; }
+  .pf.pf-workspace .studio-brand { gap:0; }
+  .pf.pf-workspace .studio-editor-launcher .we-toolbar .we-edit { width:34px; min-height:36px; }
 }
 
 /* Full-bleed Messages Layout */

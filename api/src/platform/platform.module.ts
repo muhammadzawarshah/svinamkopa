@@ -1,3 +1,4 @@
+import { BudgetsModule } from './budgets/budgets.module';
 import { MeetingsModule } from './meetings/meetings.module';
 import { DeveloperModule } from './developer/developer.module';
 import { PlanningModule } from './planning/planning.module';
@@ -24,7 +25,7 @@ import { TenantMiddleware } from './tenancy/tenant.middleware';
  * for every request in the application, including the wedding-side routes.
  */
 @Module({
-  imports: [MeetingsModule, DeveloperModule, PlanningModule, WorkspaceThemeModule, CustomizationModule,
+  imports: [BudgetsModule, MeetingsModule, DeveloperModule, PlanningModule, WorkspaceThemeModule, CustomizationModule,
     MailModule,
     TenancyModule,
     PlatformAuthModule,

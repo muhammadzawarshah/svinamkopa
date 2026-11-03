@@ -1,3 +1,4 @@
+import { ensureBudgetsSchema } from './platform/budgets/budgets.schema';
 import { ensureMeetingsSchema } from './platform/meetings/meetings.schema';
 import { MeetingsService } from './platform/meetings/meetings.service';
 import { PlanningRemindersService } from './platform/planning/planning-reminders.service';
@@ -214,6 +215,7 @@ export class AppModule implements OnApplicationBootstrap {
     await ensureTeamChatSchema(this.dataSource);
     await ensurePlanningSchema(this.dataSource);
     await ensureMeetingsSchema(this.dataSource);
+    await ensureBudgetsSchema(this.dataSource);
     await ensureWorkspaceThemeSchema(this.dataSource);
     await this.dataSource.query('ALTER TABLE IF EXISTS platform_users ADD COLUMN IF NOT EXISTS "jobRole" varchar');
     await this.dataSource.query('ALTER TABLE IF EXISTS tenant_invites ADD COLUMN IF NOT EXISTS "jobRole" varchar');
