@@ -56,3 +56,19 @@ test('midnight assignment uses the same local day as the displayed dates', () =>
 test('colour intensity increases with assignments, never completion status', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 6, 7, 100].map(level), [0, 1, 2, 2, 3, 3, 4, 4]);
 });
+
+const {assignmentMonthDays:month,groupCalendarEntries:events}=compiled.exports;
+test('month view has six Monday-first rows and contains every day exactly once',()=>{
+ for(let y=2024;y<=2027;y++)for(let m=0;m<12;m++){
+  const grid=month(y,m),dates=grid.filter(Boolean);
+  assert.equal(grid.length,42);assert.equal(dates.length,new Date(y,m+1,0).getDate());
+  assert.equal(new Set(dates.map(key)).size,dates.length);
+  grid.forEach((date,i)=>{if(date){assert.equal(date.getFullYear(),y);assert.equal(date.getMonth(),m);assert.equal((date.getDay()+6)%7,i%7);}});
+ }
+ assert.equal(month(2024,1).filter(Boolean).length,29);
+});
+test('schedule days use local dates, ignore invalid events, deduplicate and sort',()=>{
+ const entry=(id,hour)=>({id,title:id,at:new Date(2026,10,3,hour).toISOString(),type:'Task',wedding:'Preview'});
+ const a=entry('a',9),b=entry('b',15),grouped=events([b,a,a,{...a,id:'invalid',at:'bad-date'}]);
+ assert.equal(grouped.size,1);assert.deepEqual(grouped.get('2026-11-03').map(e=>e.id),['a','b']);
+});

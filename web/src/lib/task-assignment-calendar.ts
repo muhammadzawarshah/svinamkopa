@@ -29,3 +29,24 @@ export function assignmentYearDays(year: number): Array<Date | null> {
 export function assignmentLevel(count: number): number {
   return count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 6 ? 3 : 4;
 }
+
+/** Monday-first six-row month; null padding never represents an assignment date. */
+export function assignmentMonthDays(year: number, month: number): Array<Date | null> {
+  const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const count = new Date(year, month + 1, 0).getDate();
+  return Array.from({ length: 42 }, (_, i) => i < offset || i >= offset + count ? null : new Date(year, month, i - offset + 1));
+}
+export type CalendarEntry = { id: string; title: string; at: string; type: string; wedding: string; allDay?: boolean };
+export function groupCalendarEntries(entries: CalendarEntry[]): Map<string, CalendarEntry[]> {
+  const grouped = new Map<string, CalendarEntry[]>();
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    const date = new Date(entry.at);
+    if (!Number.isFinite(date.getTime()) || seen.has(entry.id)) continue;
+    seen.add(entry.id);
+    const key = assignmentDayKey(date);
+    grouped.set(key, [...(grouped.get(key) ?? []), entry]);
+  }
+  for (const rows of grouped.values()) rows.sort((a,b) => Date.parse(a.at)-Date.parse(b.at) || a.id.localeCompare(b.id));
+  return grouped;
+}

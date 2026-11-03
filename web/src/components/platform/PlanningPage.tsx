@@ -49,7 +49,7 @@ export function PlanningPage({ tenantId, mode = 'workspace', customer = false }:
     <div className={customer ? 'pf-dashboard studio-owner-planning' : 'ow'} data-dashboard-page={customer ? 'planning' : undefined}>
       {customer ? <header className="pf-spread pf-dashboard-heading">
         <div>{workspace?.tenant && <span className="pf-eyebrow">{workspace.tenant.name}</span>}<h1 className="pf-title" style={{ margin: '8px 0 0' }}>Wedding plan &amp; approvals</h1></div>
-      </header> : <Link href={tenantId ? `/organizer/weddings/${tenantId}` : '/organizer'} className="ow-back">&larr; {tenantId ? 'Wedding details' : 'Workspace overview'}</Link>}
+      </header> : mode!=='calendar' ? <Link href={tenantId ? `/organizer/weddings/${tenantId}` : '/organizer'} className="ow-back">&larr; {tenantId ? 'Wedding details' : 'Workspace overview'}</Link> : null}
       {error ? <p className="pf-error" role="alert">{error}</p> : ready ? <PlanningWorkspace tenantId={resolved} mode={mode} customer={customer} /> : <p role="status">Loading planning...</p>}
     </div>
   </PlatformShell>;
