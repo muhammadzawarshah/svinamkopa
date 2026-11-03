@@ -20,7 +20,14 @@ export function DeveloperLogin() {
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError('');
     try {
-      if (!challenge) { setChallenge(await platformApi.login({ email, password })); setPassword(''); }
+      if (!challenge) {
+        const result = await platformApi.login({ email, password });
+        if ('accessToken' in result) {
+          if (result.user.role !== 'platform_developer') throw new Error('This account does not have developer access.');
+          storePlatformSession(result.accessToken, result.user); router.replace('/developer');
+        } else setChallenge(result);
+        setPassword('');
+      }
       else {
         const result = await platformApi.verifyCode(challenge.challenge, code);
         if (result.user.role !== 'platform_developer') throw new Error('This account does not have developer access.');

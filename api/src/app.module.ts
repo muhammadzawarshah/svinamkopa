@@ -255,6 +255,7 @@ export class AppModule implements OnApplicationBootstrap {
       await this.moduleRef.get(PlatformAuthService, { strict: false }).ensurePlatformSuperAdmin();
       await this.moduleRef.get(PlatformAuthService, { strict: false }).ensurePlatformSupport();
       await this.moduleRef.get(PlatformAuthService, { strict: false }).ensurePlatformDeveloper();
+      await this.moduleRef.get(PlatformAuthService, { strict: false }).ensureBusinessAccounts();
     } catch (error) {
       this.logger.warn(`Platform seeding skipped: ${(error as Error).message}`);
     }

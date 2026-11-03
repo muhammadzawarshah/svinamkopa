@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { PlatformSuperAdminGuard } from '../auth/platform-super-admin.guard';
+import { AccountsAccess, PlatformAccountsGuard } from '../auth/platform-business.guard';
 import { BillingCycle, PaymentStatus } from '../platform.enums';
 import { AdjustOrganizerCreditsDto, GrantAccountPlanDto, SetAccountStatusDto, SetCommissionDto } from './platform-admin.dto';
 import { NotFoundException } from '@nestjs/common';
@@ -19,7 +19,7 @@ function toInt(value?: string): number | undefined {
 }
 
 @Controller('platform/admin')
-@UseGuards(PlatformSuperAdminGuard)
+@UseGuards(PlatformAccountsGuard)
 export class PlatformAdminController {
   constructor(private readonly admin: PlatformAdminService, private readonly credits: PartnerCreditsService) {}
 
@@ -29,6 +29,7 @@ export class PlatformAdminController {
   }
 
   @Get('accounts')
+  @AccountsAccess()
   accounts(
     @Query('search') search?: string,
     @Query('limit') limit?: string,
@@ -38,21 +39,25 @@ export class PlatformAdminController {
   }
 
   @Get('accounts/:id')
+  @AccountsAccess()
   account(@Param('id', ParseUUIDPipe) id: string) {
     return this.admin.accountDetail(id);
   }
 
   @Patch('accounts/:id/status')
+  @AccountsAccess()
   setStatus(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SetAccountStatusDto) {
     return this.admin.setAccountStatus(id, dto.status);
   }
 
   @Post('accounts/:id/grant')
+  @AccountsAccess()
   grant(@Param('id', ParseUUIDPipe) id: string, @Body() dto: GrantAccountPlanDto) {
     return this.admin.grantPlan(id, dto.planKey, dto.billingCycle ?? BillingCycle.Yearly);
   }
 
   @Delete('accounts/:id')
+  @AccountsAccess()
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.admin.deleteAccount(id);
   }
@@ -132,6 +137,7 @@ export class PlatformAdminController {
    * straight to a file from the Content-Disposition below.
    */
   @Get('export/:kind')
+  @AccountsAccess()
   @Header('Content-Type', 'text/csv; charset=utf-8')
   async exportCsv(@Param('kind') kind: string) {
     const kinds = ['accounts', 'organizations', 'payments', 'logins'] as const;

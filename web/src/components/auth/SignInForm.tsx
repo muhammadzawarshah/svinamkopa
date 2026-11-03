@@ -33,8 +33,12 @@ function Form() {
     setError('');
     setBusy(true);
     try {
-      // The password is right: the second step is the code emailed to the account.
-      setChallenge(await platformApi.login({ email, password }));
+      const result = await platformApi.login({ email, password });
+      if ('accessToken' in result) {
+        storePlatformSession(result.accessToken, result.user);
+        const target = next?.startsWith('/') && !next.startsWith('//') ? next : homePathFor(result.user);
+        router.push(target);
+      } else setChallenge(result);
       setBusy(false);
     } catch (loginError) {
       setError(friendlyAuthError(loginError));

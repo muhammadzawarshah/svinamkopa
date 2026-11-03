@@ -54,6 +54,24 @@ export class PlatformAuthService {
     private readonly partnerCredits: PartnerCreditsService,
   ) {}
 
+  /** Explicitly configured business accounts never overwrite an existing account. */
+  async ensureBusinessAccounts() {
+    for (const [key, role] of [['SALES', PlatformRole.Sales], ['MARKETING', PlatformRole.Marketing],
+      ['FINANCE', PlatformRole.Finance], ['ACCOUNTS', PlatformRole.Accounts]] as const) {
+      const email = this.config.get<string>(`PLATFORM_${key}_EMAIL`)?.trim().toLowerCase();
+      const password = this.config.get<string>(`PLATFORM_${key}_PASSWORD`);
+      if (!email || !password) continue;
+      if (password.length < 12) throw new BadRequestException(`${key} password must contain at least 12 characters`);
+      const existing = await this.users.findOne({ where: { email } });
+      if (existing) {
+        if (existing.role !== role) throw new ConflictException(`${key} email belongs to another account role`);
+        continue;
+      }
+      await this.users.save(this.users.create({ email, role, fullName: `${key[0]}${key.slice(1).toLowerCase()} Team`,
+        passwordHash: await bcrypt.hash(password, BCRYPT_COST), active: true, tenantId: null, organizationId: null }));
+    }
+  }
+
   /** Developer provisioning is explicit and never converts an existing business account. */
   async ensurePlatformDeveloper() {
     const email = this.config.get<string>('PLATFORM_DEVELOPER_EMAIL')?.trim().toLowerCase();
@@ -278,7 +296,11 @@ export class PlatformAuthService {
       await this.recordLogin({ user: user ?? null, email, success: false, ...context });
       throw new UnauthorizedException('Email or password is incorrect');
     }
-    // The password is right; the second step is the code emailed to the account.
+    // Platform operations use password sign-in; all wedding/customer roles retain OTP.
+    if ([PlatformRole.SuperAdmin, PlatformRole.Support, PlatformRole.Developer,
+      PlatformRole.Sales, PlatformRole.Marketing, PlatformRole.Finance, PlatformRole.Accounts].includes(user.role)) {
+      return this.completeSignIn(user, context);
+    }
     return this.codes.start(user, 'login');
   }
 

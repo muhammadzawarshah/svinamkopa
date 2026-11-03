@@ -33,7 +33,7 @@ import { resolveMedia } from '@/lib/config';
 import { useTableLabels } from '@/lib/use-table-labels';
 import { useDrawer } from '@/lib/use-drawer';
 
-/** Product name — one place, so renaming the business is a one-line change. */
+/** Product name â€” one place, so renaming the business is a one-line change. */
 export const PRODUCT_NAME = 'Svinamkopa';
 
 /** Two-letter initials from a full name or email. */
@@ -67,10 +67,12 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
   const [ready, setReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   useTableLabels();
-  const workspace = /^\/(dashboard|organizer|superadmin|support)(\/|$)/.test(pathname);
+  const businessName = ['sales', 'marketing', 'finance', 'accounts'].find(name => pathname === `/${name}` || pathname.startsWith(`/${name}/`));
+  const businessLabel = businessName ? businessName[0].toUpperCase() + businessName.slice(1) : null;
+  const workspace = /^\/(dashboard|organizer|superadmin|support|sales|marketing|finance|accounts)(\/|$)/.test(pathname);
 
   const personalColors = useWorkspaceTheme(user?.role === 'organizer_owner' && pathname.startsWith('/organizer') ? user.id : null);
-  const isSuperAdmin = pathname === '/superadmin' || pathname.startsWith('/superadmin/');
+  const isSuperAdmin = !!businessName || pathname === '/superadmin' || pathname.startsWith('/superadmin/');
   const isSupport = pathname === '/support' || pathname.startsWith('/support/');
   const isMessagesRoute =
     pathname === '/organizer/messages' ||
@@ -195,7 +197,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
   useDrawer(menuOpen, () => setMenuOpen(false), '(min-width: 801px)');
 
   const paidHome = customerWorkspace ? paidWeddingHome(customerWorkspace) : accountHome?.userId === user?.id ? accountHome?.href : null;
-  const logoHome =
+  const logoHome = businessName ? `/${businessName}` :
     user?.role === 'platform_super_admin'
       ? '/superadmin'
       : user?.role === 'platform_support'
@@ -255,12 +257,12 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
       <a className="studio-skip" href="#workspace-main">Skip to content</a>
       <div className="pf-shell">
         <header className="studio-topbar">
-          {/* Main website logo and name — ALWAYS at its original place */}
+          {/* Main website logo and name â€” ALWAYS at its original place */}
           <Link href={logoHome} className="studio-brand" title={PRODUCT_NAME}>
             <span className="studio-brand-icon"><BrandLogo height={42} /></span>
             <span className="studio-brand-copy">
               <strong className="studio-brand-name">{PRODUCT_NAME}</strong>
-              <small>{isSuperAdmin ? 'Platform administration' : 'Wedding Studio Suite'}</small>
+              <small>{isSuperAdmin ? (businessLabel ? `${businessLabel} workspace` : 'Platform administration') : 'Wedding Studio Suite'}</small>
             </span>
           </Link>
 
@@ -287,7 +289,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
             </div>
           )}
 
-          <div className="studio-context"><span />{isSuperAdmin ? 'Platform administration' : isSupport ? 'Support team workspace' : organizer ? (memberRole ? `${memberRole} workspace` : 'Organiser workspace') : 'Your wedding workspace'}</div>
+          <div className="studio-context"><span />{isSuperAdmin ? (businessLabel ? `${businessLabel} workspace` : 'Platform administration') : isSupport ? 'Support team workspace' : organizer ? (memberRole ? `${memberRole} workspace` : 'Organiser workspace') : 'Your wedding workspace'}</div>
           <div className="studio-top-actions">
             {organizerOwner && <div className="studio-editor-launcher" id="organizer-editor-launcher" />}
             <SiteLangSwitch />
@@ -301,7 +303,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
               </Link>
             )}
             {ready && user && isOrganizer(user) && <OrganizerNotificationBell key={user.id} />}
-            {ready && user && <AccountMenu key={`${user.id}:${pathname}`} user={user} roleLabel={isSuperAdmin ? 'Administrator' : isSupport ? 'Support team' : organizer ? (memberRole ?? 'Wedding organiser') : user.role === 'client' ? 'Wedding client' : 'Wedding owner'} initials={initials(user)} onSignOut={signOut} />}
+            {ready && user && <AccountMenu key={`${user.id}:${pathname}`} user={user} roleLabel={isSuperAdmin ? (businessLabel ? `${businessLabel} team` : 'Administrator') : isSupport ? 'Support team' : organizer ? (memberRole ?? 'Wedding organiser') : user.role === 'client' ? 'Wedding client' : 'Wedding owner'} initials={initials(user)} onSignOut={signOut} />}
             {showRail && <button type="button" className="studio-icon-button studio-menu-toggle" aria-expanded={menuOpen} aria-controls="studio-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={()=>setMenuOpen(!menuOpen)}><Menu size={20}/></button>}
           </div>
         </header>
@@ -346,7 +348,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
               })}
             </nav>
             </>}
-            {!customerRail && <div className="studio-rail-footer"><ShieldCheck size={16}/><span>{isSuperAdmin ? 'Platform administration' : isSupport ? 'Official support desk' : 'Your private workspace'}</span></div>}
+            {!customerRail && <div className="studio-rail-footer"><ShieldCheck size={16}/><span>{isSuperAdmin ? (businessLabel ? `${businessLabel} workspace` : 'Platform administration') : isSupport ? 'Official support desk' : 'Your private workspace'}</span></div>}
           </aside>}
           <main className="studio-main" id="workspace-main" tabIndex={-1}>{children}</main>
         </div>
@@ -381,10 +383,10 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
             )}
           </div>
 
-          {/* Platform mode badge — only on the superadmin console */}
+          {/* Platform mode badge â€” only on the superadmin console */}
           {isSuperAdmin && (
             <span className="pf-admin-badge" aria-label="Platform mode active">
-              ⚡ Platform mode
+              âš¡ Platform mode
             </span>
           )}
 

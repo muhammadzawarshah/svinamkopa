@@ -32,7 +32,11 @@ export type PlatformRole =
   | 'client'
   | 'platform_super_admin'
   | 'platform_support'
-  | 'platform_developer';
+  | 'platform_developer'
+  | 'platform_sales'
+  | 'platform_marketing'
+  | 'platform_finance'
+  | 'platform_accounts';
 
 export type PlatformUser = {
   id: string;
@@ -58,6 +62,8 @@ export type PlatformOrganization = {
 /** Organisers, support, and super-admins land in their own consoles; everyone else in the dashboard. */
 export function homePathFor(user: PlatformUser | null): string {
   if (!user) return '/login';
+  const business = { platform_sales: '/sales', platform_marketing: '/marketing', platform_finance: '/finance', platform_accounts: '/accounts' };
+  if (user.role in business) return business[user.role as keyof typeof business];
   if (user.role === 'platform_developer') return '/developer';
   if (user.role === 'platform_super_admin') return '/superadmin';
   if (user.role === 'platform_support') return '/support';

@@ -419,7 +419,7 @@ export const platformApi = {
   }) =>
     request<CodeChallenge>('/platform/auth/signup', { method: 'POST', body: JSON.stringify(body), auth: false }),
   login: (body: { email: string; password: string }) =>
-    request<CodeChallenge>('/platform/auth/login', { method: 'POST', body: JSON.stringify(body), auth: false }),
+    request<CodeChallenge | SessionResult>('/platform/auth/login', { method: 'POST', body: JSON.stringify(body), auth: false }),
   /** The second step of sign-up and sign-in: the emailed code for a session. */
   verifyCode: (challenge: string, code: string) =>
     request<SessionResult>('/platform/auth/verify-code', {

@@ -1,9 +1,9 @@
 import { Controller, Get, Header, Param, Query, UseGuards, NotFoundException } from '@nestjs/common';
-import { PlatformSuperAdminGuard } from '../auth/platform-super-admin.guard';
+import { PlatformBusinessGuard } from '../auth/platform-business.guard';
 import { BusinessDashboardService } from './business-dashboard.service';
 import type { DashboardKind } from './business-dashboard.model';
 @Controller('platform/admin/dashboards')
-@UseGuards(PlatformSuperAdminGuard)
+@UseGuards(PlatformBusinessGuard)
 export class BusinessDashboardController {
   constructor(private readonly dashboards: BusinessDashboardService) {}
   @Get(':kind')

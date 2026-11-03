@@ -9,7 +9,8 @@ export function AccountMenu({ user, roleLabel, initials, onSignOut }: { user: Pl
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const profilePath = user.role === 'platform_super_admin' ? '/superadmin/profile' : user.role === 'organizer_owner' || user.role === 'organizer_staff' ? '/organizer/profile' : '/dashboard/account';
+  const businessRole = /^platform_(sales|marketing|finance|accounts)$/.exec(user.role)?.[1];
+  const profilePath = businessRole ? `/${businessRole}/profile` : user.role === 'platform_super_admin' ? '/superadmin/profile' : user.role === 'organizer_owner' || user.role === 'organizer_staff' ? '/organizer/profile' : '/dashboard/account';
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => { if (!wrapper.current?.contains(event.target as Node)) setOpen(false); };

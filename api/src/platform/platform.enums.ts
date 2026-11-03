@@ -77,6 +77,10 @@ export enum PlatformRole {
   Support = 'platform_support',
   /** Technical operations; separate from platform business administration. */
   Developer = 'platform_developer',
+  Sales = 'platform_sales',
+  Marketing = 'platform_marketing',
+  Finance = 'platform_finance',
+  Accounts = 'platform_accounts',
 }
 
 /** How one platform account is attached to one wedding. */

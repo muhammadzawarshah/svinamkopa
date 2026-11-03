@@ -16,6 +16,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 const ROLE_COOKIE = 'platform-role';
 
 const RULES: Array<{ prefix: string; allow: string[]; fallback: string }> = [
+  ...['sales', 'marketing', 'finance', 'accounts'].map(name => ({ prefix: `/${name}`, allow: [`platform_${name}`, 'platform_super_admin'], fallback: '/login' })),
   { prefix: '/developer', allow: ['platform_developer'], fallback: '/developer/login' },
   { prefix: '/superadmin', allow: ['platform_super_admin'], fallback: '/dashboard' },
   { prefix: '/support', allow: ['platform_support', 'platform_super_admin'], fallback: '/dashboard' },
@@ -40,4 +41,4 @@ export function middleware(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/developer/:path*', '/superadmin/:path*', '/support/:path*', '/organizer/:path*'] };
+export const config = { matcher: ['/developer/:path*', '/superadmin/:path*', '/support/:path*', '/organizer/:path*', '/sales', '/sales/profile', '/marketing', '/marketing/profile', '/finance', '/finance/profile', '/accounts', '/accounts/profile'] };
