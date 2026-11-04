@@ -2,14 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:weddingapp/app.dart';
 
 void main() {
-  testWidgets('a fresh install opens on the Wedding Studio storefront', (
+  testWidgets('a fresh install opens on the Svinamkopa storefront', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const WeddingApp());
 
     // Nothing has joined a wedding yet, so the splash names the product
     // rather than a couple.
-    expect(find.text('Wedding Studio'), findsOneWidget);
+    expect(find.text('Svinamkopa'), findsOneWidget);
     expect(find.text('YOUR MOMENTS, FOREVER'), findsOneWidget);
 
     // Past the splash timer and onto the shop window. Deliberately not

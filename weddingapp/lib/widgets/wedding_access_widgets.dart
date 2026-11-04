@@ -61,7 +61,7 @@ class WeddingAccessShell extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              'Wedding Studio',
+              'Svinamkopa',
               style: TextStyle(
                 fontFamily: 'Italiana',
                 color: Colors.white,

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../config/legal_links.dart';
 
 import '../data/mock_wedding_data.dart';
 import '../models/wedding_models.dart';
@@ -27,9 +30,59 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
 
   bool _sending = false;
 
+  static const _consentKey = 'ai_assistant_consent';
+
+  /// Guideline 5.1.2(i): before the first question leaves the phone, say that
+  /// it goes to a third-party AI service and ask for permission. Remembered
+  /// once given.
+  Future<bool> _ensureConsent() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_consentKey) ?? false) return true;
+    if (!mounted) return false;
+    final agreed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Use the AI assistant?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Your questions are sent to a third-party AI service '
+              '(OpenRouter, with OpenAI as a backup), together with the '
+              "wedding's public details, so it can answer you. Don't include "
+              'private information such as passwords or card numbers.\n\n'
+              'Questions it cannot answer are passed to the couple.',
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: () => openLegalPage(dialog, LegalPage.privacy),
+              child: const Text('Read the Privacy Policy'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Not now'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('I agree'),
+          ),
+        ],
+      ),
+    );
+    if (agreed == true) await prefs.setBool(_consentKey, true);
+    return agreed == true;
+  }
+
   Future<void> _send() async {
     final text = _messageController.text.trim();
     if (text.isEmpty || _sending) return;
+    if (!await _ensureConsent() || !mounted) return;
 
     _messageController.clear();
     setState(() {

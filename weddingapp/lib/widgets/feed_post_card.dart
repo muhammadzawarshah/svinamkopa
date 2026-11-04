@@ -17,6 +17,8 @@ class FeedPostCard extends StatelessWidget {
     required this.onOpen,
     required this.onReact,
     required this.onComment,
+    this.onMore,
+    this.onCommentMore,
     this.eventTitle,
     super.key,
   });
@@ -25,6 +27,12 @@ class FeedPostCard extends StatelessWidget {
   final void Function(int index) onOpen;
   final void Function(String emoji) onReact;
   final VoidCallback onComment;
+
+  /// The post's "…" menu: report the post or block its author.
+  final VoidCallback? onMore;
+
+  /// Long-press on a comment: report it or block its author.
+  final void Function(FeedComment comment)? onCommentMore;
   final String? eventTitle;
 
   @override
@@ -102,6 +110,15 @@ class FeedPostCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (onMore != null)
+                  IconButton(
+                    tooltip: 'More options',
+                    onPressed: onMore,
+                    icon: const Icon(
+                      Icons.more_horiz_rounded,
+                      color: FeedTokens.txt2,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -204,9 +221,14 @@ class FeedPostCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final comment in post.comments.take(2))
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: _Comment(comment: comment),
+                    GestureDetector(
+                      onLongPress: onCommentMore == null
+                          ? null
+                          : () => onCommentMore!(comment),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: _Comment(comment: comment),
+                      ),
                     ),
                   if (post.commentCount > post.comments.length)
                     GestureDetector(

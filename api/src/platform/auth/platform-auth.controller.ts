@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import {
   ChangePasswordDto,
+  DeleteAccountDto,
   ForgotPasswordDto,
   LoginDto,
   ResendCodeDto,
@@ -101,5 +102,13 @@ export class PlatformAuthController {
   @Post('change-password')
   changePassword(@CurrentUser() user: PlatformPrincipal, @Body() dto: ChangePasswordDto) {
     return this.auth.changePassword(user.id, dto);
+  }
+
+  /** Self-service account deletion; the password confirms it is really them. */
+  @UseGuards(PlatformAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 900_000 } })
+  @Delete('me')
+  deleteMe(@CurrentUser() user: PlatformPrincipal, @Body() dto: DeleteAccountDto) {
+    return this.auth.deleteOwnAccount(user.id, dto);
   }
 }

@@ -1494,6 +1494,11 @@ class WeddingFooter extends StatelessWidget {
           const SizedBox(height: 22),
           if (onLegal != null) ...[
             _FooterLink(
+              label: 'Privacy Policy',
+              onTap: () => onLegal!('privacy'),
+            ),
+            const SizedBox(height: 10),
+            _FooterLink(
               label: 'Terms and Conditions',
               onTap: () => onLegal!('terms'),
             ),

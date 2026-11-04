@@ -4,6 +4,7 @@ import 'package:video_player/video_player.dart';
 import '../models/feed_models.dart';
 import '../models/wedding_models.dart';
 import '../services/api_service.dart';
+import '../services/content_safety.dart';
 import '../services/my_uploads.dart';
 import '../theme/wedding_theme.dart';
 import '../widgets/app_components.dart';
@@ -148,15 +149,78 @@ class _FeedTabState extends State<_FeedTab> {
     final results = await Future.wait([
       ApiService.instance.fetchFeed(limit: 24),
       ApiService.instance.fetchStories(),
+      ContentSafety.instance.load(),
     ]);
     if (!mounted) return;
     final response = results[0] as FeedResponse?;
     setState(() {
       _loading = false;
       _failed = response == null;
-      _posts = response?.posts ?? const [];
-      _stories = results[1] as List<GuestUpload>;
+      _posts = _withoutBlocked(response?.posts ?? const []);
+      _stories = (results[1] as List<GuestUpload>)
+          .where((story) => !ContentSafety.instance.isBlocked(story.guestName))
+          .toList();
     });
+  }
+
+  /// Drops posts and comments from anyone this device has blocked.
+  List<FeedPost> _withoutBlocked(List<FeedPost> posts) {
+    final safety = ContentSafety.instance;
+    return [
+      for (final post in posts)
+        if (!safety.isBlocked(post.displayName))
+          post.copyWith(
+            comments: post.comments
+                .where((c) => !safety.isBlocked(c.displayName))
+                .toList(),
+          ),
+    ];
+  }
+
+  /// Report or block, for a post ([comment] null) or one of its comments.
+  Future<void> _moderate(FeedPost post, [FeedComment? comment]) async {
+    final author = displayNameOrFallback(
+      comment?.displayName ?? post.displayName,
+    );
+    final what = comment == null ? 'post' : 'comment';
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: Text('Report $what'),
+              onTap: () => Navigator.pop(sheet, 'report'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.block),
+              title: Text('Block $author'),
+              onTap: () => Navigator.pop(sheet, 'block'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'report') {
+      await showReportFlow(
+        context,
+        postId: post.id,
+        commentId: comment?.id,
+        what: what,
+      );
+    } else if (await confirmBlock(context, author) && mounted) {
+      setState(() {
+        _posts = _withoutBlocked(_posts);
+        _stories = _stories
+            .where((s) => !ContentSafety.instance.isBlocked(s.guestName))
+            .toList();
+      });
+    }
   }
 
   /// Applied here before the request goes out, and rolled back if it fails —
@@ -302,6 +366,8 @@ class _FeedTabState extends State<_FeedTab> {
                 },
                 onReact: (emoji) => _react(post, emoji),
                 onComment: () => _comment(post),
+                onMore: () => _moderate(post),
+                onCommentMore: (comment) => _moderate(post, comment),
               ),
         ],
       ),

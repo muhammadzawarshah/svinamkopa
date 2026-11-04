@@ -155,7 +155,7 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
       _saving = false;
       _message = ok
           ? 'Wedding settings saved ✓'
-          : 'Save failed. Server connection check karein.';
+          : 'Save failed. Check your connection and try again.';
     });
   }
 

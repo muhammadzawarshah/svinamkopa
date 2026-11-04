@@ -118,7 +118,7 @@ class _LivePlayerState extends State<_LivePlayer> {
           if (!mounted) return;
           setState(
             () => _error =
-                'Live stream load nahi ho saka. Thodi der baad try karein.',
+                'The live stream could not be loaded. Please try again in a moment.',
           );
         });
   }

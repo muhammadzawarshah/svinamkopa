@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'studio/swinamkopa_onboarding_screen.dart';
 import '../config/app_config.dart';
@@ -153,7 +154,8 @@ class _LoginScreenState extends State<LoginScreen> {
               textAlign: TextAlign.center,
             ),
           ),
-          TextButton.icon(
+          if (kDebugMode)
+            TextButton.icon(
             onPressed: _loading
                 ? null
                 : () => showServerSettingsDialog(context),

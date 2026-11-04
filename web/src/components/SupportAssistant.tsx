@@ -42,7 +42,7 @@ const COPY = {
 const STORAGE_KEY = 'support_assistant_chat';
 
 /** Pages that get the assistant. Guest-facing wedding pages are left out: they have their own concierge. */
-const PUBLIC_PATHS = ['/pricing', '/story', '/our-story', '/terms-and-conditions', '/community-guidelines', '/login', '/signup', '/forgot-password', '/reset-password', '/checkout'];
+const PUBLIC_PATHS = ['/pricing', '/story', '/our-story', '/terms-and-conditions', '/privacy-policy', '/community-guidelines', '/login', '/signup', '/forgot-password', '/reset-password', '/checkout'];
 const DASHBOARD_PATHS = ['/dashboard', '/organizer'];
 /** Full-height chat screens, where the launcher would sit on top of the send button. */
 const HIDDEN_PATHS = ['/organizer/messages'];

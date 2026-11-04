@@ -84,7 +84,7 @@ class _VideoViewState extends State<_VideoView> {
         })
         .catchError((Object e) {
           if (!mounted) return;
-          setState(() => _error = 'Video load nahi ho saka.');
+          setState(() => _error = 'This video could not be loaded.');
         });
   }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../widgets/studio/studio_home_widgets.dart';
@@ -163,7 +164,8 @@ class _GuestEntryScreenState extends State<GuestEntryScreen> {
             style: HomeTheme.small,
           ),
           const SizedBox(height: 8),
-          TextButton.icon(
+          if (kDebugMode)
+            TextButton.icon(
             onPressed: _busy ? null : () => showServerSettingsDialog(context),
             icon: const Icon(Icons.tune_rounded, size: 16),
             label: const Text('Connection settings'),

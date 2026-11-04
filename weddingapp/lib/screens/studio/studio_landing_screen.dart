@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../config/studio_session.dart';
@@ -734,15 +735,17 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 StudioButton(label: 'Try again', ghost: true, onPressed: _load),
-                const SizedBox(width: 10),
-                // The usual cause of an unreachable backend on a phone is a
-                // build pointed at the wrong host. Saying so is no use without
-                // a way to fix it from here.
-                StudioButton(
-                  label: 'Server settings',
-                  ghost: true,
-                  onPressed: () => showServerSettingsDialog(context),
-                ),
+                // The usual cause of an unreachable backend on a test phone is
+                // a build pointed at the wrong host; release builds always use
+                // the live server, so only debug builds offer to change it.
+                if (kDebugMode) ...[
+                  const SizedBox(width: 10),
+                  StudioButton(
+                    label: 'Server settings',
+                    ghost: true,
+                    onPressed: () => showServerSettingsDialog(context),
+                  ),
+                ],
               ],
             ),
           ] else

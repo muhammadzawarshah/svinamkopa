@@ -948,6 +948,33 @@ class ApiService {
     }
   }
 
+  /// Reports a post (or one of its comments) to the couple's admin inbox.
+  Future<bool> reportPost({
+    required String postId,
+    required String reason,
+    String? commentId,
+    String? reporterName,
+  }) async {
+    try {
+      final response = await _client
+          .post(
+            _uri('/uploads/$postId/report'),
+            headers: _headers(),
+            body: jsonEncode({
+              'reason': reason,
+              'commentId': ?commentId,
+              'reporterName': ?reporterName,
+            }),
+          )
+          .timeout(AppConfig.requestTimeout);
+      _setOnline(true);
+      return response.statusCode == 200 || response.statusCode == 201;
+    } catch (_) {
+      _setOnline(false);
+      return false;
+    }
+  }
+
   /// Posts a comment against the grouped post id.
   Future<FeedComment?> commentOnPost({
     required String postId,

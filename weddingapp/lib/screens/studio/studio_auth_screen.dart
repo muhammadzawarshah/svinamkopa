@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -733,7 +734,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Wedding Studio',
+                    'Svinamkopa',
                     style: TextStyle(
                       fontFamily: 'Italiana',
                       fontSize: 24,
@@ -835,7 +836,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       _Step.role => (
         'Made for your\n',
         'celebration.',
-        'Tell us how you will be using Wedding Studio.',
+        'Tell us how you will be using Svinamkopa.',
       ),
       _Step.forgot => (
         'A fresh ',
@@ -1122,7 +1123,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                     ),
                                   ),
                                 ],
-                                if (_step == _Step.forgot)
+                                if (_step == _Step.forgot && kDebugMode)
                                   Center(
                                     child: TextButton(
                                       onPressed: () =>

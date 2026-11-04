@@ -77,7 +77,7 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     final name = AppConfig.tenantName.isNotEmpty
         ? AppConfig.tenantName
-        : 'Wedding Studio';
+        : 'Svinamkopa';
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,

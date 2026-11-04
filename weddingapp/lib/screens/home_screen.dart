@@ -26,6 +26,7 @@ import 'stream_screen.dart';
 import 'studio/studio_landing_screen.dart';
 import 'upload_memories_screen.dart';
 import '../widgets/animated_emoji.dart';
+import '../config/legal_links.dart';
 
 /// The wedding's front page, as a guest meets it after joining.
 ///
@@ -220,7 +221,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         photo: _heroPhoto(overview, second: true),
                         onTap: () => _open(const UploadMemoriesScreen()),
                       ),
-                    WeddingFooter(overview: overview),
+                    WeddingFooter(
+                      overview: overview,
+                      onLegal: (page) => openLegalPage(
+                        context,
+                        switch (page) {
+                          'privacy' => LegalPage.privacy,
+                          'guidelines' => LegalPage.guidelines,
+                          _ => LegalPage.terms,
+                        },
+                      ),
+                    ),
                   ],
                 );
               },
@@ -1324,7 +1335,7 @@ void _showDestinationsMenu(
     // The way back out to the product, for a guest who wants one of their own.
     (
       key: 'studio',
-      label: 'About Wedding Studio',
+      label: 'About Svinamkopa',
       icon: Icons.storefront_outlined,
     ),
     (

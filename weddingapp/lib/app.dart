@@ -11,7 +11,7 @@ class WeddingApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Swinamkopa',
+      title: 'Svinamkopa',
       theme: WeddingTheme.light,
       // The branded splash, which then opens the welcome screen.
       home: const SplashScreen(),

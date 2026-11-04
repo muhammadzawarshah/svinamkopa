@@ -3,10 +3,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Not, Repository } from 'typeorm';
 import { ModerationStatus } from '../../common/enums';
 import { TranslationService } from '../translation/translation.service';
-import { GuestUploadEntity, MemoryReactionEntity, WeddingEventEntity } from '../../database/entities';
+import { GuestUploadEntity, MemoryReactionEntity, SupportQuestionEntity, WeddingEventEntity } from '../../database/entities';
 import { StorageService } from '../../platform/customer-data/storage.service';
 import { localMedia } from '../../platform/customer-data/data-files';
-import { CreateUploadDto } from './dto/upload.dto';
+import { CreateUploadDto, ReportContentDto } from './dto/upload.dto';
 import { colorSeedFor, normalizeName, tidy } from './post-grouping';
 import { MediaOptimizationService } from './media-optimization.service';
 
@@ -75,6 +75,23 @@ export class UploadsService {
     if (!post) throw new NotFoundException('Post not found');
     const grouped = await this.commentsForPosts(tenantId, [postId]);
     return grouped[postId] ?? [];
+  }
+
+  /**
+   * Records a guest's report against a post (or one of its comments) in the
+   * admin inbox, where the couple can remove it. Reports are what App Store
+   * guideline 1.2 asks of any app showing user-generated content.
+   */
+  async report(tenantId: string, postId: string, dto: ReportContentDto) {
+    const post = await this.repo.findOne({ where: { id: postId, tenantId } });
+    if (!post) throw new NotFoundException('Post not found');
+    const target = dto.commentId ? `a comment (${dto.commentId}) on the post by ${post.guestName}` : `the post by ${post.guestName}`;
+    await this.dataSource.getRepository(SupportQuestionEntity).save({
+      tenantId,
+      askedBy: `Content report${dto.reporterName?.trim() ? ` from ${tidy(dto.reporterName)}` : ''}`,
+      question: `Reported ${target} (upload ${post.id}). Reason: ${dto.reason.trim()}`,
+    });
+    return { reported: true };
   }
 
   async createComment(tenantId: string, postId: string, input: { guestName: string; body: string; reactorId: string }): Promise<PublicComment> {

@@ -32,7 +32,7 @@ export function LegalDocument({
   intro,
   sections,
 }: {
-  kind: 'terms' | 'community';
+  kind: 'terms' | 'community' | 'privacy';
   title: string;
   accent: string;
   intro: string;

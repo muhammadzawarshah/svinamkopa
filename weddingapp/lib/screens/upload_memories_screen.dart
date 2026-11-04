@@ -70,7 +70,7 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
       setState(() {
         _submitting = false;
         _message =
-            'File upload nahi ho saka. Internet/server check karein aur dobara try karein.';
+            'The file could not be uploaded. Check your internet connection and try again.';
       });
       return;
     }
@@ -117,8 +117,8 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
       _submitting = false;
       _refresh++;
       _message = uploadId != null
-          ? 'Memory submitted to the wedding team. Admin approval ke baad sab guests ko dikhega. 🎉'
-          : 'File upload ho gayi par record save nahi hua. Dobara try karein.';
+          ? 'Memory sent to the couple. Everyone will see it once they approve it. 🎉'
+          : 'The file was uploaded but could not be saved. Please try again.';
     });
   }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
@@ -60,7 +61,8 @@ class OfflineBanner extends StatelessWidget {
         return Material(
           color: WeddingColors.red,
           child: InkWell(
-            onTap: () => showServerSettingsDialog(context),
+            // Only debug builds can repoint the app at another server.
+            onTap: kDebugMode ? () => showServerSettingsDialog(context) : null,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: Row(
@@ -73,7 +75,9 @@ class OfflineBanner extends StatelessWidget {
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
-                      'Offline — showing demo data. Tap to set the server address.',
+                      kDebugMode
+                          ? 'Offline — showing demo data. Tap to set the server address.'
+                          : 'Can\'t reach Svinamkopa. Check your internet connection.',
                       style: TextStyle(
                         fontFamily: WeddingType.sans,
                         color: WeddingColors.white,
@@ -81,11 +85,12 @@ class OfflineBanner extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Icon(
-                    Icons.settings,
-                    color: WeddingColors.white,
-                    size: 16,
-                  ),
+                  if (kDebugMode)
+                    const Icon(
+                      Icons.settings,
+                      color: WeddingColors.white,
+                      size: 16,
+                    ),
                 ],
               ),
             ),

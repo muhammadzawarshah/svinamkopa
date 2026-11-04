@@ -37,6 +37,10 @@ export class ChangePasswordDto {
   newPassword!: string;
 }
 
+export class DeleteAccountDto {
+  @IsString() @Length(1, 128) password!: string;
+}
+
 export class ForgotPasswordDto {
   @IsEmail({}, { message: 'Enter a valid email address' }) @Length(3, 160) email!: string;
 }

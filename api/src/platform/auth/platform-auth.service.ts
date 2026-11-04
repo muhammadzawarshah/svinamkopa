@@ -1,5 +1,5 @@
 import { PartnerCreditsService } from '../partners/partner-credits.service';
-import { BadRequestException, ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -21,7 +21,8 @@ import { MembershipService } from '../tenancy/membership.service';
 import { SiteProvisioningService } from '../tenancy/site-provisioning.service';
 import { TenantService } from '../tenancy/tenant.service';
 import { AuthCodeService } from './auth-code.service';
-import { ChangePasswordDto, LoginDto, SignupDto } from './platform-auth.dto';
+import { ChangePasswordDto, DeleteAccountDto, LoginDto, SignupDto } from './platform-auth.dto';
+import { deleteTenantData } from '../admin/delete-tenant';
 import { PLATFORM_TOKEN_TYPE } from './platform-auth.guard';
 
 const BCRYPT_COST = 12;
@@ -381,6 +382,37 @@ export class PlatformAuthService {
           : null,
       weddingCount: memberships.length,
     };
+  }
+
+  /**
+   * Deletes the signed-in account (App Store guideline 5.1.1(v)). A couple who
+   * signed up for themselves owns their workspace outright, so it goes with
+   * them. Everyone else loses only their own login: the weddings an organiser
+   * built belong to the couples who paid for them and stay online.
+   */
+  async deleteOwnAccount(userId: string, dto: DeleteAccountDto) {
+    const user = await this.users.findOne({ where: { id: userId } });
+    // 403, not 401: a mistyped password must not sign the app out.
+    if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+      throw new ForbiddenException('Your password is incorrect');
+    }
+    const customerRoles = [PlatformRole.Owner, PlatformRole.OrganizerOwner, PlatformRole.OrganizerStaff, PlatformRole.Client];
+    if (!customerRoles.includes(user.role)) {
+      throw new BadRequestException('Platform staff accounts are removed by a super admin');
+    }
+    await this.dataSource.transaction(async (manager) => {
+      if (user.role === PlatformRole.Owner && user.tenantId) {
+        await deleteTenantData(manager, user.tenantId);
+      }
+      await manager.query('DELETE FROM access_codes WHERE "platformUserId" = $1', [user.id]);
+      await manager.query('DELETE FROM tenant_members WHERE "userId" = $1', [user.id]);
+      await manager.query('DELETE FROM password_resets WHERE "userId" = $1', [user.id]);
+      await manager.query('DELETE FROM platform_auth_codes WHERE "userId" = $1', [user.id]);
+      await manager.query('DELETE FROM platform_login_events WHERE "userId" = $1', [user.id]);
+      await manager.query('DELETE FROM platform_users WHERE id = $1', [user.id]);
+    });
+    this.logger.log(`Account ${user.id} (${user.role}) deleted by its owner`);
+    return { deleted: true };
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto) {

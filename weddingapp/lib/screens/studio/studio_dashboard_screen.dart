@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../config/app_config.dart';
+import '../../config/legal_links.dart';
 import '../../config/studio_session.dart';
 import '../../services/platform_api.dart';
 import '../../services/push_service.dart';
@@ -104,6 +105,35 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       context,
       MaterialPageRoute(builder: (_) => const StudioLandingScreen()),
       (route) => false,
+    );
+  }
+
+  /// Account deletion (App Store guideline 5.1.1(v)): explains what goes,
+  /// asks for the password, and signs out once the server has deleted it.
+  Future<void> _confirmDeleteAccount() async {
+    final role = (_account?.user ?? StudioSession.user)?.role;
+    final consequence = role == 'owner'
+        ? 'Your wedding, its website, guest photos, videos and comments, and all guest logins will be deleted with it.'
+        : 'Your login and personal details will be deleted. Weddings you helped build stay available to their couples.';
+    final password = await showDialog<String>(
+      context: context,
+      builder: (_) => _DeleteAccountDialog(consequence: consequence),
+    );
+    if (password == null || !mounted) return;
+    try {
+      await PlatformApi.instance.deleteAccount(password);
+    } on StudioException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    await _signOut();
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Your account has been deleted.')),
     );
   }
 
@@ -216,7 +246,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Wedding Studio',
+                        'Svinamkopa',
                         style: TextStyle(
                           fontFamily: 'Italiana',
                           fontSize: 22,
@@ -265,9 +295,27 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
               PopupMenuButton<String>(
                 tooltip: 'Account menu',
                 icon: const Icon(Icons.more_horiz_rounded),
-                onSelected: (_) => _signOut(),
+                onSelected: (value) => switch (value) {
+                  'privacy' => openLegalPage(context, LegalPage.privacy),
+                  'terms' => openLegalPage(context, LegalPage.terms),
+                  'delete' => _confirmDeleteAccount(),
+                  _ => _signOut(),
+                },
                 itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'privacy', child: Text('Privacy Policy')),
+                  PopupMenuItem(
+                    value: 'terms',
+                    child: Text('Terms and Conditions'),
+                  ),
+                  PopupMenuDivider(),
                   PopupMenuItem(value: 'sign-out', child: Text('Sign out')),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(
+                      'Delete account',
+                      style: TextStyle(color: HomeColors.red),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(width: 10),
@@ -1043,6 +1091,62 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                 ),
               ),
             ),
+      ],
+    );
+  }
+}
+
+
+/// Asks for the password before deleting an account, and pops with it.
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog({required this.consequence});
+
+  final String consequence;
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _password = TextEditingController();
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Delete your account?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('This cannot be undone. ${widget.consequence}'),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _password,
+            obscureText: true,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Your password'),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _password.text.isEmpty
+              ? null
+              : () => Navigator.pop(context, _password.text),
+          style: TextButton.styleFrom(foregroundColor: HomeColors.red),
+          child: const Text('Delete account'),
+        ),
       ],
     );
   }

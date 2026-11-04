@@ -59,7 +59,7 @@ const _slides = [
     accent: 'starts here.',
     description:
         'A beautiful home for your wedding memories. Made for you and the people who matter most. 💕',
-    note: 'Wedding Studio',
+    note: 'Svinamkopa',
     icon: Icons.auto_awesome_outlined,
   ),
 ];
@@ -546,7 +546,7 @@ class _Brand extends StatelessWidget {
   const _Brand();
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Wedding Studio. Your moments, forever.',
+    label: 'Svinamkopa. Your moments, forever.',
     excludeSemantics: true,
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -557,7 +557,7 @@ class _Brand extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Wedding Studio',
+              'Svinamkopa',
               style: TextStyle(
                 fontFamily: 'Italiana',
                 color: Colors.white,

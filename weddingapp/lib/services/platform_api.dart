@@ -330,6 +330,12 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
     return account;
   }
 
+  /// Permanently deletes the signed-in account. The password confirms it is
+  /// really the owner; the caller clears the local session afterwards.
+  Future<void> deleteAccount(String password) async {
+    await _send('DELETE', '/platform/auth/me', body: {'password': password});
+  }
+
   /// The dashboard's bootstrap call: account, workspace, package, guest code.
   Future<StudioAccount> me() async {
     final data =

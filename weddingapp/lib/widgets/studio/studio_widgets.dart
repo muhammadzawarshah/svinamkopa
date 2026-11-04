@@ -122,7 +122,7 @@ class StudioBrand extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Wedding Studio',
+              'Svinamkopa',
               style: TextStyle(
                 fontFamily: StudioTheme.display,
                 fontSize: compact ? 18 : 20,

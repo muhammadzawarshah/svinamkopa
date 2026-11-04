@@ -8,7 +8,7 @@ import { extname } from 'path';
 import { TenantId } from '../../platform/tenancy/tenant.decorator';
 import { AdminGuard } from '../admin/admin.guard';
 import { SuperAdminGuard } from '../access-codes/super-admin.guard';
-import { CreateCommentDto, CreateUploadDto, ReactDto } from './dto/upload.dto';
+import { CreateCommentDto, CreateUploadDto, ReactDto, ReportContentDto } from './dto/upload.dto';
 import { StorageService } from '../../platform/customer-data/storage.service';
 import { UploadsService } from './uploads.service';
 import { PostGroupingService } from './post-grouping.service';
@@ -89,6 +89,16 @@ export class UploadsController {
   }
   @Get(':id/comments') comments(@TenantId() tenantId: string, @Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
     return this.uploads.commentsForPost(tenantId, id);
+  }
+  // Public: any guest can flag a post or comment as objectionable. It lands
+  // in the couple's admin inbox beside the assistant's forwarded questions.
+  @Throttle({ default: { limit: 10, ttl: 600_000 } })
+  @Post(':id/report') report(
+    @TenantId() tenantId: string,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() dto: ReportContentDto,
+  ) {
+    return this.uploads.report(tenantId, id, dto);
   }
   @Throttle({ default: { limit: 20, ttl: 600_000 } })
   @Post(':id/comments') comment(

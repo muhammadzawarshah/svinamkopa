@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'studio/swinamkopa_onboarding_screen.dart';
 
@@ -233,7 +234,8 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          TextButton.icon(
+          if (kDebugMode)
+            TextButton.icon(
             onPressed: _loading
                 ? null
                 : () => showServerSettingsDialog(context),
