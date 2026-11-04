@@ -76,9 +76,15 @@ abstract class _ChatState<T extends StatefulWidget> extends State<T>
 }
 
 class TeamMessagesScreen extends StatefulWidget {
-  const TeamMessagesScreen({super.key, this.api, this.openTasks = false});
+  const TeamMessagesScreen({
+    super.key,
+    this.api,
+    this.openTasks = false,
+    this.embedded = false,
+  });
   final TeamChatApi? api;
   final bool openTasks;
+  final bool embedded;
   @override
   State<TeamMessagesScreen> createState() => _TeamMessagesScreenState();
 }
@@ -160,18 +166,20 @@ class _TeamMessagesScreenState extends _ChatState<TeamMessagesScreen> {
       data: HomeTheme.themeData,
       child: Scaffold(
         backgroundColor: HomeColors.surface2,
-        appBar: AppBar(
-          backgroundColor: HomeColors.surface2,
-          surfaceTintColor: Colors.transparent,
-          title: Text(widget.openTasks ? 'Team tasks' : 'Team messages'),
-          actions: [
-            IconButton(
-              tooltip: 'Refresh conversations',
-              onPressed: () => _load(force: true),
-              icon: const Icon(Icons.refresh_rounded),
-            ),
-          ],
-        ),
+        appBar: widget.embedded
+            ? null
+            : AppBar(
+                backgroundColor: HomeColors.surface2,
+                surfaceTintColor: Colors.transparent,
+                title: Text(widget.openTasks ? 'Team tasks' : 'Team messages'),
+                actions: [
+                  IconButton(
+                    tooltip: 'Refresh conversations',
+                    onPressed: () => _load(force: true),
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+                ],
+              ),
         body: !sessionActive
             ? sessionRequired()
             : SafeArea(

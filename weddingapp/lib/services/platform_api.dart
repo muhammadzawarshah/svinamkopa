@@ -60,6 +60,7 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
       response = await switch (method) {
         'POST' => _client.post(uri, headers: headers, body: payload),
         'PATCH' => _client.patch(uri, headers: headers, body: payload),
+        'PUT' => _client.put(uri, headers: headers, body: payload),
         'DELETE' => _client.delete(uri, headers: headers, body: payload),
         _ => _client.get(uri, headers: headers),
       }.timeout(AppConfig.requestTimeout);
@@ -90,6 +91,142 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
     }
     if (response.body.isEmpty) return null;
     return jsonDecode(response.body);
+  }
+
+  Future<List<Map<String, dynamic>>> organizerPackages() async =>
+      (await _send('GET', '/organizer-packages', auth: false) as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList();
+
+  /// Authenticated workspace calls share expiry, errors and timeout handling.
+  Future<dynamic> workspace(String method, String path, {Object? body}) =>
+      _send(method, path, body: body);
+
+  Future<void> changeWorkspacePassword(String current, String next) async {
+    final response = await _send(
+      'POST',
+      '/platform/auth/change-password',
+      body: {'currentPassword': current, 'newPassword': next},
+    );
+    await _adopt(Map<String, dynamic>.from(response as Map));
+  }
+
+  Future<dynamic> uploadWorkspaceImage(
+    String path,
+    List<int> bytes,
+    String filename,
+  ) async {
+    if (bytes.length > 5 * 1024 * 1024) {
+      throw const StudioException('Choose an image under 5 MB.');
+    }
+    final extension = filename.split('.').last.toLowerCase();
+    final mime = extension == 'png'
+        ? 'png'
+        : extension == 'webp'
+        ? 'webp'
+        : 'jpeg';
+    final request = http.MultipartRequest('POST', _uri(path));
+    request.headers.addAll(_headers()..remove('Content-Type'));
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'file',
+        bytes,
+        filename: filename,
+        contentType: http.MediaType('image', mime),
+      ),
+    );
+    final response = await http.Response.fromStream(
+      await _client.send(request).timeout(AppConfig.requestTimeout),
+    );
+    if (response.statusCode == 401 &&
+        request.headers['Authorization'] == 'Bearer ${StudioSession.token}') {
+      await StudioSession.clear();
+    }
+    if (response.statusCode >= 400) {
+      throw StudioException(
+        _messageFrom(response),
+        statusCode: response.statusCode,
+      );
+    }
+    return jsonDecode(response.body);
+  }
+
+  Future<void> uploadWorkspaceDocument(
+    String tenantId,
+    List<int> bytes,
+    String name,
+    Map<String, String> metadata,
+  ) async {
+    if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
+      throw const StudioException('Choose a PDF, PNG or JPEG under 10 MB.');
+    }
+    final mime =
+        bytes.length >= 5 &&
+            ascii.decode(bytes.take(5).toList(), allowInvalid: true) == '%PDF-'
+        ? 'application/pdf'
+        : bytes.length >= 8 && bytes[0] == 137 && bytes[1] == 80
+        ? 'image/png'
+        : bytes.length >= 3 && bytes[0] == 255 && bytes[1] == 216
+        ? 'image/jpeg'
+        : null;
+    if (mime == null) throw const StudioException('Choose a PDF, PNG or JPEG.');
+    final request = http.MultipartRequest(
+      'POST',
+      _uri('/platform/planning/files/upload'),
+    );
+    request.headers.addAll(_headers()..remove('Content-Type'));
+    request.fields.addAll({'tenantId': tenantId, ...metadata});
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'file',
+        bytes,
+        filename: name,
+        contentType: http.MediaType.parse(mime),
+      ),
+    );
+    final response = await http.Response.fromStream(
+      await _client.send(request).timeout(AppConfig.requestTimeout),
+    );
+    if (response.statusCode == 401 &&
+        request.headers['Authorization'] == 'Bearer ${StudioSession.token}') {
+      await StudioSession.clear();
+    }
+    if (response.statusCode >= 400) {
+      throw StudioException(
+        _messageFrom(response),
+        statusCode: response.statusCode,
+      );
+    }
+  }
+
+  Future<({Uint8List bytes, String name, String mime})>
+  downloadWorkspaceDocument(String id) async {
+    final headers = _headers();
+    final response = await _client
+        .get(
+          _uri('/platform/planning/files/${Uri.encodeComponent(id)}/download'),
+          headers: headers,
+        )
+        .timeout(AppConfig.requestTimeout);
+    if (response.statusCode == 401 &&
+        headers['Authorization'] == 'Bearer ${StudioSession.token}') {
+      await StudioSession.clear();
+    }
+    if (response.statusCode >= 400) {
+      throw StudioException(
+        _messageFrom(response),
+        statusCode: response.statusCode,
+      );
+    }
+    final disposition = response.headers['content-disposition'] ?? '';
+    final name =
+        RegExp(r'filename="([^"]+)"').firstMatch(disposition)?.group(1) ??
+        'wedding-document';
+    return (
+      bytes: response.bodyBytes,
+      name: name.replaceAll(RegExp(r'[^a-zA-Z0-9._ -]'), '_'),
+      mime: response.headers['content-type'] ?? 'application/octet-stream',
+    );
   }
 
   /// Nest reports validation failures as a list of messages; the first one is
@@ -226,7 +363,7 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
   }
 
   /// Checks the password and emails the sign-in code (the second step).
-  Future<CodeChallenge> login({
+  Future<CodeChallenge?> login({
     required String email,
     required String password,
   }) async {
@@ -238,6 +375,11 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
               body: {'email': email, 'password': password},
             )
             as Map<String, dynamic>;
+    if (data['accessToken'] is String &&
+        (data['accessToken'] as String).isNotEmpty) {
+      await _adopt(data);
+      return null;
+    }
     return CodeChallenge.fromJson(data);
   }
 
@@ -291,7 +433,11 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
               'POST',
               '/platform/auth/reset-password-code',
               auth: false,
-              body: {'challenge': challenge, 'code': code, 'password': password},
+              body: {
+                'challenge': challenge,
+                'code': code,
+                'password': password,
+              },
             )
             as Map<String, dynamic>;
     return _adopt(data);
@@ -667,7 +813,9 @@ class CodeChallenge {
   factory CodeChallenge.fromJson(Map<String, dynamic> json) {
     final challenge = (json['challenge'] ?? '').toString();
     if (challenge.isEmpty) {
-      throw const StudioException('The server did not send a verification code.');
+      throw const StudioException(
+        'The server did not send a verification code.',
+      );
     }
     return CodeChallenge(
       purpose: (json['purpose'] ?? 'login').toString(),

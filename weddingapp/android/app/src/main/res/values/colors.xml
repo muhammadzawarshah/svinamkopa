@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Wedding Studio wine, behind the logo while the app starts. -->
-    <color name="launch_background">#2D0A19</color>
-    <!-- Behind the launcher icon's logo layer (matches the logo's own edge). -->
-    <color name="ic_launcher_background">#0A0202</color>
+    <!-- Cream launch background matches the website-inspired Flutter splash. -->
+    <color name="launch_background">#F6F2E9</color>
+    <!-- Neutral background behind the Svinamkopa launcher seal. -->
+    <color name="ic_launcher_background">#FAF8F4</color>
 </resources>

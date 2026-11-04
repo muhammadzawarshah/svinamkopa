@@ -60,6 +60,8 @@ dependencies:
   # only when the Firebase keys are passed as --dart-define; see PushService.
   firebase_core: ^5.1.0
   firebase_messaging: ^17.0.1
+  share_plus: ^13.3.1
+  file_picker: ^13.3.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -86,6 +86,30 @@ void main() {
     expect(find.text("Let's begin"), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('landscape retains readable headings and reachable navigation', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(740, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await openIntro(tester, reduced: true, scale: 1.4);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is RichText &&
+            widget.text.toPlainText() == 'Your day.\nYour own space.',
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('Next'));
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('02 / 03'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('signed-in visitors can open Home and replay the introduction', (
     tester,
   ) async {

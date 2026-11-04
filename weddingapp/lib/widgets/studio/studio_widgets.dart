@@ -29,8 +29,14 @@ class MarketingPhotos {
   /// Keys the website re-shot for the Western Sage redesign
   /// (`web/public/marketing/western-sage`, `landing/hero-sage-hd.webp`).
   static const _sage = {
-    'hero', 'detail', 'venue',
-    'ribbon-1', 'ribbon-2', 'ribbon-3', 'ribbon-4', 'ribbon-5',
+    'hero',
+    'detail',
+    'venue',
+    'ribbon-1',
+    'ribbon-2',
+    'ribbon-3',
+    'ribbon-4',
+    'ribbon-5',
   };
 
   static String asset(String key) =>
@@ -361,8 +367,9 @@ class StudioCycleToggle extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: StudioColors.line),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        runSpacing: 4,
         children: cycles.map((option) {
           final selected = option.$1 == cycle;
           return Material(

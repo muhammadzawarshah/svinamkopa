@@ -17,8 +17,10 @@ class StudioAuthScreen extends StatefulWidget {
     this.mode = StudioAuthMode.signup,
     this.reason,
     this.resetToken,
+    this.initialAccountType = 'couple',
   });
   final StudioAuthMode mode;
+  final String initialAccountType;
   final String? reason, resetToken;
   @override
   State<StudioAuthScreen> createState() => _StudioAuthScreenState();
@@ -40,7 +42,9 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       : widget.mode == StudioAuthMode.login
       ? _Step.login
       : _Step.email;
-  String _accountType = 'couple';
+  late String _accountType = widget.initialAccountType == 'organizer'
+      ? 'organizer'
+      : 'couple';
   bool _busy = false, _hidden = true, _confirmHidden = true;
   String? _error;
   Timer? _timer;
@@ -279,7 +283,13 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
               email: _email.text.trim(),
               password: _password.text,
             );
-      if (mounted) _awaitCode(challenge, _Step.code);
+      if (mounted) {
+        if (challenge == null) {
+          _finish();
+        } else {
+          _awaitCode(challenge, _Step.code);
+        }
+      }
     } catch (error) {
       if (mounted) {
         _fail(

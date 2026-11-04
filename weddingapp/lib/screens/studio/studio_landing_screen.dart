@@ -1,3 +1,4 @@
+import '../../widgets/studio/organizer_pricing.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -31,7 +32,9 @@ import '../../widgets/animated_emoji.dart';
 /// install this app were handed a wedding code, not a sales pitch, and the
 /// band under the hero is how they get to their wedding in one tap.
 class StudioLandingScreen extends StatefulWidget {
-  const StudioLandingScreen({super.key});
+  const StudioLandingScreen({super.key, this.pricingOnly = false, this.api});
+  final PlatformApi? api;
+  final bool pricingOnly;
 
   @override
   State<StudioLandingScreen> createState() => _StudioLandingScreenState();
@@ -41,9 +44,12 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
   final ScrollController _scroll = ScrollController();
   final GlobalKey _packagesKey = GlobalKey();
 
+  PlatformApi get _api => widget.api ?? PlatformApi.instance;
+
   MarketingPhotos _photos = const MarketingPhotos.bundled();
   List<Plan> _plans = const [];
   String _cycle = 'yearly';
+  String _audience = 'couples';
   String? _plansError;
   bool _loadingPlans = true;
 
@@ -56,12 +62,12 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
   Future<void> _load() async {
     // The pictures and the prices are asked for together; neither blocks the
     // page, which is already painted from the bundled copies by now.
-    final overrides = await PlatformApi.instance.marketingImages();
+    final overrides = await _api.marketingImages();
     if (mounted && overrides.isNotEmpty) {
       setState(() => _photos = MarketingPhotos(overrides));
     }
     try {
-      final plans = await PlatformApi.instance.plans();
+      final plans = await _api.plans();
       if (!mounted) return;
       setState(() {
         _plans = plans;
@@ -87,7 +93,15 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
 
   void _scrollToPackages() {
     final context = _packagesKey.currentContext;
-    if (context == null) return;
+    if (context == null) {
+      Navigator.push(
+        this.context,
+        MaterialPageRoute(
+          builder: (_) => const StudioLandingScreen(pricingOnly: true),
+        ),
+      );
+      return;
+    }
     Scrollable.ensureVisible(
       context,
       duration: const Duration(milliseconds: 480),
@@ -171,14 +185,18 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
                     controller: _scroll,
                     padding: EdgeInsets.zero,
                     children: [
-                      _hero(),
-                      _guestBand(),
-                      _howItWorks(),
-                      _gallery(),
+                      if (!widget.pricingOnly) ...[
+                        _hero(),
+                        _guestBand(),
+                        _howItWorks(),
+                        _gallery(),
+                      ],
                       _packages(),
-                      _testimonial(),
-                      _faq(),
-                      _closingCta(),
+                      if (!widget.pricingOnly) ...[
+                        _testimonial(),
+                        _faq(),
+                        _closingCta(),
+                      ],
                       _footer(),
                     ],
                   ),
@@ -193,61 +211,52 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
 
   // ---------------------------------------------------------------- header --
 
-  Widget _header() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 10, 14, 10),
-      decoration: const BoxDecoration(
-        color: StudioColors.paper,
-        border: Border(bottom: BorderSide(color: StudioColors.line)),
-      ),
-      child: Row(
-        children: [
-          const StudioBrand(compact: true),
-          const Spacer(),
-          ValueListenableBuilder<StudioUser?>(
-            valueListenable: StudioSession.account,
-            builder: (context, account, _) {
-              if (account == null) {
-                // `HeaderSessionLinks`, signed out: the quiet link beside the
-                // filled button. The nav's section links are not here because
-                // the page itself hides them below 1040px.
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextButton(
-                      onPressed: _openSignIn,
-                      style: TextButton.styleFrom(
-                        foregroundColor: StudioColors.rose,
-                      ),
-                      child: const Text(
-                        'Sign in',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.5,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    StudioButton(label: 'Get started', onPressed: _getStarted),
-                  ],
-                );
-              }
-              return StudioButton(
-                label: 'Your dashboard',
-                ghost: true,
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const StudioDashboardScreen(),
-                  ),
-                ),
-              );
-            },
+  Widget _header() => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+    child: Row(
+      children: [
+        if (widget.pricingOnly)
+          IconButton(
+            tooltip: 'Back',
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back),
           ),
-        ],
-      ),
-    );
-  }
+        Expanded(
+          child: Tooltip(
+            message: 'Home',
+            child: InkWell(
+              key: const ValueKey('pricing-home'),
+              onTap: () => widget.pricingOnly
+                  ? Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => StudioLandingScreen(api: widget.api),
+                      ),
+                    )
+                  : _scroll.animateTo(
+                      0,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
+                    ),
+              child: const FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: StudioBrand(compact: true),
+              ),
+            ),
+          ),
+        ),
+        ValueListenableBuilder<StudioUser?>(
+          valueListenable: StudioSession.account,
+          builder: (context, user, _) => IconButton(
+            tooltip: user == null ? 'Sign in' : 'Your dashboard',
+            onPressed: user == null ? _openSignIn : _getStarted,
+            icon: const Icon(Icons.account_circle_outlined),
+          ),
+        ),
+      ],
+    ),
+  );
 
   // ------------------------------------------------------------------ hero --
 
@@ -385,19 +394,21 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
                 child: Icon(promise.$1, size: 20, color: StudioColors.rose),
               ),
               const SizedBox(width: 13),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    promise.$2,
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      color: StudioColors.ink,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      promise.$2,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: StudioColors.ink,
+                      ),
                     ),
-                  ),
-                  Text(promise.$3, style: StudioTheme.small),
-                ],
+                    Text(promise.$3, style: StudioTheme.small),
+                  ],
+                ),
               ),
             ],
           ),
@@ -711,60 +722,87 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
             size: 30,
           ),
           const SizedBox(height: 24),
-          Center(
-            child: StudioCycleToggle(
-              cycle: _cycle,
-              onChanged: (cycle) => setState(() => _cycle = cycle),
-            ),
-          ),
-          const SizedBox(height: 26),
-          if (_loadingPlans)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(
-                child: CircularProgressIndicator(
-                  color: StudioColors.rose,
-                  strokeWidth: 2.4,
-                ),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                key: const ValueKey('pricing-couples'),
+                label: const Text('For couples'),
+                selected: _audience == 'couples',
+                onSelected: (_) => setState(() => _audience = 'couples'),
               ),
-            )
-          else if (_plansError != null) ...[
-            StudioError(_plansError!, center: true),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                StudioButton(label: 'Try again', ghost: true, onPressed: _load),
-                // The usual cause of an unreachable backend on a test phone is
-                // a build pointed at the wrong host; release builds always use
-                // the live server, so only debug builds offer to change it.
-                if (kDebugMode) ...[
-                  const SizedBox(width: 10),
-                  StudioButton(
-                    label: 'Server settings',
-                    ghost: true,
-                    onPressed: () => showServerSettingsDialog(context),
+              ChoiceChip(
+                key: const ValueKey('pricing-organizers'),
+                label: const Text('For organizers'),
+                selected: _audience == 'organizers',
+                onSelected: (_) => setState(() => _audience = 'organizers'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          if (_audience == 'organizers')
+            OrganizerPricing(api: widget.api)
+          else ...[
+            Center(
+              child: StudioCycleToggle(
+                cycle: _cycle,
+                onChanged: (cycle) => setState(() => _cycle = cycle),
+              ),
+            ),
+            const SizedBox(height: 26),
+            if (_loadingPlans)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 40),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    color: StudioColors.rose,
+                    strokeWidth: 2.4,
                   ),
+                ),
+              )
+            else if (_plansError != null) ...[
+              StudioError(_plansError!, center: true),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  StudioButton(
+                    label: 'Try again',
+                    ghost: true,
+                    onPressed: _load,
+                  ),
+                  // The usual cause of an unreachable backend on a test phone is
+                  // a build pointed at the wrong host; release builds always use
+                  // the live server, so only debug builds offer to change it.
+                  if (kDebugMode) ...[
+                    const SizedBox(width: 10),
+                    StudioButton(
+                      label: 'Server settings',
+                      ghost: true,
+                      onPressed: () => showServerSettingsDialog(context),
+                    ),
+                  ],
                 ],
-              ],
-            ),
-          ] else
-            ..._plans.map(
-              (plan) => Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: StudioPlanCard(
-                  plan: plan,
-                  cycle: _cycle,
-                  onChoose: () => _choose(plan),
+              ),
+            ] else
+              ..._plans.map(
+                (plan) => Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: StudioPlanCard(
+                    plan: plan,
+                    cycle: _cycle,
+                    onChoose: () => _choose(plan),
+                  ),
                 ),
               ),
+            const SizedBox(height: 6),
+            const EmojiText(
+              'Two days with everything switched on, and no card asked for. 🎁',
+              textAlign: TextAlign.center,
+              style: StudioTheme.small,
             ),
-          const SizedBox(height: 6),
-          const EmojiText(
-            'Two days with everything switched on, and no card asked for. 🎁',
-            textAlign: TextAlign.center,
-            style: StudioTheme.small,
-          ),
+          ],
         ],
       ),
     );
@@ -1041,7 +1079,11 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const StudioBrand(),
+          const FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: StudioBrand(),
+          ),
           const SizedBox(height: 18),
           Wrap(
             alignment: WrapAlignment.center,

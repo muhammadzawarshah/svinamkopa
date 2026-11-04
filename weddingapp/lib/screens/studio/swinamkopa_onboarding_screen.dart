@@ -1,3 +1,4 @@
+import 'studio_landing_screen.dart';
 import 'package:flutter/foundation.dart'
     show LicenseRegistry, LicenseEntryWithLineBreaks;
 import 'package:flutter/material.dart';
@@ -8,59 +9,49 @@ import '../guest_entry_screen.dart';
 import 'studio_dashboard_screen.dart';
 import '../../config/studio_session.dart';
 import '../../widgets/studio/studio_widgets.dart';
-import '../../widgets/animated_emoji.dart';
 
 const _wine = Color(0xFF3E4832);
-const _cherry = Color(0xFF7C8069);
-const _pink = Color(0xFFBFC4AE);
+const _cherry = Color(0xFF60664F);
 const _ivory = Color(0xFFFCFAF6);
-const _ink = Color(0xFF555C4C);
-const _muted = Color(0xFF797B73);
+const _ink = Color(0xFF34463A);
+const _muted = Color(0xFF777E73);
 
 const _slides = [
   (
     image: 'assets/marketing/onboarding-day.webp',
     alignment: Alignment(.65, 0),
-    label: 'A SPACE THAT IS YOURS',
+    label: 'MADE FOR YOUR DAY',
     title: 'Your day.',
     accent: 'Your own space.',
     description:
-        'Bring your wedding details and favourite memories together in one beautiful, private place. 💍',
-    note: 'One celebration. One beautiful place.',
-    icon: Icons.favorite_border_rounded,
+        'Plan your celebration and keep every detail in one beautiful place.',
   ),
   (
     image: 'assets/marketing/onboarding-guests.webp',
     alignment: Alignment.center,
-    label: 'TOGETHER IS MORE BEAUTIFUL',
+    label: 'EVERYONE, TOGETHER',
     title: 'Every guest.',
     accent: 'Every perspective.',
     description:
-        'Share a link or wedding code. Let the people you love add their photos, videos and wishes. 📸',
-    note: 'An invitation to be part of your story.',
-    icon: Icons.people_outline_rounded,
+        'Invite the people you love to share the moments you might otherwise miss.',
   ),
   (
     image: 'assets/marketing/onboarding-memories.webp',
     alignment: Alignment.center,
-    label: 'MADE TO BE REMEMBERED',
+    label: 'MEMORIES THAT STAY',
     title: 'Little moments.',
     accent: 'Lasting memories.',
     description:
-        'The happy tears. The dance-floor chaos. Keep the moments you saw, and all the ones you missed. 🥂',
-    note: 'Your favourite day, always close.',
-    icon: Icons.photo_library_outlined,
+        'Keep your favourite photos, videos and wishes together, long after the day.',
   ),
   (
     image: 'assets/marketing/onboarding-day.webp',
-    alignment: Alignment(.85, 0),
-    label: 'YOUR MOMENTS, FOREVER',
+    alignment: Alignment(.75, 0),
+    label: 'WELCOME TO SVINAMKOPA',
     title: 'Your story',
     accent: 'starts here.',
     description:
-        'A beautiful home for your wedding memories. Made for you and the people who matter most. 💕',
-    note: 'Svinamkopa',
-    icon: Icons.auto_awesome_outlined,
+        'A beautiful home for your wedding and everyone celebrating with you.',
   ),
 ];
 
@@ -141,6 +132,143 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
     super.dispose();
   }
 
+  Widget _footer(bool reduced) => Container(
+    color: _ivory,
+    padding: EdgeInsets.fromLTRB(
+      28,
+      4,
+      28,
+      16 + MediaQuery.paddingOf(context).bottom,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_page < 3) ...[
+          Row(
+            children: [
+              SizedBox(
+                width: 48,
+                height: 44,
+                child: _page > 0
+                    ? IconButton(
+                        key: const ValueKey('onboarding-back'),
+                        tooltip: 'Back',
+                        onPressed: () => _go(_page - 1),
+                        alignment: Alignment.centerLeft,
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(Icons.arrow_back_rounded, size: 21),
+                        color: _ink,
+                      )
+                    : null,
+              ),
+              Expanded(
+                child: Semantics(
+                  label: 'Step ${_page + 1} of 3',
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      3,
+                      (index) => AnimatedContainer(
+                        duration: reduced
+                            ? Duration.zero
+                            : const Duration(milliseconds: 240),
+                        width: index == _page ? 26 : 6,
+                        height: 6,
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          color: index == _page
+                              ? _wine
+                              : const Color(0xFFD9DDD2),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 64,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '0${_page + 1} / 03',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      letterSpacing: 1.5,
+                      color: _muted,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _PrimaryButton(
+            label: _page == 2 ? "Let's begin" : 'Next',
+            onPressed: _ready ? () => _go(_page + 1) : null,
+          ),
+        ] else ...[
+          _PrimaryButton(
+            label: StudioSession.isSignedIn
+                ? 'Open my home'
+                : 'Create an account',
+            onPressed: !_ready
+                ? null
+                : StudioSession.isSignedIn
+                ? () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const StudioDashboardScreen(),
+                    ),
+                  )
+                : () => _auth(StudioAuthMode.signup),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const GuestEntryScreen()),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _wine,
+                minimumSize: const Size(double.infinity, 52),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 13,
+                ),
+                side: const BorderSide(color: Color(0xFFD9DDD2)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              icon: const Icon(Icons.people_outline_rounded, size: 20),
+              label: const Text(
+                'Guest',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: StudioSession.isSignedIn
+                ? () => _go(0)
+                : () => _auth(StudioAuthMode.login),
+            child: Text(
+              StudioSession.isSignedIn
+                  ? 'View introduction'
+                  : 'Already have an account? Sign in',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12.5, height: 1.4),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
@@ -164,8 +292,8 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
           ),
           textButtonTheme: TextButtonThemeData(
             style: TextButton.styleFrom(
-              foregroundColor: _cherry,
-              minimumSize: const Size(48, 48),
+              foregroundColor: _ivory,
+              minimumSize: const Size(48, 44),
               textStyle: const TextStyle(
                 fontFamily: 'Karla',
                 fontWeight: FontWeight.w600,
@@ -175,172 +303,106 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
         ),
         child: Scaffold(
           backgroundColor: _wine,
-          body: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: ColoredBox(
-                color: _ivory,
-                child: SafeArea(
-                  top: false,
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: PageView.builder(
-                          key: const ValueKey('onboarding-pages'),
-                          controller: _controller,
-                          itemCount: _slides.length,
-                          onPageChanged: (page) {
-                            setState(() => _page = page);
-                            if (page == 3) _remember();
-                          },
-                          itemBuilder: (context, index) => _IntroPage(
-                            index: index,
-                            reduced: reduced,
-                            onSkip: _ready ? () => _go(3) : null,
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 6, 24, 14),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              _PhotoBackdrop(index: _page, reduced: reduced),
+              SafeArea(
+                bottom: false,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final content = Column(
                           children: [
-                            if (_page < 3) ...[
-                              Row(
-                                children: [
-                                  SizedBox(
-                                    width: 88,
-                                    child: _page > 0
-                                        ? TextButton.icon(
-                                            key: const ValueKey(
-                                              'onboarding-back',
-                                            ),
-                                            onPressed: () => _go(_page - 1),
-                                            icon: const Icon(
-                                              Icons.arrow_back_rounded,
-                                              size: 16,
-                                            ),
-                                            label: const Text('Back'),
-                                            style: TextButton.styleFrom(
-                                              padding: EdgeInsets.zero,
-                                              alignment: Alignment.centerLeft,
-                                            ),
-                                          )
-                                        : const SizedBox(height: 48),
-                                  ),
-                                  Expanded(
-                                    child: Semantics(
-                                      label: 'Step ${_page + 1} of 3',
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: List.generate(
-                                          3,
-                                          (index) => AnimatedContainer(
-                                            duration: reduced
-                                                ? Duration.zero
-                                                : const Duration(
-                                                    milliseconds: 350,
-                                                  ),
-                                            curve: Curves.easeOutCubic,
-                                            width: index == _page ? 32 : 8,
-                                            height: 5,
-                                            margin: const EdgeInsets.symmetric(
-                                              horizontal: 3,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: index == _page
-                                                  ? _cherry
-                                                  : const Color(0xFFE5E1D8),
-                                              borderRadius:
-                                                  BorderRadius.circular(6),
-                                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                24,
+                                10,
+                                18,
+                                10,
+                              ),
+                              child: SizedBox(
+                                height: 44,
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: RepaintBoundary(
+                                        key: ValueKey('intro-brand-$_page'),
+                                        child: const _Brand(),
+                                      ),
+                                    ),
+                                    if (_page < 3) ...[
+                                      const SizedBox(width: 14),
+                                      TextButton(
+                                        key: ValueKey('onboarding-skip-$_page'),
+                                        onPressed: _ready ? () => _go(3) : null,
+                                        child: const Text(
+                                          'Skip',
+                                          style: TextStyle(fontSize: 13),
+                                        ),
+                                      ),
+                                    ] else
+                                      TextButton(
+                                        key: const ValueKey(
+                                          'onboarding-packages',
+                                        ),
+                                        onPressed: () => Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                const StudioLandingScreen(
+                                                  pricingOnly: true,
+                                                ),
                                           ),
                                         ),
-                                      ),
-                                    ),
-                                  ),
-                                  SizedBox(
-                                    width: 88,
-                                    child: Text(
-                                      '0${_page + 1} / 03',
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                        color: _muted,
-                                        fontSize: 11,
-                                        letterSpacing: 1.5,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              _PrimaryButton(
-                                label: _page == 2 ? "Let's begin" : 'Next',
-                                onPressed: _ready ? () => _go(_page + 1) : null,
-                              ),
-                            ] else ...[
-                              _PrimaryButton(
-                                label: StudioSession.isSignedIn
-                                    ? 'Open my home'
-                                    : 'Create an account',
-                                onPressed: StudioSession.isSignedIn
-                                    ? () => Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              const StudioDashboardScreen(),
+                                        child: const Text(
+                                          'Packages',
+                                          style: TextStyle(fontSize: 13),
                                         ),
-                                      )
-                                    : () => _auth(StudioAuthMode.signup),
-                              ),
-                              const SizedBox(height: 10),
-                              OutlinedButton.icon(
-                                onPressed: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const GuestEntryScreen(),
-                                  ),
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: _cherry,
-                                  side: const BorderSide(
-                                    color: Color(0xFFE5E1D8),
-                                  ),
-                                  minimumSize: const Size(double.infinity, 52),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(30),
-                                  ),
-                                ),
-                                icon: const Icon(
-                                  Icons.people_outline_rounded,
-                                  size: 20,
-                                ),
-                                label: const Text(
-                                  'Guest',
-                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                      ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 8),
-                              TextButton(
-                                onPressed: StudioSession.isSignedIn
-                                    ? () => _go(0)
-                                    : () => _auth(StudioAuthMode.login),
-                                child: Text(
-                                  StudioSession.isSignedIn
-                                      ? 'View introduction'
-                                      : 'Already have an account? Sign in',
+                            ),
+                            Expanded(
+                              child: PageView.builder(
+                                key: const ValueKey('onboarding-pages'),
+                                controller: _controller,
+                                itemCount: _slides.length,
+                                onPageChanged: (page) {
+                                  setState(() => _page = page);
+                                  if (page == 3) _remember();
+                                },
+                                itemBuilder: (context, index) =>
+                                    _IntroPage(index: index, reduced: reduced),
+                              ),
+                            ),
+                            Theme(
+                              data: Theme.of(context).copyWith(
+                                textButtonTheme: TextButtonThemeData(
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: _wine,
+                                  ),
                                 ),
                               ),
-                            ],
+                              child: _footer(reduced),
+                            ),
                           ],
-                        ),
-                      ),
-                    ],
+                        );
+                        if (constraints.maxHeight < 420) {
+                          return SingleChildScrollView(
+                            child: SizedBox(height: 680, child: content),
+                          );
+                        }
+                        return content;
+                      },
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -348,193 +410,145 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
   }
 }
 
-class _IntroPage extends StatelessWidget {
-  const _IntroPage({
-    required this.index,
-    required this.reduced,
-    required this.onSkip,
-  });
+/// Photography stays behind the entire journey, including the safe areas.
+class _PhotoBackdrop extends StatelessWidget {
+  const _PhotoBackdrop({required this.index, required this.reduced});
   final int index;
   final bool reduced;
-  final VoidCallback? onSkip;
 
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        AnimatedSwitcher(
+          duration: reduced ? Duration.zero : const Duration(milliseconds: 650),
+          child: SizedBox.expand(
+            key: ValueKey(index),
+            child: Image.asset(
+              _slides[index].image,
+              fit: BoxFit.cover,
+              alignment: _slides[index].alignment,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const ColoredBox(color: _wine),
+            ),
+          ),
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0x6618251F),
+                Color(0x0518251F),
+                Color(0x0518251F),
+                Color(0x3318251F),
+                Color(0x6618251F),
+              ],
+              stops: [0, .25, .42, .72, 1],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _IntroPage extends StatelessWidget {
+  const _IntroPage({required this.index, required this.reduced});
+  final int index;
+  final bool reduced;
   @override
   Widget build(BuildContext context) {
     final slide = _slides[index];
     return LayoutBuilder(
       builder: (context, constraints) {
-        final photoHeight = (constraints.maxHeight * .61).clamp(270.0, 510.0);
-        final horizontal = constraints.maxWidth < 350 ? 24.0 : 30.0;
-        final titleSize = constraints.maxWidth < 350 ? 34.0 : 40.0;
+        final narrow = constraints.maxWidth < 350;
         return SingleChildScrollView(
           key: PageStorageKey('onboarding-slide-$index'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                height: photoHeight,
-                child: ClipRect(
-                  child: Stack(
-                    fit: StackFit.expand,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  decoration: const BoxDecoration(
+                    color: _ivory,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(32),
+                    ),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(28, 28, 28, 18),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TweenAnimationBuilder<double>(
-                        tween: Tween(begin: reduced ? 1 : 1.055, end: 1),
-                        duration: reduced
-                            ? Duration.zero
-                            : const Duration(milliseconds: 1600),
-                        curve: Curves.easeOutCubic,
-                        builder: (context, scale, child) =>
-                            Transform.scale(scale: scale, child: child),
-                        child: Image.asset(
-                          slide.image,
-                          fit: BoxFit.cover,
-                          alignment: slide.alignment,
-                          excludeFromSemantics: true,
-                          errorBuilder: (_, _, _) =>
-                              const ColoredBox(color: _wine),
-                        ),
-                      ),
-                      const DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Color(0xC93E4832),
-                              Color(0x083E4832),
-                              Color(0xB33E4832),
-                            ],
-                            stops: [0, .46, 1],
+                      Row(
+                        children: [
+                          const SizedBox(
+                            width: 26,
+                            child: Divider(
+                              color: Color(0xFFA3936C),
+                              thickness: 1,
+                            ),
                           ),
-                        ),
-                      ),
-                      Positioned(
-                        top: MediaQuery.paddingOf(context).top + 14,
-                        left: 24,
-                        right: 16,
-                        child: Row(
-                          children: [
-                            const Expanded(
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: _Brand(),
-                                ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              slide.label,
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                letterSpacing: 2.1,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF8C7F60),
+                                height: 1.5,
                               ),
                             ),
-                            if (index < 3)
-                              TextButton(
-                                key: ValueKey('onboarding-skip-$index'),
-                                onPressed: onSkip,
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Colors.white,
-                                  backgroundColor: Colors.white.withValues(
-                                    alpha: .1,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 18,
-                                  ),
-                                ),
-                                child: const Text('Skip'),
-                              ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      Positioned(
-                        left: horizontal,
-                        right: horizontal,
-                        bottom: 38,
-                        child: Row(
-                          children: [
-                            Icon(slide.icon, color: _pink, size: 18),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                slide.note,
+                      const SizedBox(height: 18),
+                      Semantics(
+                        header: true,
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: '${slide.title}\n'),
+                              TextSpan(
+                                text: slide.accent,
                                 style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  height: 1.5,
+                                  fontStyle: FontStyle.italic,
+                                  color: _cherry,
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                          style: TextStyle(
+                            fontFamily: 'Cormorant Garamond',
+                            fontSize: narrow ? 34 : 42,
+                            fontWeight: FontWeight.w500,
+                            height: 1.04,
+                            letterSpacing: -1,
+                            color: _ink,
+                          ),
                         ),
                       ),
-                      const Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: -1,
-                        height: 20,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: _ivory,
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(24),
-                            ),
-                          ),
+                      const SizedBox(height: 18),
+                      Text(
+                        slide.description,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          height: 1.65,
+                          color: _muted,
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      slide.label,
-                      style: const TextStyle(
-                        color: _cherry,
-                        fontSize: 9,
-                        letterSpacing: 2.1,
-                        fontWeight: FontWeight.w600,
-                        height: 1.6,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Semantics(
-                      header: true,
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(text: '${slide.title}\n'),
-                            TextSpan(
-                              text: slide.accent,
-                              style: const TextStyle(
-                                color: _cherry,
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                          ],
-                        ),
-                        style: TextStyle(
-                          fontFamily: 'Cormorant Garamond',
-                          fontSize: titleSize,
-                          fontWeight: FontWeight.w700,
-                          fontVariations: const [FontVariation('wght', 700)],
-                          height: 1.08,
-                          letterSpacing: -.85,
-                          color: _ink,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    EmojiText(
-                      slide.description,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        height: 1.75,
-                        color: _muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -546,35 +560,28 @@ class _Brand extends StatelessWidget {
   const _Brand();
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Svinamkopa. Your moments, forever.',
+    label: 'Svinamkopa. Wedding Studio.',
     excludeSemantics: true,
     child: Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        const StudioSeal(size: 36),
+        const StudioSeal(size: 34),
         const SizedBox(width: 10),
-        const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Svinamkopa',
-              style: TextStyle(
-                fontFamily: 'Italiana',
-                color: Colors.white,
-                fontSize: 21,
-                height: 1.1,
-              ),
+        Expanded(
+          child: Text(
+            'Svinamkopa',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textScaler: MediaQuery.textScalerOf(
+              context,
+            ).clamp(maxScaleFactor: 1.3),
+            style: const TextStyle(
+              fontFamily: 'Cormorant Garamond',
+              fontSize: 26,
+              fontWeight: FontWeight.w600,
+              color: _ivory,
+              height: 1.1,
             ),
-            SizedBox(height: 3),
-            Text(
-              'YOUR MOMENTS, FOREVER',
-              style: TextStyle(
-                color: _pink,
-                fontSize: 6.5,
-                letterSpacing: 1.05,
-              ),
-            ),
-          ],
+          ),
         ),
       ],
     ),
@@ -591,23 +598,27 @@ class _PrimaryButton extends StatelessWidget {
     child: FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: _cherry,
-        foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(54),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        shape: const StadiumBorder(),
-        textStyle: const TextStyle(
-          fontFamily: 'Karla',
-          fontWeight: FontWeight.w600,
-          fontSize: 14,
-        ),
+        backgroundColor: _wine,
+        foregroundColor: _ivory,
+        minimumSize: const Size(double.infinity, 56),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       ),
       child: Row(
         children: [
-          const SizedBox(width: 28),
-          Expanded(child: Text(label, textAlign: TextAlign.center)),
-          const SizedBox(width: 10),
-          const Icon(Icons.arrow_forward_rounded, size: 18),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 15,
+                height: 1.25,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const Icon(Icons.arrow_forward_rounded, size: 20),
         ],
       ),
     ),

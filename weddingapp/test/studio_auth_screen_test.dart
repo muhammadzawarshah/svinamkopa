@@ -51,7 +51,7 @@ void main() {
       isFalse,
     );
     await tapText(tester, 'Forgot password?');
-    await tapText(tester, 'Send reset link');
+    await tapText(tester, 'Send reset code');
     expect(find.text('Enter a valid email address'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

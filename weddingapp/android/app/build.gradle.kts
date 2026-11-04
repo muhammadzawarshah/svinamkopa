@@ -18,6 +18,11 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.weddingapp"
+        // Some emulator GPUs drop cached layers with Impeller. Keep the default
+        // renderer for normal builds and allow an explicit emulator preview opt-out.
+        manifestPlaceholders["enableImpeller"] =
+            (project.findProperty("emulatorPreview") != "true").toString()
+
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

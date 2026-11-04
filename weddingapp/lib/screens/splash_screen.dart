@@ -1,182 +1,146 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import '../config/app_config.dart';
 import '../services/api_service.dart';
-import '../theme/wedding_theme.dart';
-import '../widgets/studio/studio_widgets.dart';
+import '../widgets/studio/splash_brand.dart';
 import 'studio/swinamkopa_onboarding_screen.dart';
-import '../widgets/animated_emoji.dart';
 
-/// The landing page's wine and blush — the same ground the native launch
-/// screen paints, so the hand-over from it is seamless.
-const _wine = Color(0xFF3E4832);
-const _wineDeep = Color(0xFF2C3226);
-const _blush = Color(0xFFBFC4AE);
-
+/// The same cream, sage and botanical opening as the website's page loader.
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
-
+  const SplashScreen({super.key, this.initialize});
+  final Future<void> Function()? initialize;
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _fade;
-  late final Animation<double> _scale;
+    with TickerProviderStateMixin {
+  late final AnimationController _intro;
+  late final AnimationController _ambient;
+  late final Listenable _animation;
+  Timer? _next;
+  final _ready = Completer<void>();
+  bool _started = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    _intro = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1100),
     );
-    _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _scale = Tween<double>(
-      begin: 0.85,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
-    _controller.forward();
-
-    Timer(const Duration(milliseconds: 2000), _openNextScreen);
+    _ambient = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3600),
+    );
+    _animation = Listenable.merge([_intro, _ambient]);
+    _next = Timer(const Duration(milliseconds: 1250), _openNextScreen);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_prepare());
+    });
   }
 
-  /// Where a launch lands: the welcome screen, as it always has.
-  ///
-  /// The splash only adds the brand moment in front of it. While it shows, the
-  /// joined wedding's package is refreshed, and a wedding that has been
-  /// archived or deleted is forgotten. Offline, the cached wedding is kept.
-  Future<void> _openNextScreen() async {
-    if (AppConfig.hasTenant) {
-      final stillLive = await ApiService.instance.refreshEntitlement();
-      if (!stillLive) await AppConfig.clearTenant();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _intro.value = 1;
+      _ambient.stop();
+    } else {
+      if (!_started) {
+        _intro.forward();
+        _started = true;
+      }
+      if (!_ambient.isAnimating) _ambient.repeat();
     }
-    _go(const SwinamkopaOnboardingScreen());
   }
 
-  void _go(Widget screen) {
+  Future<void> _prepare() async {
+    try {
+      await widget.initialize?.call();
+      if (!mounted) return;
+      if (AppConfig.hasTenant) {
+        final stillLive = await ApiService.instance.refreshEntitlement();
+        if (mounted && !stillLive) await AppConfig.clearTenant();
+      }
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'app startup',
+        ),
+      );
+    } finally {
+      _ready.complete();
+    }
+  }
+
+  Future<void> _openNextScreen() async {
+    await _ready.future;
     if (!mounted) return;
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => screen),
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder<void>(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const SwinamkopaOnboardingScreen(),
+        transitionDuration: Duration(milliseconds: reduced ? 0 : 300),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+            FadeTransition(
+              opacity: CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeInOut,
+              ),
+              child: child,
+            ),
+      ),
     );
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _next?.cancel();
+    _intro.dispose();
+    _ambient.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final name = AppConfig.tenantName.isNotEmpty
-        ? AppConfig.tenantName
-        : 'Svinamkopa';
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
-      ),
-      child: Scaffold(
-        backgroundColor: _wineDeep,
-        body: DecoratedBox(
-          // The launch screen's wine, warming toward the logo.
-          decoration: const BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(0, -0.18),
-              radius: 1.05,
-              colors: [Color(0xFF44483B), _wine, _wineDeep],
-              stops: [0, 0.45, 1],
-            ),
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.dark.copyWith(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: splashPaper,
+      systemNavigationBarIconBrightness: Brightness.dark,
+    ),
+    child: Scaffold(
+      backgroundColor: splashPaper,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(0, -.16),
+            radius: 1,
+            colors: [Color(0xFFFFFDF8), splashPaper, Color(0xFFEEE9DD)],
+            stops: [0, .68, 1],
           ),
-          child: SafeArea(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: FadeTransition(
-                  opacity: _fade,
-                  child: ScaleTransition(
-                    scale: _scale,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // The platform logo on its own, no ring or tile.
-                        Image.asset(
-                          StudioSeal.asset,
-                          width: 230,
-                          height: 230 / StudioSeal.aspect,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.high,
-                        ),
-                        const SizedBox(height: 36),
-                        Text(
-                          // One app serves every wedding. Before a code has
-                          // been entered there is no couple to name, so the
-                          // product is what a fresh install is greeted by.
-                          name,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontFamily: WeddingType.serif,
-                            fontSize: 38,
-                            fontWeight: FontWeight.w500,
-                            height: 1.1,
-                            letterSpacing: -0.5,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(width: 34, height: 1, color: _blush),
-                            const SizedBox(width: 10),
-                            const Icon(Icons.favorite, size: 12, color: _blush),
-                            const SizedBox(width: 10),
-                            Container(width: 34, height: 1, color: _blush),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        EmojiText(
-                          AppConfig.hasTenant
-                              ? 'WEDDING PASSPORT ✈️'
-                              : 'YOUR MOMENTS, FOREVER 💕',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontFamily: WeddingType.sans,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 4.2,
-                            color: _blush,
-                          ),
-                        ),
-                        const SizedBox(height: 48),
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.2,
-                            valueColor: const AlwaysStoppedAnimation<Color>(
-                              _blush,
-                            ),
-                            backgroundColor: Colors.white.withValues(
-                              alpha: 0.12,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+        ),
+        child: SafeArea(
+          child: Semantics(
+            label: 'Svinamkopa. Loading your wedding space.',
+            liveRegion: true,
+            child: ExcludeSemantics(
+              child: AnimatedBuilder(
+                animation: _animation,
+                builder: (context, child) => SplashBrand(
+                  intro: _intro.value,
+                  motion: _ambient.value,
+                  name: AppConfig.tenantName.trim(),
                 ),
               ),
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

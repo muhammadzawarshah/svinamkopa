@@ -1,28 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:weddingapp/app.dart';
+import 'package:weddingapp/config/app_config.dart';
+import 'package:weddingapp/screens/splash_screen.dart';
+import 'package:weddingapp/screens/studio/swinamkopa_onboarding_screen.dart';
 
 void main() {
-  testWidgets('a fresh install opens on the Svinamkopa storefront', (
-    WidgetTester tester,
+  testWidgets('the app paints its splash before moving to the introduction', (
+    tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
+    await AppConfig.clearTenant();
     await tester.pumpWidget(const WeddingApp());
-
-    // Nothing has joined a wedding yet, so the splash names the product
-    // rather than a couple.
-    expect(find.text('Svinamkopa'), findsOneWidget);
-    expect(find.text('YOUR MOMENTS, FOREVER'), findsOneWidget);
-
-    // Past the splash timer and onto the shop window. Deliberately not
-    // `pumpAndSettle`: the storefront is waiting on the server for its prices,
-    // and the spinner it shows while it waits never settles.
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pump();
-
-    expect(find.textContaining('Lasting Memories'), findsOneWidget);
-
-    // The way in for a guest holding a code sits directly under the hero,
-    // ahead of every selling section — it is why most people install this app.
-    await tester.scrollUntilVisible(find.text('Invited to a wedding?'), 220);
-    expect(find.text('Enter code'), findsOneWidget);
+    expect(find.byType(SplashScreen), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.byType(SwinamkopaOnboardingScreen), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
   });
 }

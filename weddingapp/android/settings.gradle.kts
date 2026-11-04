@@ -24,3 +24,20 @@ plugins {
 }
 
 include(":app")
+
+// Native file/share plugins declare legacy buildscript tooling. Resolve those
+// classpaths to the same toolchain already used by this application.
+gradle.beforeProject {
+    if (name in setOf("android_file_picker", "share_plus")) {
+        buildscript.configurations.configureEach {
+            resolutionStrategy.eachDependency {
+                if (requested.group == "com.android.tools.build" && requested.name == "gradle") {
+                    useVersion("9.0.1")
+                }
+                if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-gradle-plugin") {
+                    useVersion("2.3.20")
+                }
+            }
+        }
+    }
+}

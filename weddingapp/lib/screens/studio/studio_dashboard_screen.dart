@@ -1,3 +1,6 @@
+import 'organizer_workspace.dart';
+import '../../config/workspace_access.dart';
+import 'workspace_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -51,7 +54,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!platformWorkspaceRoles.contains(StudioSession.user?.role)) _load();
     // Asks for notification permission once the customer is in, not on the
     // storefront — and registers this phone for their storage and package alerts.
     PushService.instance.start();
@@ -124,9 +127,9 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       await PlatformApi.instance.deleteAccount(password);
     } on StudioException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
       return;
     }
     if (!mounted) return;
@@ -217,6 +220,9 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (platformWorkspaceRoles.contains(StudioSession.user?.role)) {
+      return const WorkspaceScreen();
+    }
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: HomeColors.surface2,
@@ -226,6 +232,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       child: Theme(
         data: HomeTheme.themeData,
         child: Scaffold(
+          drawer: const WorkspaceDrawer(),
           backgroundColor: HomeColors.surface2,
           appBar: AppBar(
             backgroundColor: HomeColors.surface2,
@@ -302,7 +309,10 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                   _ => _signOut(),
                 },
                 itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'privacy', child: Text('Privacy Policy')),
+                  PopupMenuItem(
+                    value: 'privacy',
+                    child: Text('Privacy Policy'),
+                  ),
                   PopupMenuItem(
                     value: 'terms',
                     child: Text('Terms and Conditions'),
@@ -858,12 +868,21 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
           ],
         ),
       ),
-      const SizedBox(height: 30),
-      _plansSection(
-        title: 'Packages',
-        currentPlan: null,
-        ctaLabel: 'Buy this package',
-      ),
+      if (_isOrganizerOwner) ...[
+        const SizedBox(height: 20),
+        HomeButton(
+          label: 'Credits & packages',
+          icon: Icons.credit_card_outlined,
+          expand: true,
+          onPressed: () => openWorkspace(context, 'credits'),
+        ),
+        const SizedBox(height: 20),
+        _plansSection(
+          title: 'Wedding packages',
+          currentPlan: null,
+          ctaLabel: 'Buy for a wedding',
+        ),
+      ],
     ];
   }
 
@@ -900,6 +919,17 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                   style: HomeTheme.small.copyWith(fontSize: 12),
                 ),
               ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Wedding plan and access',
+            icon: const Icon(Icons.checklist_rounded),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    OrganizerWeddingScreen(id: wedding.id, name: wedding.name),
+              ),
             ),
           ),
           IconButton(
@@ -1095,7 +1125,6 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     );
   }
 }
-
 
 /// Asks for the password before deleting an account, and pops with it.
 class _DeleteAccountDialog extends StatefulWidget {
