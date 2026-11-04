@@ -1,0 +1,37 @@
+.modal:global(.planning-dialog) {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(820px, calc(100% - 32px));
+  max-width: none;
+  min-height: 0;
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #293128;
+  font-family: var(--body), Arial, sans-serif;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 80px #0004;
+  --plan-line: #e7e6e2;
+  --plan-muted: #73756f;
+  --plan-accent: #586a52;
+}
+.modal::backdrop { background: rgb(20 30 20 / 50%); backdrop-filter: blur(3px); }
+.modal:not([open]) { display: none; }
+.modal h3 { padding-right: 36px; }
+.close { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid #e7e6e2; border-radius: 50%; background: #fff; color: #586a52; cursor: pointer; }
+.close:focus-visible { outline: 2px solid #586a52; outline-offset: 3px; }
+.close:disabled { opacity: .5; cursor: wait; }
+@media(max-width:600px) { .modal:global(.planning-dialog) { width: calc(100% - 20px); max-height: calc(100dvh - 24px); }
+}
+
+.modal:global(.planning-dialog) :global(.planning-form) { background: #f7f9f5; border: 1px solid #dce5d5; border-radius: 14px; padding: 24px; margin: 0; }
+
+@media(max-width:600px) { .modal:global(.planning-dialog) :global(.planning-form) { padding: 24px 16px; } }
+
+.modal h2 { padding-right: 36px; }
+.modal :global(.planning-form) { box-sizing: border-box; max-width: none; width: 100%; }

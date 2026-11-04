@@ -1,4 +1,5 @@
 'use client';
+import {PlanningModal} from '@/components/platform/PlanningModal';
 import {confirmUi} from '@/lib/ui-prompts';
 
 
@@ -101,6 +102,7 @@ export default function TeamPage() {
       await load();
     } catch (roleError) {
       setError(roleError instanceof Error ? roleError.message : 'Could not update their role');
+      throw roleError;
     } finally {
       setUpdatingRole(null);
     }
@@ -269,72 +271,19 @@ function StaffRoleCell({
   disabled: boolean;
   onSave: (jobRole: StaffJobRole, customJobRole?: string) => Promise<void>;
 }) {
-  const isPreset = isPresetStaffJobRole(member.jobRole);
-  const currentSelect: PresetStaffJobRole = isPreset ? (member.jobRole as PresetStaffJobRole) : 'other';
-  const currentCustom = !isPreset && member.jobRole && member.jobRole !== 'other' ? member.jobRole : '';
-
-  const [selectValue, setSelectValue] = useState<PresetStaffJobRole>(currentSelect);
-  const [customValue, setCustomValue] = useState(currentCustom);
-
-  useEffect(() => {
-    const preset = isPresetStaffJobRole(member.jobRole);
-    setSelectValue(preset ? (member.jobRole as PresetStaffJobRole) : 'other');
-    setCustomValue(!preset && member.jobRole && member.jobRole !== 'other' ? member.jobRole : '');
-  }, [member.jobRole]);
-
-  function handleSelectChange(next: PresetStaffJobRole) {
-    setSelectValue(next);
-    if (next !== 'other') {
-      void onSave(next);
-    }
-  }
-
-  function submitCustom(event: React.FormEvent) {
-    event.preventDefault();
-    const trimmed = customValue.trim();
-    if (!trimmed) return;
-    void onSave('other', trimmed);
-  }
-
-  return (
-    <div className="ot-role-cell">
-      <select
-        className="pf-select ot-role-select"
-        aria-label={`Team role for ${member.fullName || member.email}`}
-        value={selectValue}
-        disabled={disabled}
-        onChange={event => handleSelectChange(event.target.value as PresetStaffJobRole)}
-      >
-        {STAFF_JOB_ROLES.map(role => (
-          <option key={role.value} value={role.value}>
-            {role.value === 'other' && currentCustom ? `Other (${currentCustom})` : role.label}
-          </option>
-        ))}
-      </select>
-      {selectValue === 'other' && (
-        <form className="ot-custom-role-inline" onSubmit={submitCustom}>
-          <input
-            type="text"
-            className="pf-input ot-custom-role-input"
-            placeholder="Enter custom role (e.g. Makeup Artist)…"
-            maxLength={80}
-            value={customValue}
-            disabled={disabled}
-            onChange={event => setCustomValue(event.target.value)}
-            aria-label={`Custom role for ${member.fullName || member.email}`}
-          />
-          <button
-            type="submit"
-            className="pf-btn pf-btn-primary ot-custom-role-save"
-            disabled={disabled || customValue.trim().length < 2 || customValue.trim() === currentCustom}
-            title="Save custom role"
-          >
-            <Check size={14} /> Save
-          </button>
-        </form>
-      )}
-    </div>
-  );
+  const [open,setOpen]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState('');
+  const preset=isPresetStaffJobRole(member.jobRole);
+  const [value,setValue]=useState<PresetStaffJobRole>(preset?member.jobRole as PresetStaffJobRole:'other');
+  const [custom,setCustom]=useState(!preset&&member.jobRole!=='other'?member.jobRole??'':'');
+  function edit(){const preset=isPresetStaffJobRole(member.jobRole);setValue(preset?member.jobRole as PresetStaffJobRole:'other');setCustom(!preset&&member.jobRole!=='other'?member.jobRole??'':'');setError('');setOpen(true);}
+  async function submit(event:React.FormEvent){event.preventDefault();if(saving)return;setSaving(true);try{await onSave(value,value==='other'?custom.trim():undefined);setOpen(false);}catch(e){setError(e instanceof Error?e.message:'Could not save role');}finally{setSaving(false);}}
+  return <div className="ot-role-cell"><span>{staffJobRoleLabel(member.jobRole)}</span><button type="button" className="pf-btn pf-btn-sm" disabled={disabled} onClick={edit}>Edit role</button>
+   {open&&<PlanningModal title="Edit team role" onClose={()=>setOpen(false)} busy={saving||disabled}><form className="planning-form" onSubmit={submit}><h3>Edit team role</h3><p>{member.fullName||member.email}</p>
+    <label>Team role<select className="pf-select" value={value} disabled={saving||disabled} onChange={e=>setValue(e.target.value as PresetStaffJobRole)}>{STAFF_JOB_ROLES.map(role=><option key={role.value} value={role.value}>{role.label}</option>)}</select></label>
+    {value==='other'&&<label>Custom role<input className="pf-input" required minLength={2} maxLength={80} value={custom} disabled={saving||disabled} onChange={e=>setCustom(e.target.value)}/></label>}
+    {error&&<p role="alert" className="pf-error">{error}</p>}<div className="planning-actions"><button type="button" className="pf-btn" disabled={saving||disabled} onClick={()=>setOpen(false)}>Cancel</button><button className="pf-btn pf-btn-primary" disabled={saving||disabled}>Save role</button></div>
+   </form></PlanningModal>}
+  </div>;
 }
 
 function InviteStaffModal({ onInvited, onClose }: { onInvited: () => Promise<void>; onClose: () => void }) {
@@ -538,7 +487,7 @@ function WeddingAssignmentCell({
       </div>
 
       {open && (
-        <div className="ot-assign-menu">
+        <PlanningModal title="Edit wedding assignments" onClose={()=>setOpen(false)} busy={busy}><div className="ot-assign-menu planning-form" style={{position:'static',width:'100%',boxShadow:'none'}}>
           <div className="ot-assign-menu-head">
             <span>Assign weddings to {member.fullName || member.email}</span>
             <button type="button" onClick={() => setOpen(false)} className="ot-assign-close">&times;</button>
@@ -567,7 +516,7 @@ function WeddingAssignmentCell({
               })
             )}
           </div>
-        </div>
+        </div></PlanningModal>
       )}
     </div>
   );

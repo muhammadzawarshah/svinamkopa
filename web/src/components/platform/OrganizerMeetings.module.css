@@ -5,3 +5,11 @@
 .warning,.notice { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; line-height: 1.6; }.warning { background: #fcf6e9; }.notice { background: #f0f5eb; }
 .list { margin-top: 28px; display: grid; gap: 12px; }.list>h2 { font-size: 18px; margin: 0 0 4px; }.meeting { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; }.meeting>div { min-width: 0; }.meeting h3 { font-size: 15px; margin: 0 0 6px; overflow-wrap: anywhere; }.meeting p { margin: 0 0 8px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }.meeting time { font-size: 13px; line-height: 1.6; }.meeting small { color: var(--muted); }.status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; }
 @media(max-width:600px){.form { grid-template-columns: 1fr; gap: 16px; }.form input { font-size: 16px; }.actions button { width: 100%; }.meeting { align-items: flex-start; flex-direction: column; }}
+
+.calendar { margin-top: 32px; }
+
+.heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.heading button { flex-shrink: 0; }
+.modalButtons { display: flex; gap: 10px; flex-wrap: wrap; }
+
+@media(max-width:600px) { .modalButtons { width: 100%; } }

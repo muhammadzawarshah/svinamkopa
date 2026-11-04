@@ -8,6 +8,7 @@ import type { PlatformOrganization } from '@/lib/platform-session';
 import { resolveMedia } from '@/lib/config';
 import { BRANDING_UPDATED_EVENT, DEFAULT_LOGO } from '@/components/brand/WeddingLogo';
 import '@/styles/branding-page.css';
+import {PlanningModal} from './PlanningModal';
 
 export function OrganizerBrandingPanel({
   initialLogo,
@@ -18,6 +19,7 @@ export function OrganizerBrandingPanel({
   initialName?: string | null;
   onUpdated?: (org: PlatformOrganization) => void;
 }) {
+  const [modal,setModal]=useState<'logo'|'name'|null>(null);
   const [logo, setLogo] = useState(initialLogo ?? null);
   const [companyName, setCompanyName] = useState(initialName ?? '');
   const [busyLogo, setBusyLogo] = useState(false);
@@ -40,6 +42,7 @@ export function OrganizerBrandingPanel({
         : await platformApi.uploadOrganizationLogo(file!);
       setLogo(result.logoUrl);
       window.dispatchEvent(new Event(BRANDING_UPDATED_EVENT));
+      setModal(null);
       setSuccess(reset ? 'Logo reset to default.' : 'Company logo updated.');
       if (onUpdated) {
         const fresh = await platformApi.organization().catch(() => null);
@@ -71,6 +74,7 @@ export function OrganizerBrandingPanel({
       setCompanyName(updated.name);
       window.dispatchEvent(new Event(BRANDING_UPDATED_EVENT));
       setSuccess('Company name saved successfully.');
+      setModal(null);
       onUpdated?.(updated);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not update company name');
@@ -114,7 +118,8 @@ export function OrganizerBrandingPanel({
               />
             </div>
 
-            <div className="ob-logo-controls">
+            <button type="button" className="pf-btn" onClick={()=>{setError('');setModal('logo');}}>Edit logo</button>
+            {modal==='logo'&&<PlanningModal title="Edit company logo" onClose={()=>setModal(null)} busy={isBusy}><div className="planning-form"><h3>Edit company logo</h3>{error&&<p className="pf-error" role="alert">{error}</p>}<div className="ob-logo-controls">
               <div className="ob-btn-row">
                 <label className="ob-upload-btn">
                   <Upload size={14} />
@@ -149,7 +154,7 @@ export function OrganizerBrandingPanel({
                 <span className="ob-meta-badge">PNG, JPEG, WebP</span>
                 <span className="ob-meta-badge">Max 5 MB</span>
               </div>
-            </div>
+            </div></div></PlanningModal>}
           </div>
         </section>
 
@@ -165,7 +170,8 @@ export function OrganizerBrandingPanel({
             </div>
           </div>
 
-          <form onSubmit={handleNameSubmit}>
+          <p>{initialName || 'Your Business'}</p><button type="button" className="pf-btn" onClick={()=>{setCompanyName(initialName??'');setError('');setModal('name');}}>Edit company name</button>
+          {modal==='name'&&<PlanningModal title="Edit company name" onClose={()=>setModal(null)} busy={isBusy}><form className="planning-form" onSubmit={handleNameSubmit}><h3>Edit company name</h3>{error&&<p className="pf-error" role="alert">{error}</p>}
             <div className="ob-input-row">
               <div className="ob-input-field">
                 <span className="ob-input-prefix">
@@ -193,7 +199,7 @@ export function OrganizerBrandingPanel({
             <p className="ob-input-hint">
               Updates your agency brand on navigation menus, wedding invitations, and receipts.
             </p>
-          </form>
+          </form></PlanningModal>}
         </section>
       </div>
 

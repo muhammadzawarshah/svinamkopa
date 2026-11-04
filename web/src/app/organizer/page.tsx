@@ -6,6 +6,7 @@ import { weddingCalendarDate } from '@/lib/wedding-date';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, CheckCircle2, CircleDashed, ChevronRight, ClipboardList, Clock3, Timer } from 'lucide-react';
+import { PlanningModal } from '@/components/platform/PlanningModal';
 import { PlatformShell } from '@/components/platform/PlatformShell';
 import { platformApi, type PartnerSummary, type Wedding } from '@/lib/platform-api';
 import { isOrganizer, readPlatformToken, readPlatformUser, type PlatformUser } from '@/lib/platform-session';
@@ -235,7 +236,7 @@ export default function OrganizerPage() {
         )}
 
         {canCreate && partner?.canCreateWedding && showForm && (
-          <NewWeddingForm
+          <NewWeddingForm onCancel={()=>setShowForm(false)}
             onCreated={(wedding) => {
               setShowForm(false);
               router.push(`/organizer/weddings/${wedding.id}`);
@@ -374,7 +375,7 @@ function WeddingRow({ wedding, isSoonest }: { wedding: Wedding; isSoonest: boole
  * the wedding's own dashboard — asking an organiser for a venue address before
  * they can create the site would stall them at the one screen they cannot skip.
  */
-function NewWeddingForm({ onCreated }: { onCreated: (wedding: Wedding) => void }) {
+function NewWeddingForm({ onCreated, onCancel }: { onCreated: (wedding: Wedding) => void; onCancel:()=>void }) {
   const [brideName, setBride] = useState('');
   const [groomName, setGroom] = useState('');
   const [weddingDate, setDate] = useState('');
@@ -405,7 +406,7 @@ function NewWeddingForm({ onCreated }: { onCreated: (wedding: Wedding) => void }
   }
 
   return (
-    <form className="ow-card" onSubmit={submit} style={{ marginBottom: 22 }}>
+    <PlanningModal title="Create wedding" onClose={onCancel} busy={busy}><form className="ow planning-form" onSubmit={submit}>
       <h2 className="ow-h">New wedding</h2>
       <div className="ow-fields" style={{ marginTop: 18 }}>
         <div className="ow-field">
@@ -432,8 +433,8 @@ function NewWeddingForm({ onCreated }: { onCreated: (wedding: Wedding) => void }
       {error && <p className="ow-error">{error}</p>}
       <div className="ow-formfoot">
         <p className="ow-help">Used to invite the couple to their own login once the site is ready.</p>
-        <button className="ow-btn" disabled={busy}>{busy ? 'Creating the site…' : 'Create wedding'}</button>
+        <button type="button" className="ow-btn ow-btn-ghost" disabled={busy} onClick={onCancel}>Cancel</button><button className="ow-btn" disabled={busy}>{busy ? 'Creating the site…' : 'Create wedding'}</button>
       </div>
-    </form>
+    </form></PlanningModal>
   );
 }

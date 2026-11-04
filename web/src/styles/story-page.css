@@ -155,13 +155,14 @@
 .story-hero-secondary-img {
   position: relative;
   width: 100%;
-  height: 380px;
+  height: auto;
+  aspect-ratio: 1600 / 1066;
   border-radius: 12px;
   overflow: hidden;
 }
 
 .story-hero-secondary-img img {
-  object-fit: cover;
+  object-fit: contain;
 }
 
 /* Chapters Layout */
@@ -485,7 +486,7 @@
     height: 380px;
   }
   .story-hero-secondary-card {
-    display: none;
+    display: block;
   }
   .story-chapter,
   .story-chapter.is-reversed {

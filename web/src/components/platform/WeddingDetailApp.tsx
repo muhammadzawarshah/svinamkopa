@@ -1,4 +1,5 @@
 'use client';
+import {PlanningModal} from './PlanningModal';
 import {confirmUi} from '@/lib/ui-prompts';
 
 import { PlanningWorkspace } from './PlanningWorkspace';
@@ -223,6 +224,7 @@ export function WeddingDetailApp({ weddingId }: { weddingId: string }) {
               wedding={wedding}
               onCancel={() => setEditing(false)}
               onSave={saveDetails}
+              error={error}
             />
           )}
 
@@ -419,6 +421,8 @@ function ClientPanel({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   /** Which member's section list is open for editing, if any. */
+  const [inviteOpen,setInviteOpen]=useState(false);
+  const [accessLevel,setAccessLevel]=useState<AccessLevel>('view'),[accessSections,setAccessSections]=useState<string[]>([]);
   const [editingSections, setEditingSections] = useState<string | null>(null);
   const { copied, copy } = useCopy();
 
@@ -455,16 +459,17 @@ function ClientPanel({
   }
 
   async function changeAccess(userId: string, nextLevel: AccessLevel, nextSections: string[]) {
-    setError('');
+    if(busy)return false;
+    setBusy(true);setError('');
     try {
       await platformApi.setClientAccess(weddingId, userId, {
         level: nextLevel,
         sections: nextLevel === 'sections' ? nextSections : undefined,
       });
-      await onChanged();
+      await onChanged();return true;
     } catch (accessError) {
-      setError(accessError instanceof Error ? accessError.message : 'Could not change their access');
-    }
+      setError(accessError instanceof Error ? accessError.message : 'Could not change their access');return false;
+    }finally{setBusy(false);}
   }
 
   async function remove(userId: string) {
@@ -492,31 +497,8 @@ function ClientPanel({
                     <span className="ow-cell-sub">{member.email}</span>
                   </td>
                   <td>
-                    <label className="ow-sr" htmlFor={`access-${member.userId}`}>
-                      Access for {member.email ?? 'this person'}
-                    </label>
-                    <select
-                      id={`access-${member.userId}`}
-                      className="ow-select"
-                      value={member.access}
-                      onChange={(event) =>
-                        changeAccess(member.userId, event.target.value as AccessLevel, member.permissions ?? [])
-                      }
-                    >
-                      <option value="view">View only</option>
-                      <option value="sections">Some sections</option>
-                      <option value="full">Full access</option>
-                    </select>
-                    {member.access === 'sections' && (
-                      <button
-                        type="button"
-                        className="ow-linkbtn"
-                        style={{ marginTop: 6, display: 'block' }}
-                        onClick={() => setEditingSections(editingSections === member.userId ? null : member.userId)}
-                      >
-                        {(member.permissions ?? []).join(', ') || 'no sections yet'} — change
-                      </button>
-                    )}
+                    <span>{member.access==='full'?'Full access':member.access==='sections'?'Some sections':'View only'}</span>
+                    <button type="button" className="ow-linkbtn" onClick={()=>{setAccessLevel(member.access);setAccessSections(member.permissions??[]);setError('');setEditingSections(member.userId);}}>Edit access</button>
                   </td>
                   <td>
                     {member.lastLoginAt
@@ -533,11 +515,11 @@ function ClientPanel({
                 .map((member) => (
                   <tr key={`${member.userId}-sections`}>
                     <td colSpan={4}>
-                      <SectionChecklist
-                        label={`Sections ${member.fullName ?? member.email} can edit`}
-                        sections={member.permissions ?? []}
-                        onChange={(next) => changeAccess(member.userId, 'sections', next)}
-                      />
+                      <PlanningModal title="Edit wedding access" onClose={()=>setEditingSections(null)} busy={busy}><form className="ow planning-form" onSubmit={async event=>{event.preventDefault();if(await changeAccess(member.userId,accessLevel,accessSections))setEditingSections(null);}}><h3>Edit wedding access</h3><p>{member.fullName??member.email}</p>
+                      <label>Access<select className="ow-select" value={accessLevel} disabled={busy} onChange={e=>setAccessLevel(e.target.value as AccessLevel)}><option value="view">View only</option><option value="sections">Some sections</option><option value="full">Full access</option></select></label>
+                      {accessLevel==='sections'&&<SectionChecklist label="Allowed sections" sections={accessSections} onChange={setAccessSections}/>}
+                      {error&&<p className="pf-error" role="alert">{error}</p>}
+                      <div className="planning-actions"><button type="button" className="ow-btn ow-btn-ghost" disabled={busy} onClick={()=>setEditingSections(null)}>Cancel</button><button className="ow-btn" disabled={busy}>Save access</button></div></form></PlanningModal>
                     </td>
                   </tr>
                 ))}
@@ -584,7 +566,8 @@ function ClientPanel({
           They set their own password, then sign in to see this wedding — and only this wedding.
         </p>
 
-        <form onSubmit={invite} style={{ marginTop: 18 }}>
+        <button type="button" className="ow-btn" onClick={()=>setInviteOpen(true)}>Create invitation</button>
+        {inviteOpen&&<PlanningModal title="Invite to wedding" onClose={()=>setInviteOpen(false)} busy={busy}><form className="ow planning-form" onSubmit={invite}><h3>Invite to wedding</h3>
           <div className="ow-fields">
             <div className="ow-field">
               <label className="ow-label" htmlFor="inviteWho">Who is this?</label>
@@ -665,7 +648,7 @@ function ClientPanel({
             <p className="ow-help">We send them a sign-in link. It works for 30 days.</p>
             <button className="ow-btn" disabled={busy}>{busy ? 'Sending…' : 'Send invite'}</button>
           </div>
-        </form>
+        </form></PlanningModal>}
       </section>
     </>
   );
@@ -681,10 +664,12 @@ function ClientPanel({
  */
 function DetailsEditor({
   wedding,
+  error,
   onSave,
   onCancel,
 }: {
   wedding: WeddingDetail['wedding'];
+  error: string;
   onSave: (values: { name: string; weddingDate: string; clientEmail: string }) => Promise<void>;
   onCancel: () => void;
 }) {
@@ -701,7 +686,7 @@ function DetailsEditor({
   }
 
   return (
-    <form className="ow-editor" onSubmit={submit}>
+    <PlanningModal title="Edit wedding" onClose={onCancel} busy={busy}><form className="ow planning-form" onSubmit={submit}><h3>Edit wedding</h3>{error&&<p className="pf-error" role="alert">{error}</p>}
       <div className="ow-fields">
         <div className="ow-field">
           <label className="ow-label" htmlFor="weddingName">Wedding name</label>
@@ -743,6 +728,6 @@ function DetailsEditor({
           <button className="ow-btn" disabled={busy}>{busy ? 'Saving…' : 'Save details'}</button>
         </span>
       </div>
-    </form>
+    </form></PlanningModal>
   );
 }

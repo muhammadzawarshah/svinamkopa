@@ -293,7 +293,7 @@ export type TeamChatContact = {
 };
 export type TaskWedding = { id: string; name: string };
 export type InboxNotification = { id: string; tenantId: string | null; type: string; title: string; body: string; createdAt: string; readAt: string | null };
-export type OrganizerMeeting = {id:string;email:string;title:string;startsAt:string;timeZone:string;language:'en'|'lv';status:string;reminderSentAt:string|null;attempts:number;createdAt:string};
+export type OrganizerMeeting = {id:string;email:string;title:string;startsAt:string;timeZone:string;language:'en'|'lv';status:string;reminderSentAt:string|null;confirmationSentAt:string|null;confirmationRequired:boolean;confirmationAttempts:number;attempts:number;createdAt:string};
 export type MeetingInput = {requestId:string;email:string;title?:string;startsAt:string;timeZone:string;language:'en'|'lv'};
 export type TeamTask = { dueAt: string | null; overdueNotifiedAt: string | null; tenantId: string | null; weddingName: string | null; id: string; groupId?: string | null; organizerId: string; assigneeId: string; title: string; createdAt: string; completedAt: string | null; completedByUserId?: string | null; completedByName?: string | null };
 export type TeamChatHistory = { messages: TeamChatMessage[]; hasMore: boolean };

@@ -4,11 +4,11 @@ import { isEmail, isUUID } from 'class-validator';
 import { DataSource } from 'typeorm';
 import type { PlatformPrincipal } from '../auth/platform-user.decorator';
 import { MailService, type MailMessage } from '../mail/mail.service';
+import { meetingEmailHtml } from '../mail/mail.templates';
 import type { CreateMeetingDto } from './meetings.dto';
 
-export type Meeting = { id: string; email: string; title: string; startsAt: string; timeZone: string; language: 'en'|'lv'; status: string; reminderSentAt: string|null; attempts: number; createdAt: string };
-const columns = 'id,email,title,"startsAt","timeZone",language,status,"reminderSentAt",attempts,"createdAt"';
-const escape = (value: string) => value.replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]!));
+export type Meeting = { id: string; email: string; title: string; startsAt: string; timeZone: string; language: 'en'|'lv'; status: string; reminderSentAt: string|null; confirmationSentAt: string|null; confirmationRequired: boolean; confirmationAttempts: number; attempts: number; createdAt: string };
+const columns = 'id,email,title,"startsAt","timeZone",language,status,"reminderSentAt",attempts,"confirmationRequired","confirmationSentAt","confirmationAttempts","createdAt"';
 export function meetingReminder(row: Meeting & { organizerName: string }): MailMessage {
   const lv = row.language === 'lv';
   const when = new Intl.DateTimeFormat(lv ? 'lv-LV' : 'en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: row.timeZone }).format(new Date(row.startsAt));
@@ -17,7 +17,18 @@ ${row.title}
 Laiks: ${when} (${row.timeZone}).` : `You have a meeting with ${row.organizerName}.
 ${row.title}
 Time: ${when} (${row.timeZone}).`;
-  return { to: row.email, sender: 'invites', subject: `${lv ? 'Tik\u0161an\u0101s atg\u0101din\u0101jums' : 'Meeting reminder'}: ${row.organizerName}`, text, html: `<div style="font-family:Arial,sans-serif;color:#484f40;line-height:1.7"><h2>${escape(lv ? 'Tik\u0161an\u0101s atg\u0101din\u0101jums' : 'Meeting reminder')}</h2><p>${escape(text).replace(/\n/g,'<br>')}</p></div>` };
+  return { to: row.email, sender: 'invites', subject: `${lv ? 'Tik\u0161an\u0101s atg\u0101din\u0101jums' : 'Meeting reminder'}: ${row.organizerName}`, text, html: meetingEmailHtml({ ...row, reminder: true }) };
+}
+export function meetingConfirmation(row: Meeting & { organizerName: string }): MailMessage {
+  const lv = row.language === 'lv';
+  const when = new Intl.DateTimeFormat(lv ? 'lv-LV' : 'en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: row.timeZone }).format(new Date(row.startsAt));
+  const heading = lv ? 'Tikšanās apstiprinājums' : 'Meeting booking confirmation';
+  const text = lv ? `Jūsu tikšanās ar ${row.organizerName} ir rezervēta.
+${row.title}
+Datums un laiks: ${when} (${row.timeZone}).` : `Your meeting with ${row.organizerName} has been booked.
+${row.title}
+Date and time: ${when} (${row.timeZone}).`;
+  return { to: row.email, sender: 'invites', subject: `${heading}: ${row.title}`, text, html: meetingEmailHtml({ ...row, reminder: false }) };
 }
 @Injectable()
 export class MeetingsService implements OnModuleDestroy {
@@ -43,7 +54,7 @@ export class MeetingsService implements OnModuleDestroy {
     const startsAt = new Date(input.startsAt);
     if (!email || !isEmail(email) || email.length>160 || title.length>160 || !Number.isFinite(startsAt.getTime()) || !/(Z|[+-]\d{2}:\d{2})$/i.test(input.startsAt) || !['en','lv'].includes(input.language) || !isUUID(input.requestId) || !input.timeZone || input.timeZone.length>80) throw new BadRequestException('Enter a valid email, meeting time and language.');
     try { new Intl.DateTimeFormat('en', {timeZone: input.timeZone}).format(startsAt); } catch { throw new BadRequestException('Choose a valid time zone.'); }
-    return this.db.transaction(async manager => {
+    const meeting = await this.db.transaction(async manager => {
       await manager.query('SELECT id FROM organizations WHERE id=$1 FOR UPDATE',[orgId]);
       const [existing] = await manager.query('SELECT * FROM organizer_meetings WHERE "organizationId"=$1 AND "requestId"=$2',[orgId,input.requestId]);
       if (existing) {
@@ -51,9 +62,29 @@ export class MeetingsService implements OnModuleDestroy {
         return existing as Meeting;
       }
       if (startsAt.getTime()<=now.getTime()) throw new BadRequestException('Choose a meeting time in the future.');
-      const [row] = await manager.query(`INSERT INTO organizer_meetings(id,"organizationId","createdBy","requestId",email,title,"startsAt","timeZone",language)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${columns}`, [randomUUID(),orgId,user.id,input.requestId,email,title,startsAt,input.timeZone,input.language]);
+      const [row] = await manager.query(`INSERT INTO organizer_meetings(id,"organizationId","createdBy","requestId",email,title,"startsAt","timeZone",language,"confirmationRetryAt")
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING ${columns}`, [randomUUID(),orgId,user.id,input.requestId,email,title,startsAt,input.timeZone,input.language,now]);
       return row as Meeting;
+    });
+    // The booking must commit before sending. The row lock prevents concurrent
+    // retries of the same save from sending duplicate confirmations.
+    try { await this.confirm(meeting.id, now); }
+    catch (error) { this.logger.warn(`Meeting confirmation: ${String(error)}`); }
+    const [saved] = await this.db.query(`SELECT ${columns} FROM organizer_meetings WHERE id=$1`, [meeting.id]);
+    return saved as Meeting;
+  }
+  private async confirm(id: string, now: Date) {
+    if (!this.mail.configured) return 0;
+    return this.db.transaction(async manager => {
+      const [row] = await manager.query(`SELECT m.*,o.name AS "organizerName" FROM organizer_meetings m JOIN organizations o ON o.id=m."organizationId"
+        WHERE m.id=$1 AND m.status='scheduled' AND m."confirmationRequired"=true AND m."confirmationSentAt" IS NULL AND m."confirmationRetryAt"<=$2 AND o.status='active'
+        FOR UPDATE OF m`, [id,now]);
+      if (!row) return 0;
+      let sent = false;
+      try { sent = (await this.mail.send(meetingConfirmation(row))).sent; } catch { /* Retry provider failures. */ }
+      const retryAt = new Date(now.getTime()+Math.min(1800000,30000*2**Math.min(row.confirmationAttempts,6)));
+      await manager.query(`UPDATE organizer_meetings SET "confirmationSentAt"=$2,"confirmationAttempts"="confirmationAttempts"+1,"confirmationRetryAt"=$3 WHERE id=$1`, [id,sent?now:null,retryAt]);
+      return sent ? 1 : 0;
     });
   }
   async cancel(user: PlatformPrincipal, id: string, now=new Date()) {
@@ -73,6 +104,8 @@ export class MeetingsService implements OnModuleDestroy {
     if (this.running || !this.mail.configured) return 0;
     this.running=true;
     try {
+      const pending = await this.db.query(`SELECT id FROM organizer_meetings WHERE status='scheduled' AND "confirmationRequired"=true AND "confirmationSentAt" IS NULL AND "confirmationRetryAt"<=$1 ORDER BY "createdAt" LIMIT 20`, [now]);
+      for (const row of pending) await this.confirm(row.id, now);
       return await this.db.transaction(async manager=>{
         const rows=await manager.query(`SELECT m.*,o.name AS "organizerName" FROM organizer_meetings m JOIN organizations o ON o.id=m."organizationId"
           WHERE m.status='scheduled' AND m."reminderSentAt" IS NULL AND m."startsAt"<=$1 AND m."retryAt"<=$1 AND o.status='active'

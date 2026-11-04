@@ -87,7 +87,7 @@ export function ProfileApp({ scope }: { scope: 'organizer' | 'admin' }) {
               </section>
             )}
 
-            <AccountPasswordForm heading="Security" />
+            <AccountPasswordForm heading="Security" wide={scope==='organizer'} />
           </>
         )}
       </div>

@@ -27,6 +27,7 @@ const SERIF = "Georgia, 'Times New Roman', serif";
  * no fixed widths, small padding, and long links break onto the next line.
  */
 function layout(input: {
+  language?: 'en' | 'lv';
   heading: string;
   body: string;
   /** The button; a code email has none. */
@@ -50,7 +51,7 @@ function layout(input: {
     ? `<p style="margin:0;font-size:12px;color:${MUTED};word-break:break-all;">Or open: <a href="${input.ctaUrl}" style="color:${SAGE};">${input.ctaUrl}</a></p>`
     : '';
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${input.language ?? 'en'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -244,4 +245,42 @@ ${input.code}
       preheader: `${input.code} is your Svinamkopa code. It works for ${input.expiresInMinutes} minutes.`,
     }),
   };
+}
+
+/** Meeting messages use the same branded shell as invitations and account mail. */
+export function meetingEmailHtml(input: {
+  language: 'en' | 'lv';
+  reminder: boolean;
+  title: string;
+  organizerName: string;
+  startsAt: string;
+  timeZone: string;
+}): string {
+  const lv = input.language === 'lv', locale = lv ? 'lv-LV' : 'en-GB';
+  const date = new Date(input.startsAt);
+  const day = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: input.timeZone }).format(date);
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: input.timeZone }).format(date);
+  const heading = input.reminder
+    ? (lv ? 'Tikšanās atgādinājums' : 'Meeting reminder')
+    : (lv ? 'Tikšanās ir rezervēta' : 'Your meeting is booked');
+  const lead = input.reminder
+    ? (lv ? `Atgādinājums par tikšanos ar ${input.organizerName}.` : `A reminder for your meeting with ${input.organizerName}.`)
+    : (lv ? `Jūsu tikšanās ar ${input.organizerName} ir apstiprināta.` : `Your meeting with ${input.organizerName} is confirmed.`);
+  const details = [
+    [lv ? 'Tikšanās' : 'Meeting', input.title],
+    [lv ? 'Organizators' : 'Organiser', input.organizerName],
+    [lv ? 'Datums' : 'Date', day],
+    [lv ? 'Laiks' : 'Time', time],
+    [lv ? 'Laika josla' : 'Time zone', input.timeZone],
+  ];
+  return layout({
+    language: input.language,
+    heading,
+    body: `<p style="margin:0 0 16px;">${escape(lead)}</p>` +
+      `<div style="padding:4px 14px;border:1px solid ${LINE};border-radius:10px;background:${PAGE};">` +
+      details.map(([label, value]) => `<p style="margin:12px 0;overflow-wrap:anywhere;"><span style="display:block;font-size:12px;color:${MUTED};">${escape(label)}</span><strong style="font-size:15px;font-weight:600;color:${INK};">${escape(value)}</strong></p>`).join('') + '</div>',
+    note: lv ? 'Ja vēlaties mainīt tikšanās laiku, sazinieties ar organizatoru.' : 'To change your meeting, please contact your organiser.',
+    footer: lv ? 'Jūs saņemat šo e-pastu, jo organizators rezervēja jums tikšanos platformā Svinamkopa.' : 'You are receiving this because an organiser booked a meeting with you on Svinamkopa.',
+    preheader: `${input.title} — ${day}, ${time} (${input.timeZone}).`,
+  });
 }
