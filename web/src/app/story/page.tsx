@@ -8,7 +8,8 @@ import { MarketingFooter } from '@/components/marketing/MarketingFooter';
 import { LandingLangProvider, LandingLangToggle, LandingStoreButtons } from '@/components/marketing/LandingLang';
 import { LandingHeaderActions } from '@/components/marketing/SessionNav';
 import { isLang, LANG_COOKIE, type Lang } from '@/lib/i18n';
-import { LANDING_COPY, LANDING_DEFAULT_LANG, LANDING_LANG_COOKIE } from '@/lib/landing-i18n';
+import { applyLandingOverrides, LANDING_COPY, LANDING_DEFAULT_LANG, LANDING_LANG_COOKIE } from '@/lib/landing-i18n';
+import { loadLandingOverrides } from '@/lib/landing-copy-server';
 import { STORY_DATA } from '@/lib/story-page-data';
 import '@/styles/landing.css';
 import '@/styles/landing-sage.css';
@@ -25,9 +26,11 @@ export default async function OurStoryPage() {
   const cookieLang = cookieStore.get(LANDING_LANG_COOKIE)?.value ?? cookieStore.get(LANG_COOKIE)?.value;
   const lang: Lang = isLang(cookieLang) ? cookieLang : LANDING_DEFAULT_LANG;
   const content = STORY_DATA[lang === 'lv' ? 'lv' : 'en'];
+  const overrides = (await loadLandingOverrides())[lang];
+  const copy = applyLandingOverrides(LANDING_COPY[lang], overrides);
 
   return (
-    <LandingLangProvider lang={lang}>
+    <LandingLangProvider lang={lang} overrides={overrides}>
       <div className="lp sage-home story-page" id="top" lang={lang} data-no-translate="true">
         {/* Header matching landing page */}
         <LandingHeader>
@@ -204,7 +207,7 @@ export default async function OurStoryPage() {
           </section>
         </main>
 
-        <MarketingFooter copy={LANDING_COPY[lang].footer} />
+        <MarketingFooter copy={copy.footer} />
       </div>
     </LandingLangProvider>
   );

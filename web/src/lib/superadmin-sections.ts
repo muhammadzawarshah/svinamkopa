@@ -16,7 +16,9 @@ export const ADMIN_SECTIONS = {
   logins:        { label: 'Sign-in activity',  eyebrow: 'Manage',        title: 'Sign-in activity',   desc: 'Every authentication attempt — watch for repeated failures.' },
   notifications: { label: 'Notifications',     eyebrow: 'Manage',        title: 'Notifications',      desc: 'Send an announcement to customers\' apps and inboxes.' },
   packages:      { label: 'Packages & rates',  eyebrow: 'Configuration', title: 'Packages & rates',   desc: 'Set public prices. Changes go live on save; existing customers keep their agreed rate.' },
-  images:        { label: 'Website images',    eyebrow: 'Configuration', title: 'Website images',     desc: 'The photographs shown on /pricing. Replace without a deploy.' },
+  translations:  { label: 'Translations',      eyebrow: 'Configuration', title: 'Translations',       desc: 'Every Latvian translation the site uses. Fix any wrong one here — your correction is used everywhere and the AI never changes it again.' },
+  images:        { label: 'Website images',    eyebrow: 'Configuration', title: 'Website images',     desc: 'The photographs on the home page and the sign-in pages. Replace without a deploy.' },
+  landing:       { label: 'Home page text',    eyebrow: 'Content',       title: 'Home page text',     desc: 'Every piece of text on the home page, in English and Latvian.' },
 } as const;
 
 export type AdminSection = keyof typeof ADMIN_SECTIONS;

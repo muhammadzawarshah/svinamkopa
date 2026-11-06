@@ -15,7 +15,8 @@ import { SiteLoader } from '@/components/marketing/SiteLoader';
 import { HeroSessionCta, LandingHeaderActions, LandingHeroCta } from '@/components/marketing/SessionNav';
 import { LandingLangProvider, LandingLangToggle, LandingStoreButtons } from '@/components/marketing/LandingLang';
 import { isLang, LANG_COOKIE, type Lang } from '@/lib/i18n';
-import { LANDING_COPY, LANDING_DEFAULT_LANG, LANDING_LANG_COOKIE } from '@/lib/landing-i18n';
+import { applyLandingOverrides, LANDING_COPY, LANDING_DEFAULT_LANG, LANDING_LANG_COOKIE } from '@/lib/landing-i18n';
+import { loadLandingOverrides } from '@/lib/landing-copy-server';
 import '@/styles/landing.css';
 import '@/styles/landing-sage.css';
 import '@/styles/marketing-typography.css';
@@ -67,13 +68,13 @@ async function photoSources(): Promise<(key: string, fallback?: string) => strin
 
 
 export default async function PricingPage() {
-  const photo = await photoSources();
+  const [photo, overrides] = await Promise.all([photoSources(), loadLandingOverrides()]);
   const cookieStore = await cookies();
   const cookieLang = cookieStore.get(LANDING_LANG_COOKIE)?.value ?? cookieStore.get(LANG_COOKIE)?.value;
   const lang: Lang = isLang(cookieLang) ? cookieLang : LANDING_DEFAULT_LANG;
-  const c = LANDING_COPY[lang];
+  const c = applyLandingOverrides(LANDING_COPY[lang], overrides[lang]);
   return (
-    <LandingLangProvider lang={lang}>
+    <LandingLangProvider lang={lang} overrides={overrides[lang]}>
     <SiteLoader label={lang === 'lv' ? 'Ielādē…' : 'Loading…'} />
     {/* The landing page carries its own LV/EN copy, so the site-wide AI translator leaves it alone. */}
     <div className="lp sage-home" id="top" lang={lang} data-no-translate="true">
@@ -104,8 +105,8 @@ export default async function PricingPage() {
           </div>
           {/* The phones photo runs to the page edge and melts into the cream on its left and bottom. */}
           <div className="sage-hero-scene">
-            <Image
-              src="/marketing/landing/hero-phones.webp"
+            <PhotoImage
+              src={photo('landing-hero', '/marketing/landing/hero-phones.webp')}
               alt={c.hero.phonesAlt}
               fill
               sizes="(max-width: 960px) 100vw, 64vw"
@@ -124,8 +125,8 @@ export default async function PricingPage() {
           <div className="sage-container sage-story-grid">
             <div className="sage-story-art">
               <div className="sage-arch">
-                <Image
-                  src="/marketing/wedding/couple-laughing-bw.webp"
+                <PhotoImage
+                  src={photo('story', '/marketing/wedding/couple-laughing-bw.webp')}
                   alt="Black and white photo of the bride and groom laughing as they walk across the lawn"
                   fill
                   sizes="(max-width: 700px) 75vw, 36vw"

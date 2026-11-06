@@ -1,29 +1,35 @@
 'use client';
 
-import { createContext, useContext, useTransition, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppleIcon } from '@/components/SiteHeader';
 import { useLang, writeSiteLangCookies } from '@/components/LanguageProvider';
 import { LANGS, type Lang } from '@/lib/i18n';
-import { LANDING_COPY, LANDING_DEFAULT_LANG, type LandingCopy } from '@/lib/landing-i18n';
+import { applyLandingOverrides, LANDING_COPY, LANDING_DEFAULT_LANG, type LandingCopy } from '@/lib/landing-i18n';
 
 // Store listings, set per deployment once the apps are published.
 const APP_STORE_URL = process.env.NEXT_PUBLIC_APP_STORE_URL ?? 'https://www.apple.com/app-store/';
 const PLAY_STORE_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL ?? 'https://play.google.com/store/apps';
 
-const Ctx = createContext<Lang>(LANDING_DEFAULT_LANG);
+const Ctx = createContext<{ lang: Lang; copy: LandingCopy }>({ lang: LANDING_DEFAULT_LANG, copy: LANDING_COPY[LANDING_DEFAULT_LANG] });
 
-/** The landing page's language, read from its own cookie on the server. */
-export function LandingLangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
-  return <Ctx.Provider value={lang}>{children}</Ctx.Provider>;
+/**
+ * The landing page's language, read from its own cookie on the server, and
+ * the super admin's text changes for that language (plain strings, so they
+ * can cross from the server page to these client components).
+ */
+export function LandingLangProvider({ lang, overrides, children }: { lang: Lang; overrides?: Record<string, string>; children: ReactNode }) {
+  const copy = useMemo(() => applyLandingOverrides(LANDING_COPY[lang], overrides), [lang, overrides]);
+  const value = useMemo(() => ({ lang, copy }), [lang, copy]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export function useLandingLang(): Lang {
-  return useContext(Ctx);
+  return useContext(Ctx).lang;
 }
 
 export function useLandingCopy(): LandingCopy {
-  return LANDING_COPY[useContext(Ctx)];
+  return useContext(Ctx).copy;
 }
 
 const NAMES: Record<Lang, string> = { en: 'English', lv: 'Latviešu' };

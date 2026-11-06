@@ -679,7 +679,31 @@
 .pf-menu-divider { height: 1px; background: var(--sa-line); margin: 4px 0; }
 
 /* ---- dialog / modal ---------------------------------------------------- */
+/* Dialogs are portalled to <body>, outside .pf and .pf-admin, so they bring
+   their own colour tokens. Without these the dialog had no background and the
+   primary button no colour — it read as a faded, see-through box. */
 .pf-dialog-backdrop {
+  --pf-bg: var(--paper);
+  --pf-panel: var(--surface);
+  --pf-panel-2: var(--surface-2);
+  --pf-line: var(--line);
+  --pf-text: var(--ink);
+  --pf-muted: var(--muted);
+  --pf-accent: var(--rose);
+  --pf-accent-soft: var(--rose-wash);
+  --pf-good: var(--green);
+  --pf-bad: var(--red);
+  --pf-radius: var(--radius);
+  --sa-surface: var(--surface);
+  --sa-line: var(--line);
+  --sa-text: var(--ink);
+  --sa-muted: var(--muted);
+  --sa-gold: var(--rose);
+  --sa-bad: var(--red);
+  --sa-bad-s: var(--red-wash);
+  --sa-bad-l: rgba(192, 69, 63, .3);
+  color: var(--ink);
+  font-family: var(--body);
   position: fixed;
   inset: 0;
   z-index: 300;
@@ -706,10 +730,13 @@
 @keyframes sa-slide-up { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .pf-dialog { animation: none; } }
 
-.pf-dialog-title { font-size: 18px; font-weight: 700; margin: 0 0 10px; color: var(--sa-text); }
+.pf-dialog-title { font-family: var(--display); font-size: 26px; font-weight: 500; line-height: 1.2; margin: 0 0 10px; color: var(--sa-text); }
 .pf-dialog-body  { font-size: 14px; color: var(--sa-muted); line-height: 1.6; margin: 0 0 18px; }
 .pf-dialog-body strong { color: var(--sa-text); }
 .pf-dialog-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.pf-dialog-actions .pf-btn { min-height: 38px; padding: 8px 18px; border-radius: 10px; font-weight: 600; }
+.pf-dialog-actions .pf-btn-danger { background: var(--red); border-color: var(--red); color: #fff; }
+.pf-dialog-actions .pf-btn-danger:hover { filter: brightness(.92); background: var(--red); }
 
 /* Slug confirm input */
 .pf-dialog-slug-prompt { font-size: 13px; color: var(--sa-muted); margin: 14px 0 6px; }

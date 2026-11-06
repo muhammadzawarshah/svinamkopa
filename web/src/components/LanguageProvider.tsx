@@ -48,7 +48,46 @@ const lastTranslatedAttrs = new WeakMap<Element, Map<string, string>>();
 const TRANSLATABLE_ATTRS = ['placeholder', 'title', 'aria-label'] as const;
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA']);
 
+// --- Super admin corrections ---
+// Fixed translations a super admin has set in the console. They win over both
+// the built-in dictionary and the AI. A correction can be keyed by the English
+// text or by the wrong Latvian text the page showed, so any text can be fixed.
+const corrections: Record<Lang, Map<string, string>> = { en: new Map(), lv: new Map() };
+const correctionsLoaded = new Set<Lang>();
+
+async function loadCorrections(lang: Lang): Promise<boolean> {
+  if (correctionsLoaded.has(lang)) return false;
+  correctionsLoaded.add(lang);
+  try {
+    const res = await fetch(`${API_URL}/translation/corrections?lang=${lang}`);
+    if (!res.ok) return false;
+    const data = (await res.json()) as Record<string, string>;
+    const map = corrections[lang];
+    map.clear();
+    for (const [source, translated] of Object.entries(data ?? {})) {
+      if (typeof translated === 'string' && translated.trim()) map.set(source.trim(), translated);
+    }
+    return map.size > 0;
+  } catch {
+    correctionsLoaded.delete(lang);
+    return false;
+  }
+}
+
+/** The correction for `text`, with its own leading/trailing spaces kept. */
+function applyCorrection(lang: Lang, text: string): string | null {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const fixed = corrections[lang].get(trimmed);
+  if (fixed === undefined) return null;
+  const start = text.indexOf(trimmed);
+  return `${text.slice(0, start)}${fixed}${text.slice(start + trimmed.length)}`;
+}
+
 // --- AI Dynamic Translation Cache & Batch Queue ---
+// v3: translations stored before the new translation rules are not reused.
+const AI_SESSION_PREFIX = 'ai_trans_v3_';
+const AI_BATCH_SIZE = 60;
 const aiMemoryCache = new Map<string, string>();
 const pendingNodes = new Map<string, Set<Text>>();
 let batchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -58,7 +97,7 @@ function getCachedAiTranslation(lang: Lang, text: string): string | null {
   const key = `${lang}::${text.trim()}`;
   if (aiMemoryCache.has(key)) return aiMemoryCache.get(key)!;
   try {
-    const stored = sessionStorage.getItem(`ai_trans_${key}`);
+    const stored = sessionStorage.getItem(`${AI_SESSION_PREFIX}${key}`);
     if (stored) {
       aiMemoryCache.set(key, stored);
       return stored;
@@ -73,7 +112,7 @@ function setCachedAiTranslation(lang: Lang, text: string, translation: string) {
   const key = `${lang}::${text.trim()}`;
   aiMemoryCache.set(key, translation);
   try {
-    sessionStorage.setItem(`ai_trans_${key}`, translation);
+    sessionStorage.setItem(`${AI_SESSION_PREFIX}${key}`, translation);
   } catch {}
 }
 
@@ -84,6 +123,7 @@ function needsAiTranslation(lang: Lang, text: string): boolean {
   if (trimmed.length < 2) return false;
   if (/^[\d\s.,:/–—\-+@#*()_\[\]]+$/.test(trimmed)) return false;
   if (/^https?:\/\//i.test(trimmed)) return false;
+  if (corrections[lang].has(trimmed)) return false;
 
   // Known English UI phrases: the dictionary renders them in Latvian, and in English they are already right.
   if (translateUiText('lv', trimmed) !== trimmed) return false;
@@ -134,12 +174,19 @@ async function flushAiTranslationBatch(lang: Lang) {
   }
 
   if (!textsToTranslate.length) return;
+  // The page address tells the AI where the text is shown (dashboard, guest page, …).
+  const context = typeof window !== 'undefined' ? `Page ${window.location.pathname}` : undefined;
+  for (let start = 0; start < textsToTranslate.length; start += AI_BATCH_SIZE) {
+    await translateBatch(lang, textsToTranslate.slice(start, start + AI_BATCH_SIZE), keyToText, context);
+  }
+}
 
+async function translateBatch(lang: Lang, textsToTranslate: string[], keyToText: Map<string, string>, context?: string) {
   try {
     const res = await fetch(`${API_URL}/translation/translate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ texts: textsToTranslate, targetLang: lang }),
+      body: JSON.stringify({ texts: textsToTranslate, targetLang: lang, context }),
     });
 
     if (!res.ok) return;
@@ -160,7 +207,7 @@ async function flushAiTranslationBatch(lang: Lang) {
               if (currentSource && currentSource.trim() === orig) {
                 const leading = currentSource.slice(0, currentSource.indexOf(orig));
                 const trailing = currentSource.slice(currentSource.indexOf(orig) + orig.length);
-                const finalVal = `${leading}${translated}${trailing}`;
+                const finalVal = applyCorrection(lang, `${leading}${translated}${trailing}`) ?? `${leading}${translated}${trailing}`;
                 lastTranslatedTextNodes.set(node, finalVal);
                 if (node.nodeValue !== finalVal) {
                   node.nodeValue = finalVal;
@@ -212,6 +259,9 @@ function applyTextNodeTranslation(textNode: Text, lang: Lang) {
     queueAiTranslation(lang, source, textNode);
   }
 
+  // 0. A super admin correction wins over everything, keyed by the original or the shown text.
+  nextValue = applyCorrection(lang, source) ?? applyCorrection(lang, nextValue) ?? nextValue;
+
   lastTranslatedTextNodes.set(textNode, nextValue);
   if (textNode.nodeValue !== nextValue) {
     textNode.nodeValue = nextValue;
@@ -244,7 +294,8 @@ function applyElementAttrTranslation(el: Element, lang: Lang) {
       origMap.set(attr, source);
     }
 
-    const nextValue = lang === 'lv' ? translateUiText('lv', source) : source;
+    const base = lang === 'lv' ? translateUiText('lv', source) : source;
+    const nextValue = applyCorrection(lang, source) ?? applyCorrection(lang, base) ?? base;
     lastMap.set(attr, nextValue);
     if (current !== nextValue) {
       el.setAttribute(attr, nextValue);
@@ -303,6 +354,10 @@ export function LanguageProvider({ initial, children }: { initial: Lang; childre
     if (typeof document === 'undefined' || !document.body) return;
     document.documentElement.lang = lang;
     translateSubtree(document.body, lang);
+    let active = true;
+    void loadCorrections(lang).then((changed) => {
+      if (changed && active && document.body) translateSubtree(document.body, lang);
+    });
     const translateTitle = () => {
       const node = document.head.querySelector('title')?.firstChild;
       if (node?.nodeType === Node.TEXT_NODE) applyTextNodeTranslation(node as Text, lang);
@@ -338,7 +393,7 @@ export function LanguageProvider({ initial, children }: { initial: Lang; childre
       attributeFilter: [...TRANSLATABLE_ATTRS],
     });
 
-    return () => { observer.disconnect(); titleObserver.disconnect(); };
+    return () => { active = false; observer.disconnect(); titleObserver.disconnect(); };
   }, [lang, pathname]);
 
   function setLang(next: Lang) {

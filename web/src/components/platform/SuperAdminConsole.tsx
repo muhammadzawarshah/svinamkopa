@@ -8,6 +8,9 @@ import {
   CreditCard,
   LayoutDashboard,
   MessageCircle,
+  FileText,
+  Image as ImageIcon,
+  Languages,
   ShieldCheck,
   Users,
   type LucideIcon,
@@ -26,6 +29,8 @@ import { LoginsPanel } from './LoginsPanel';
 import { PackagesPanel } from './PackagesPanel';
 import { PaymentsPanel } from './PaymentsPanel';
 import { NotificationsPanel } from './NotificationsPanel';
+import { TranslationsPanel } from './TranslationsPanel';
+import { LandingCopyPanel } from './LandingCopyPanel';
 import { ChatWorkspace } from './TeamChatApp';
 import { platformApi, TEAM_CHAT_UNREAD_CHANGED } from '@/lib/platform-api';
 import { readPlatformUser, type PlatformUser } from '@/lib/platform-session';
@@ -33,12 +38,13 @@ import { ADMIN_SECTIONS, adminSectionHref, isAdminSection, type AdminSection } f
 
 const ICONS: Partial<Record<AdminSection, LucideIcon>> = {
   overview: LayoutDashboard, sales: BadgeDollarSign, marketing: Users, finance: CreditCard,
-  accounts: Users, messages: MessageCircle, logins: ShieldCheck,
+  accounts: Users, messages: MessageCircle, logins: ShieldCheck, translations: Languages, landing: FileText, images: ImageIcon,
 };
 const NAV_GROUPS: { label: string; links: { section: AdminSection; label: string }[] }[] = [
   { label: 'Dashboard', links: [{ section: 'overview', label: 'Overview' }] },
   { label: 'Business', links: [{ section: 'sales', label: 'Sales' }, { section: 'marketing', label: 'Marketing' }, { section: 'finance', label: 'Finance' }] },
   { label: 'Workspace', links: [{ section: 'accounts', label: 'Customers' }, { section: 'messages', label: 'Messages' }] },
+  { label: 'Content', links: [{ section: 'landing', label: 'Home page text' }, { section: 'images', label: 'Website images' }, { section: 'translations', label: 'Translations' }] },
   { label: 'Security', links: [{ section: 'logins', label: 'Sign-in activity' }] },
 ];
 
@@ -177,6 +183,8 @@ export function SuperAdminConsole({ section }: { section: AdminSection }) {
             {section === 'notifications' && <NotificationsPanel />}
             {section === 'packages'      && <PackagesPanel />}
             {section === 'images'        && <SiteImagesPanel />}
+            {section === 'translations'  && <TranslationsPanel />}
+            {section === 'landing'       && <LandingCopyPanel />}
           </div>
         </div>
       </div>

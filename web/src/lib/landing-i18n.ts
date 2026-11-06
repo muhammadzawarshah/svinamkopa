@@ -237,7 +237,7 @@ const lv: LandingCopy = {
       'Taču mēs zinājām arī to, ka mūsu vīzijai jāsniedzas tālāk par pašu kāzu dienu.',
       'Kāzas sastāv no tūkstošiem mazu mirkļu — laimes asarām, smiekliem, sirsnīgiem solījumiem un atmiņām, kurās dalāmies ar mīļotajiem cilvēkiem. Diena paiet, bet tās nozīme paliek ar mums mūžīgi.',
       'Mēs ticam, ka šie mirkļi ir pelnījuši īpašu vietu, kur dzīvot tālāk.',
-      'Tāpēc mūsu platforma apvieno skaistu kāzu radīšanas ceļu ar atmiņu saglabāšanas prieku. Vieta, kur kāzu organizatori var radīt neaizmirstamas svinības, un pāri var atgriezties pie savām dārgajām atmiņām, atkal izjust tā brīža emocijas un pārdzīvot mirkļus, kas padarīja viņu dienu unikālu, — visa mūža garumā.',
+      'Tāpēc mūsu platforma apvieno skaistu kāzu radīšanas ceļu ar atmiņu saglabāšanas prieku. Vieta, kur kāzu organizatori var radīt neaizmirstamas svinības, un pāri var atgriezties pie savām dārgajām atmiņām, atkal izjust tā brīža emocijas un no jauna izdzīvot mirkļus, kas padarīja viņu dienu unikālu, — visa mūža garumā.',
       'Tas, kas sākās kā risinājums mūsu pašu kāzām, ir izaudzis par vīziju padarīt kāzu plānošanu patīkamāku, svinības — neaizmirstamākas un atmiņas — mūžīgas.',
       'Jo mēs ticam, ka kāzu plānošanai jābūt skaistam ceļojumam, katrs mīlas stāsts ir pelnījis neaizmirstamas svinības, un ceļā radītās atmiņas nekad nedrīkst aizmirst.',
     ],
@@ -344,3 +344,80 @@ const lv: LandingCopy = {
 };
 
 export const LANDING_COPY: Record<Lang, LandingCopy> = { en, lv };
+
+// ---- Super admin edits ------------------------------------------------------
+// The text above is what the product ships with. A super admin can replace any
+// piece of it from the console; only the changed fields are stored, keyed by
+// their path (`hero.title1`, `faq.items.2.a`). A field with no change shows the
+// shipped text, so restoring the original is simply removing the change.
+
+/** Text with a number or word filled in at runtime; edited with a {placeholder}. */
+const TEMPLATE_PARAMS: Record<string, string> = {
+  'packages.save': 'percent',
+  'packages.notAvailableAs': 'cycle',
+  'packages.storage': 'gb',
+};
+
+export type LandingField = {
+  /** Path into the copy, e.g. `hero.title1`. */
+  key: string;
+  /** The shipped text; for templates, with its {placeholder}. */
+  value: string;
+  /** For templates, the placeholder the text must keep, e.g. `{percent}`. */
+  placeholder?: string;
+};
+
+/** Every editable piece of text in `copy`, in page order. */
+export function landingFields(copy: LandingCopy): LandingField[] {
+  const fields: LandingField[] = [];
+  const walk = (value: unknown, path: string) => {
+    if (typeof value === 'string') fields.push({ key: path, value });
+    else if (typeof value === 'function') {
+      const param = TEMPLATE_PARAMS[path];
+      if (!param) return;
+      const placeholder = `{${param}}`;
+      fields.push({ key: path, value: String((value as (arg: string) => string)(placeholder)), placeholder });
+    } else if (Array.isArray(value)) value.forEach((item, index) => walk(item, `${path}.${index}`));
+    else if (value && typeof value === 'object') {
+      for (const [key, item] of Object.entries(value)) walk(item, path ? `${path}.${key}` : key);
+    }
+  };
+  walk(copy, '');
+  return fields;
+}
+
+/**
+ * `copy` with the super admin's changes applied. Unknown paths, wrong types
+ * and empty text are ignored, so a stale or bad change can never break the
+ * page; it just shows the shipped text.
+ */
+export function applyLandingOverrides(copy: LandingCopy, overrides?: Record<string, string> | null): LandingCopy {
+  if (!overrides || !Object.keys(overrides).length) return copy;
+  const clone = (value: unknown): unknown =>
+    Array.isArray(value) ? value.map(clone)
+      : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clone(v)]))
+        : value;
+  const result = clone(copy) as Record<string, unknown>;
+  for (const [path, text] of Object.entries(overrides)) {
+    if (typeof text !== 'string' || !text.trim()) continue;
+    const parts = path.split('.');
+    let parent: Record<string, unknown> | unknown[] | undefined = result;
+    for (const part of parts.slice(0, -1)) {
+      const next: unknown = (parent as Record<string, unknown>)[part];
+      parent = next && typeof next === 'object' ? (next as Record<string, unknown>) : undefined;
+      if (!parent) break;
+    }
+    if (!parent) continue;
+    const last = parts[parts.length - 1];
+    const current = (parent as Record<string, unknown>)[last];
+    if (typeof current === 'string') (parent as Record<string, unknown>)[last] = text;
+    else if (typeof current === 'function' && TEMPLATE_PARAMS[path]) {
+      const placeholder = `{${TEMPLATE_PARAMS[path]}}`;
+      if (!text.includes(placeholder)) continue;
+      (parent as Record<string, unknown>)[last] = (arg: string | number) => text.split(placeholder).join(String(arg));
+    }
+  }
+  return result as LandingCopy;
+}
+
+export type LandingOverrides = Record<Lang, Record<string, string>>;

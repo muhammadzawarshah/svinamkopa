@@ -10,3 +10,4 @@ export * from './login-event.entity';
 export * from './site-asset.entity';
 export * from './password-reset.entity';
 export * from './auth-code.entity';
+export * from './landing-copy.entity';

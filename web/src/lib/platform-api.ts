@@ -392,7 +392,17 @@ async function request<T>(path: string, init?: RequestInit & { auth?: boolean })
 
 export type StorageSummary = { usedBytes:number; reservedBytes:number; limitBytes:number|null; remainingBytes:number|null; configured:boolean; canDownload:boolean; trialDays:number; eventLimit:null };
 export type WeddingDateAlert = { id:string; tenantId:string; weddingName:string; oldDate:string; newDate:string; createdAt:string; readAt:string|null };
+export type TranslationEntry = { hash:string; lang:'en'|'lv'; source:string; translated:string; origin:'ai'|'admin'; updatedBy:string|null; createdAt:string; updatedAt:string };
+export type TranslationPage = { rows:TranslationEntry[]; total:number; page:number; pageSize:number; corrected:number };
+export type LandingCopyChange = string | null;
 export const platformApi = {
+  landingCopy: () => request<{ en: Record<string, string>; lv: Record<string, string> }>('/platform/landing-copy', { auth: false, cache: 'no-store' }),
+  saveLandingCopy: (lang: 'en'|'lv', changes: Record<string, LandingCopyChange>) => request<{ en: Record<string, string>; lv: Record<string, string> }>(`/platform/landing-copy/${lang}`, { method: 'PUT', body: JSON.stringify({ changes }) }),
+  translations: (filters: { lang: 'en'|'lv'; search?: string; origin?: 'ai'|'admin'|''; page?: number }, signal?: AbortSignal) => request<TranslationPage>(`/translation/admin/entries?${query({ lang: filters.lang, search: filters.search, origin: filters.origin, page: filters.page, pageSize: 50 })}`, { signal, cache: 'no-store' }),
+  correctTranslation: (lang: 'en'|'lv', source: string, translated: string) => request<TranslationEntry>('/translation/admin/entries', { method: 'POST', body: JSON.stringify({ lang, source, translated }) }),
+  updateTranslation: (hash: string, translated: string) => request<TranslationEntry>(`/translation/admin/entries/${hash}`, { method: 'PATCH', body: JSON.stringify({ translated }) }),
+  retranslate: (hash: string) => request<TranslationEntry>(`/translation/admin/entries/${hash}/retranslate`, { method: 'POST' }),
+  deleteTranslation: (hash: string) => request<{ ok: true }>(`/translation/admin/entries/${hash}`, { method: 'DELETE' }),
   businessDashboard: (kind: DashboardKind, filters: { from: string; to: string; currency: string }, signal?: AbortSignal) => request<BusinessReport>(`/platform/admin/dashboards/${kind}?${new URLSearchParams(filters)}`, { signal, cache: 'no-store' }),
   workspaceTheme: (signal?: AbortSignal) => request<{ colors: WorkspaceColors | null }>('/platform/workspace-theme', { signal, cache: 'no-store' }),
   saveWorkspaceTheme: (colors: WorkspaceColors) => request<{ colors: WorkspaceColors }>('/platform/workspace-theme', { method: 'PATCH', body: JSON.stringify({ colors }) }),

@@ -123,7 +123,7 @@ export const STORY_DATA: Record<'lv' | 'en', StoryPageContent> = {
           'Taču mēs zinājām arī to, ka mūsu vīzijai jāsniedzas tālāk par pašu kāzu dienu.',
           'Kāzas sastāv no tūkstošiem mazu mirkļu — laimes asarām, smiekliem, sirsnīgiem solījumiem un atmiņām, kurās dalāmies ar mīļotajiem cilvēkiem. Diena paiet, bet tās nozīme paliek ar mums mūžīgi.',
           'Mēs ticam, ka šie mirkļi ir pelnījuši īpašu vietu, kur dzīvot tālāk.',
-          'Tāpēc mūsu platforma apvieno skaistu kāzu radīšanas ceļu ar atmiņu saglabāšanas prieku. Vieta, kur kāzu organizatori var radīt neaizmirstamas svinības, un pāri var atgriezties pie savām dārgajām atmiņām, atkal izjust tā brīža emocijas un pārdzīvot mirkļus, kas padarīja viņu dienu unikālu, — visa mūža garumā.',
+          'Tāpēc mūsu platforma apvieno skaistu kāzu radīšanas ceļu ar atmiņu saglabāšanas prieku. Vieta, kur kāzu organizatori var radīt neaizmirstamas svinības, un pāri var atgriezties pie savām dārgajām atmiņām, atkal izjust tā brīža emocijas un no jauna izdzīvot mirkļus, kas padarīja viņu dienu unikālu, — visa mūža garumā.',
         ],
         quote: 'Mēs palīdzam radīt maģiju. Jūs saglabājat atmiņas. Mūžīgi.',
         primaryImage: {

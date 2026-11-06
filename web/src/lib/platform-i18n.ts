@@ -8,7 +8,7 @@ import type { Lang } from './i18n';
 export const EN_TO_LV_PHRASES: Record<string, string> = {
   'Wedding budgets': 'K\u0101zu bud\u017eeti',
   'Meetings': 'Tik\u0161an\u0101s',
-  "Early Birds": "Agr\u0101 pieteik\u0161an\u0101s",
+  "Early Birds": "Early Birds",
   // Brand & Shell
   'Your moments, forever': 'Jūsu mirkļi, mūžīgi',
   'Your wedding. Our passion.': 'Jūsu kāzas. Mūsu sirdslieta.',
@@ -85,7 +85,7 @@ export const EN_TO_LV_PHRASES: Record<string, string> = {
   'Other': 'Cits',
   'Full planning and day-of coordination': 'Pilna plānošana un kāzu dienas koordinēšana',
   'Ceremony, portraits and candid photo coverage': 'Ceremonijas, portretu un mirkļu fotografēšana',
-  'Ceremony film, speeches and highlight reels': 'Ceremonijas video, runas un labāko mirkļu rullīši',
+  'Ceremony film, speeches and highlight reels': 'Ceremonijas video, runas un labāko mirkļu īsie video',
   'Florals, tables, lighting and styling': 'Ziedi, galdu klājums, apgaismojums un stils',
   'Announcements, music cues and guest flow': 'Paziņojumi, mūzikas vadība un viesu plūsma',
   'Venue setup, catering and guest care': 'Norises vietas iekārtošana, ēdināšana un viesu aprūpe',

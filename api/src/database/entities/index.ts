@@ -10,4 +10,5 @@ export * from './visitor-preview.entity';
 export * from './carousel-slide.entity';
 export * from './payment-method.entity';
 export * from './translation-cache.entity';
+export * from './translation-entry.entity';
 export * from './memory-reaction.entity';

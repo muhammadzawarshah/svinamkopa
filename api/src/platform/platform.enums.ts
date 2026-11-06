@@ -123,17 +123,19 @@ export const TRIAL_DAYS = 2;
  * it — the page reads the same list.
  */
 export const MARKETING_SLOTS = [
-  { key: 'hero', label: 'Hero background', hint: 'Wide and warm, with the subject on the right — the headline covers the left half.' },
-  { key: 'couple', label: 'Invitation card', hint: 'The couple, close crop. Shown at 4:3.' },
-  { key: 'detail', label: 'Features detail', hint: 'Tall portrait shot — hands, rings, flowers, mehndi.' },
-  { key: 'venue', label: 'Behind the pricing', hint: 'Wide venue or decor. Dimmed to about 7%, so contrast barely matters.' },
-  { key: 'closing', label: 'Closing invitation', hint: 'The emotional one — dancing, sparklers, the send-off.' },
+  { key: 'landing-hero', label: 'Top of the home page', hint: 'The big picture beside the headline (today: two phones with roses and rings). Wide, subject on the right; it fades into the cream background on the left.' },
+  { key: 'story', label: '“Our story” photo', hint: 'The arched photo next to “Memories that last forever”. Portrait.' },
+  { key: 'detail', label: 'Gallery — large photo', hint: 'The tall photo in the “Moments that last forever” gallery. Also in the slideshow.' },
+  { key: 'ribbon-2', label: 'Gallery — top right', hint: 'Small gallery photo. Also in the slideshow.' },
+  { key: 'venue', label: 'Gallery — bottom right and closing', hint: 'Small gallery photo, the slideshow, and the large background behind “Your day deserves to be remembered”.' },
+  { key: 'hero', label: 'Slideshow photo 1', hint: 'First photo in the “All the moments. All the love.” slideshow.' },
+  { key: 'ribbon-1', label: 'Slideshow photo 2', hint: 'Slideshow and “More beautiful moments”.' },
+  { key: 'ribbon-3', label: 'Slideshow photo 3', hint: 'Slideshow and “More beautiful moments”.' },
+  { key: 'ribbon-4', label: 'Slideshow photo 4', hint: 'Slideshow.' },
+  { key: 'ribbon-5', label: 'Slideshow photo 5', hint: 'Slideshow and “More beautiful moments”.' },
   { key: 'auth', label: 'Sign-in panel', hint: 'Tall portrait, shown beside the sign-in and create-account forms. Text sits over the top and bottom, so keep the middle busy and the ends calm.' },
-  { key: 'ribbon-1', label: 'Ribbon 1', hint: 'Square. All five should be crops from one wedding, same colour grade.' },
-  { key: 'ribbon-2', label: 'Ribbon 2', hint: 'Square.' },
-  { key: 'ribbon-3', label: 'Ribbon 3', hint: 'Square.' },
-  { key: 'ribbon-4', label: 'Ribbon 4', hint: 'Square.' },
-  { key: 'ribbon-5', label: 'Ribbon 5', hint: 'Square.' },
+  { key: 'couple', label: 'Invitation card (not used now)', hint: 'Not shown anywhere on the current site.' },
+  { key: 'closing', label: 'Closing invitation (not used now)', hint: 'Not shown anywhere on the current site.' },
 ] as const;
 
 export type MarketingSlot = (typeof MARKETING_SLOTS)[number]['key'];

@@ -108,6 +108,22 @@ export class AppModule implements OnApplicationBootstrap {
         'translated text NOT NULL, ' +
         '"createdAt" timestamptz NOT NULL DEFAULT now())',
     );
+    // Stored translations with their source text, so a super admin can see and
+    // correct them. Corrections (origin = 'admin') are never overwritten by the AI.
+    await this.dataSource.query(
+      'CREATE TABLE IF NOT EXISTS translation_entries (' +
+        'hash varchar(64) PRIMARY KEY, ' +
+        'lang varchar(8) NOT NULL, ' +
+        'source text NOT NULL, ' +
+        'translated text NOT NULL, ' +
+        "origin varchar(16) NOT NULL DEFAULT 'ai', " +
+        '"updatedBy" varchar(160), ' +
+        '"createdAt" timestamptz NOT NULL DEFAULT now(), ' +
+        '"updatedAt" timestamptz NOT NULL DEFAULT now())',
+    );
+    await this.dataSource.query(
+      'CREATE INDEX IF NOT EXISTS translation_entries_lang_origin ON translation_entries (lang, origin)',
+    );
     // Emoji reactions on guest memories (per memory, emoji, device).
     await this.dataSource.query(
       'CREATE TABLE IF NOT EXISTS memory_reactions (' +
@@ -352,6 +368,16 @@ export class AppModule implements OnApplicationBootstrap {
         'id uuid PRIMARY KEY DEFAULT uuid_generate_v4(), ' +
         'key varchar(32) NOT NULL UNIQUE, ' +
         'url varchar NOT NULL, ' +
+        '"updatedBy" varchar, ' +
+        '"updatedAt" timestamptz NOT NULL DEFAULT now())',
+    );
+    // Landing page text changed by the platform owner; absent rows use the shipped text.
+    await this.dataSource.query(
+      'CREATE TABLE IF NOT EXISTS landing_copy (' +
+        'id varchar(120) PRIMARY KEY, ' +
+        'lang varchar(8) NOT NULL, ' +
+        'key varchar(100) NOT NULL, ' +
+        'value text NOT NULL, ' +
         '"updatedBy" varchar, ' +
         '"updatedAt" timestamptz NOT NULL DEFAULT now())',
     );

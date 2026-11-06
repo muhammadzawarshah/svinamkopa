@@ -7,11 +7,29 @@ import { ConfirmDialog } from './ConfirmDialog';
 // Dimensions we advertise per slot — for client-side display only.
 // The server validates; these are a courtesy hint shown on the card.
 const SLOT_DIMS: Record<string, string> = {
+  'landing-hero': '2000 × 1200',
+  story:     '900 × 1200',
   hero:      '1920 × 1080',
   couple:    '800 × 1000',
   gallery_1: '1200 × 800',
   gallery_2: '1200 × 800',
   gallery_3: '1200 × 800',
+};
+
+// What the home page shows when a slot has no upload (see app/pricing/page.tsx),
+// so the preview matches what visitors actually see.
+const SHIPPED_IMAGE: Record<string, string> = {
+  'landing-hero': '/marketing/landing/hero-phones.webp',
+  story:      '/marketing/wedding/couple-laughing-bw.webp',
+  detail:     '/marketing/wedding/bride-by-lake.webp',
+  'ribbon-2': '/marketing/wedding/dance-by-lake.webp',
+  venue:      '/marketing/wedding/twirl-by-lake.webp',
+  hero:       '/marketing/wedding/couple-embrace.webp',
+  'ribbon-1': '/marketing/wedding/couple-laughing.webp',
+  'ribbon-3': '/marketing/wedding/couple-swings.webp',
+  'ribbon-4': '/marketing/wedding/couple-rowing-boat.webp',
+  'ribbon-5': '/marketing/wedding/twirl-by-lake.webp',
+  auth:       '/marketing/landing/hero-sage-hd.webp',
 };
 
 const MAX_FILE_BYTES = 12 * 1024 * 1024; // 12 MB
@@ -159,7 +177,7 @@ function SlotCard({
   onReset: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const preview = slot.url ?? `/marketing/${slot.key}.jpg`;
+  const preview = slot.url ?? SHIPPED_IMAGE[slot.key] ?? `/marketing/${slot.key}.jpg`;
 
   return (
     <div className="pf-card pf-image-slot">
