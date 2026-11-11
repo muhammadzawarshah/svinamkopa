@@ -44,7 +44,7 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
       final account = await _api.me();
       if (account.user.role != 'organizer_owner') {
         throw const StudioException(
-          'Sign in with the main organizer account to buy wedding credits.',
+          'Sign in with the main organizer account to subscribe to a monthly plan.',
         );
       }
       final checkout = object(
@@ -106,7 +106,7 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            'Wedding credits for your business',
+            'Monthly plans for your business',
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w600,
@@ -175,14 +175,16 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    '${package['credits']} wedding credits',
+                    package['unlimited'] == true
+                        ? 'Unlimited weddings'
+                        : '${package['credits']} weddings every month',
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 5),
-                  const Text('One-time purchase', style: StudioTheme.small),
+                  const Text('Billed monthly · cancel any time', style: StudioTheme.small),
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: _buying || package['price'] == null
@@ -193,7 +195,7 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
                       foregroundColor: Colors.white,
                       minimumSize: const Size(double.infinity, 50),
                     ),
-                    child: Text(_buying ? 'Please wait...' : 'Choose package'),
+                    child: Text(_buying ? 'Please wait...' : 'Subscribe monthly'),
                   ),
                 ],
               ),
@@ -207,7 +209,7 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
               ),
             ),
           const Text(
-            'A wedding\'s first qualifying package purchase returns 1 credit. Extra credits are added after payment is confirmed.',
+            'Each month adds your plan\'s wedding credits. A wedding\'s first qualifying package purchase returns 1 credit.',
             style: StudioTheme.small,
           ),
         ],

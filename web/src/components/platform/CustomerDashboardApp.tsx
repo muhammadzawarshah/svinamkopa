@@ -54,7 +54,7 @@ export function CustomerDashboardApp({ view }: { view: CustomerDashboardView }) 
   const [guestCode, setGuestCode] = useState<string | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [cycle, setCycle] = useState<BillingCycle>('yearly');
+  const [cycle, setCycle] = useState<BillingCycle>('monthly');
   const [canPurchase, setCanPurchase] = useState(false);
   const [managedByOrganizer, setManaged] = useState(false);
   const [permissions, setPermissions] = useState<string[] | null>(null);

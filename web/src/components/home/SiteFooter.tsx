@@ -41,7 +41,7 @@ export function SiteFooter({ overview, lang = 'en' }: { overview: WeddingOvervie
           </div>
         </div>
         <div className="story-footer-signoff"><span>{t(lang, 'footer.sharedMemories')}</span><a href="#top">{t(lang, 'footer.backToTop')}<ArrowUp size={15} aria-hidden="true" /></a></div>
-        <div className="story-footer-bottom"><p>{t(lang, 'footer.madeWithLove')}</p><nav aria-label={t(lang, 'footer.legal')}><Link href="/terms-and-conditions">{t(lang, 'footer.terms')}</Link><Link href="/community-guidelines">{t(lang, 'footer.guidelines')}</Link></nav></div>
+        <div className="story-footer-bottom"><p>{t(lang, 'footer.madeWithLove')}</p><nav aria-label={t(lang, 'footer.legal')}><Link href="/help">Support</Link><Link href="/privacy-policy">Privacy Policy</Link><Link href="/terms-and-conditions">{t(lang, 'footer.terms')}</Link><Link href="/community-guidelines">{t(lang, 'footer.guidelines')}</Link></nav></div>
       </div>
     </footer>
   );

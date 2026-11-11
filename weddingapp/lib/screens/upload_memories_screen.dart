@@ -63,7 +63,7 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
       _message = null;
     });
 
-    // 1) Upload the actual file so an admin can preview it before approving.
+    // 1) Upload the actual photo or video.
     final uploaded = await ApiService.instance.uploadGuestMedia(_picked!.path);
     if (uploaded == null) {
       if (!mounted) return;
@@ -75,7 +75,7 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
       return;
     }
 
-    // 2) Create the moderation record pointing at the uploaded file.
+    // 2) Create the memory record pointing at the uploaded file.
     final uploadId = await ApiService.instance.createUpload(
       guestName: name,
       caption: caption,
@@ -85,8 +85,7 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
       fileUrl: uploaded.url,
     );
 
-    // Remember this upload on the device so the guest sees their own pending
-    // memory in the wall until an admin approves it.
+    // Remember this upload so the guest can see it while the wall refreshes.
     if (uploadId != null) {
       await MyUploads.add(
         MyUpload(
@@ -117,7 +116,7 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
       _submitting = false;
       _refresh++;
       _message = uploadId != null
-          ? 'Memory sent to the couple. Everyone will see it once they approve it. 🎉'
+          ? 'Memory uploaded! It is now visible in the gallery and memories feed. 🎉'
           : 'The file was uploaded but could not be saved. Please try again.';
     });
   }
@@ -155,9 +154,8 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
                   const SectionTitle(
                     title: 'Share your memories',
                     subtitle:
-                        'Choose your photos or videos. The couple review each one, '
-                        'and once approved it joins the gallery and the memories '
-                        'feed.',
+                        'Choose a photo or video to share. Your memory will appear '
+                        'in the gallery and memories feed after uploading.',
                   ),
                   const SizedBox(height: 16),
                   TextField(
@@ -200,7 +198,7 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
                           )
                         : const Icon(Icons.cloud_upload),
                     label: Text(
-                      _submitting ? 'Uploading...' : 'Submit for Approval',
+                      _submitting ? 'Uploading...' : 'Upload memory',
                     ),
                   ),
                   if (_message != null) ...[
@@ -209,7 +207,7 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
                       _message!,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: _message!.startsWith('Memory submitted')
+                        color: _message!.startsWith('Memory uploaded!')
                             ? WeddingColors.green
                             : WeddingColors.red,
                         fontWeight: FontWeight.w700,

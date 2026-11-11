@@ -1,4 +1,5 @@
-import { IsEnum, IsNumber, IsOptional, Max, Min, IsInt, IsString, MaxLength, MinLength, IsUUID, NotEquals } from 'class-validator';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, ValidateNested, IsEnum, IsNumber, IsOptional, Max, Min, IsInt, IsString, MaxLength, MinLength, IsUUID, NotEquals } from 'class-validator';
 import { BillingCycle, PlanKey, TenantStatus } from '../platform.enums';
 
 export class SetAccountStatusDto {
@@ -28,4 +29,20 @@ export class AdjustOrganizerCreditsDto {
   @IsInt() expectedBalance!: number;
   @IsUUID() requestId!: string;
   @IsString() @MinLength(1) @MaxLength(240) note!: string;
+}
+
+export class DiscountTierDto {
+  @IsInt({ message: 'Paid weddings must be a whole number' }) @Min(1) @Max(100000) minPaidWeddings!: number;
+  @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(100) discountPercent!: number;
+}
+
+/** Platform-wide partner discounts (super admin). */
+export class PartnerDiscountSettingsDto {
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Use a percentage like 10 or 12.5' }) @Min(0) @Max(100) coupleDiscountPercent!: number;
+  @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => DiscountTierDto) tiers!: DiscountTierDto[];
+}
+
+/** Per-organiser couple discount; null returns to the platform default. */
+export class SetCoupleDiscountDto {
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(100) percent!: number | null;
 }

@@ -1,4 +1,4 @@
-import { IsBoolean, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 
 export class UpdateOrganizerPackageDto {
   @IsOptional() @IsString() @Length(1, 80) name?: string;
@@ -8,6 +8,10 @@ export class UpdateOrganizerPackageDto {
   @IsOptional() @IsString() @Length(3, 3) currency?: string;
   @IsOptional() @IsBoolean() active?: boolean;
   @IsOptional() @IsBoolean() featured?: boolean;
+  /** Unlimited weddings while the plan is live (no credit per wedding). */
+  @IsOptional() @IsBoolean() unlimited?: boolean;
+  /** Share of the organiser's couples' payments taken off the next monthly fee. */
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(100) referralPercent?: number;
 }
 export class BuyOrganizerPackageDto {
   @IsUUID() packageId!: string;

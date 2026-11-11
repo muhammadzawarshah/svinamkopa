@@ -40,6 +40,12 @@ export class OrganizationEntity {
    * already been earned.
    */
   @Column({ type: 'int', default: 0 }) commissionRate!: number;
+  /**
+   * Discount, in basis points, that couples of this organiser's weddings get
+   * on their own packages. Null falls back to the platform-wide default the
+   * super-admin sets in `partner_discount_settings`.
+   */
+  @Column({ type: 'int', nullable: true }) coupleDiscountRate?: number | null;
   /** Suspending an organisation takes every wedding it owns dark with it. */
   @Column({ type: 'varchar', default: TenantStatus.Active }) status!: TenantStatus;
   @CreateDateColumn() createdAt!: Date;

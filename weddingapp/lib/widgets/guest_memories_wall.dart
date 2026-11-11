@@ -90,7 +90,9 @@ class _GuestMemoriesWallState extends State<GuestMemoriesWall> {
   void didUpdateWidget(covariant GuestMemoriesWall oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.refreshToken != widget.refreshToken) {
-      setState(() => _future = _load());
+      // didUpdateWidget is followed by build, so replacing the future here
+      // needs no setState callback (and must not return a Future from one).
+      _future = _load();
     }
   }
 

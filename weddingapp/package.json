@@ -1,5 +1,5 @@
 {
-  "name": "aija-abhi-wedding-platform",
+  "name": "Svinamkopa",
   "private": true,
   "workspaces": ["apps/*"],
   "scripts": {

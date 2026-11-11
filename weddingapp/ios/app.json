@@ -1,0 +1,26 @@
+{
+  "name": "Svinamkopa",
+  "bundleIdentifier": "lv.svinamkopa.app",
+  "version": "1.0.0",
+  "buildNumber": "1",
+  "minimumIOSVersion": "15.0",
+  "platform": "iOS",
+  "devices": [
+    "iPhone",
+    "iPad"
+  ],
+  "apiBaseUrl": "https://svinamkopa.lv/api",
+  "websiteUrl": "https://svinamkopa.lv",
+  "description": "Wedding planning, guest photo and video memories, and an organiser workspace.",
+  "photoLibraryUsageDescription": "Svinamkopa uses your photo library so you can choose photos and videos to share with the wedding.",
+  "usesNonExemptEncryption": false,
+  "privacyManifest": "Runner/PrivacyInfo.xcprivacy",
+  "appleDeveloperTeamId": null,
+  "appStoreConnectAppId": null,
+  "configurationSources": {
+    "nameAndPermissions": "Runner/Info.plist",
+    "bundleIdentifierAndMinimumIOS": "Runner.xcodeproj/project.pbxproj",
+    "versionAndBuildNumber": "../pubspec.yaml"
+  },
+  "note": "Reference metadata. Flutter and Xcode use the configurationSources listed above. Apple account IDs must be supplied by the account owner."
+}

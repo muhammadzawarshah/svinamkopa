@@ -3,7 +3,8 @@ import { DataSource, EntityManager } from 'typeorm';
 import { PaymentEntity, SubscriptionEntity } from '../entities';
 import { BillingCycle, PaymentStatus, PlanKey, SubscriptionStatus, TenantStatus, TRIAL_DAYS } from '../platform.enums';
 
-export const INITIAL_WEDDING_CREDITS = 5;
+/** Free weddings every new organiser starts with. */
+export const INITIAL_WEDDING_CREDITS = 2;
 
 @Injectable()
 export class PartnerCreditsService {
@@ -23,6 +24,13 @@ export class PartnerCreditsService {
     return rows[0].status;
   }
 
+  /** True while the organiser's live monthly plan is an unlimited one. */
+  async unlimited(manager: Pick<EntityManager, 'query'>, organizationId: string): Promise<boolean> {
+    const rows = await manager.query(`SELECT 1 FROM organizer_subscriptions s JOIN organizer_packages p ON p.id=s."packageId"
+      WHERE s."organizationId"=$1 AND s.status IN ('active','past_due') AND p.unlimited=true LIMIT 1`, [organizationId]);
+    return rows.length > 0;
+  }
+
   async balance(manager: EntityManager, organizationId: string): Promise<number> {
     const [row] = await manager.query('SELECT COALESCE(SUM(amount),0)::int AS balance FROM organizer_credit_history WHERE "organizationId"=$1', [organizationId]);
     return row.balance;
@@ -36,7 +44,8 @@ export class PartnerCreditsService {
         WHERE "organizationId"=$1 ORDER BY "createdAt" DESC,id DESC LIMIT 100`, [organizationId]);
       const [totals] = await manager.query(`SELECT COUNT(*) FILTER (WHERE reason='referral')::int AS referrals,
         COUNT(*) FILTER (WHERE reason='wedding')::int AS "creditsUsed" FROM organizer_credit_history WHERE "organizationId"=$1`, [organizationId]);
-      return { balance, initialCredits: INITIAL_WEDDING_CREDITS, ...totals, canCreateWedding: balance > 0 && status === TenantStatus.Active, history };
+      const unlimited = await this.unlimited(manager, organizationId);
+      return { balance, unlimited, initialCredits: INITIAL_WEDDING_CREDITS, ...totals, canCreateWedding: (unlimited || balance > 0) && status === TenantStatus.Active, history };
     });
   }
 
@@ -70,12 +79,16 @@ export class PartnerCreditsService {
   async createWedding<T>(organizationId: string, provision: (manager: EntityManager) => Promise<{ tenantId: string; result: T }>): Promise<T> {
     return this.db.transaction(async manager => {
       await this.lock(manager, organizationId);
-      if (await this.balance(manager, organizationId) <= 0) {
-        throw new ForbiddenException('You have no wedding credits left. Buy a credit package or refer a paying couple to earn another credit. Existing weddings remain accessible.');
+      // Unlimited plans (Studio, Agency) create weddings without spending credits.
+      const unlimited = await this.unlimited(manager, organizationId);
+      if (!unlimited && await this.balance(manager, organizationId) <= 0) {
+        throw new ForbiddenException('You have no wedding credits left. Subscribe to a monthly plan, wait for your next monthly credits, or refer a paying couple to earn another credit. Existing weddings remain accessible.');
       }
       const { tenantId, result } = await provision(manager);
-      await manager.query(`INSERT INTO organizer_credit_history ("organizationId","entryKey",amount,reason,"tenantId")
-        VALUES ($1,$2,-1,'wedding',$3)`, [organizationId, `wedding:${tenantId}`, tenantId]);
+      if (!unlimited) {
+        await manager.query(`INSERT INTO organizer_credit_history ("organizationId","entryKey",amount,reason,"tenantId")
+          VALUES ($1,$2,-1,'wedding',$3)`, [organizationId, `wedding:${tenantId}`, tenantId]);
+      }
       return result;
     });
   }

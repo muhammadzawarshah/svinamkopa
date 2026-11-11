@@ -50,12 +50,12 @@ export class BillingController {
   @UseGuards(PlatformAuthGuard)
   @Get('quote')
   async quote(@CurrentUser() user: PlatformPrincipal, @Query() query: QuoteDto) {
-    const { price, credit, amount, currency } = await this.billing.quote(
+    const { price, discount, discountRate, credit, amount, currency } = await this.billing.quote(
       await this.billableTenant(user, query.tenantId),
       query.planKey,
       query.billingCycle,
     );
-    return { price, credit, amount, currency };
+    return { price, discount, discountPercent: discountRate / 100, credit, amount, currency };
   }
 
   /** Starts a purchase and returns the hosted checkout URL to redirect to. */

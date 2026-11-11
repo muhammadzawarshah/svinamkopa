@@ -1,7 +1,9 @@
 import { Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AccountsAccess, PlatformAccountsGuard } from '../auth/platform-business.guard';
 import { BillingCycle, PaymentStatus } from '../platform.enums';
-import { AdjustOrganizerCreditsDto, GrantAccountPlanDto, SetAccountStatusDto, SetCommissionDto } from './platform-admin.dto';
+import { AdjustOrganizerCreditsDto, GrantAccountPlanDto, PartnerDiscountSettingsDto, SetAccountStatusDto, SetCommissionDto, SetCoupleDiscountDto } from './platform-admin.dto';
+import { PartnerDiscountsService } from '../partners/partner-discounts.service';
+import { OrganizerPackagesService } from '../partners/organizer-packages.service';
 import { NotFoundException } from '@nestjs/common';
 import { PlatformAdminService } from './platform-admin.service';
 import { PartnerCreditsService } from '../partners/partner-credits.service';
@@ -21,7 +23,8 @@ function toInt(value?: string): number | undefined {
 @Controller('platform/admin')
 @UseGuards(PlatformAccountsGuard)
 export class PlatformAdminController {
-  constructor(private readonly admin: PlatformAdminService, private readonly credits: PartnerCreditsService) {}
+  constructor(private readonly admin: PlatformAdminService, private readonly credits: PartnerCreditsService,
+    private readonly discounts: PartnerDiscountsService, private readonly organizerPackages: OrganizerPackagesService) {}
 
   @Get('overview')
   overview() {
@@ -75,7 +78,11 @@ export class PlatformAdminController {
   async organization(@Param('id', ParseUUIDPipe) id: string) {
     const detail = await this.admin.organizationDetail(id);
     if (!detail) throw new NotFoundException('Organiser account not found');
-    return detail;
+    const [discounts, subscription] = await Promise.all([
+      this.discounts.organizationSummary(id),
+      this.organizerPackages.subscription(id),
+    ]);
+    return { ...detail, discounts, subscription };
   }
 
   /** Suspending takes every wedding this organiser runs offline with them. */
@@ -91,6 +98,25 @@ export class PlatformAdminController {
   @Patch('organizations/:id/commission')
   setOrganizationCommission(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SetCommissionDto) {
     return this.admin.setOrganizationCommission(id, dto.commissionPercent);
+  }
+
+  /** Organiser tier discounts and the default couple discount. */
+  @Get('partner-discounts')
+  partnerDiscounts() { return this.discounts.settings(); }
+
+  @Patch('partner-discounts')
+  updatePartnerDiscounts(@Body() dto: PartnerDiscountSettingsDto) { return this.discounts.updateSettings(dto); }
+
+  /** Couple discount for weddings this organiser created. */
+  @Patch('organizations/:id/couple-discount')
+  setCoupleDiscount(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SetCoupleDiscountDto) {
+    return this.discounts.setOrganizationCoupleDiscount(id, dto.percent ?? null);
+  }
+
+  /** End an organiser's monthly plan immediately. */
+  @Post('organizations/:id/subscription/cancel')
+  cancelOrganizerSubscription(@Param('id', ParseUUIDPipe) id: string) {
+    return this.organizerPackages.adminCancel(id);
   }
 
   @Get('organizations/:id/credits')

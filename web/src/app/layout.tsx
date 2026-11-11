@@ -24,6 +24,9 @@ const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', wei
 export const metadata: Metadata = {
   title: 'Svinamkopa',
   description: 'Wedding websites and shared guest memories, for every couple.',
+  // The site translates itself (LV/EN). Browser auto-translate would rewrite the
+  // LV button to "EN" and fight our own translation, so it is switched off.
+  other: { google: 'notranslate' },
 };
 
 export const viewport: Viewport = {
@@ -37,7 +40,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const initialRole = cookieStore.get('platform-role')?.value;
   const lang: Lang = isLang(cookieLang) ? cookieLang : LANDING_DEFAULT_LANG;
   return (
-    <html lang={lang}>
+    <html lang={lang} translate="no">
       <body className={`${serif.variable} ${sans.variable} ${fraunces.variable}`}>
         <LanguageProvider initial={lang}>
           <WeddingLogoProvider><SubscriberNavigationGuard initialRole={initialRole}><AccessGate>{children}</AccessGate><SupportAssistant /></SubscriberNavigationGuard></WeddingLogoProvider>

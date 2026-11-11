@@ -204,10 +204,10 @@ export default function OrganizerPage() {
           <div className="ow-head-actions">
             {canCreate && partner && (
               <details className="ow-credits">
-                <summary>{partner.balance} wedding {partner.balance === 1 ? 'credit' : 'credits'}</summary>
+                <summary>{partner.unlimited ? 'Unlimited weddings' : `${partner.balance} wedding ${partner.balance === 1 ? 'credit' : 'credits'}`}</summary>
                 <div className="ow-credit-panel">
                   <h2>Credit history</h2>
-                  <Link href="/organizer/credits" className="ow-linkbtn">Buy credits</Link>
+                  <Link href="/organizer/credits" className="ow-linkbtn">Monthly plan</Link>
                   <p>{partner.creditsUsed} used &middot; {partner.referrals} referrals</p>
                   <div className="ow-credit-table">
                     <table>
@@ -215,7 +215,7 @@ export default function OrganizerPage() {
                       <tbody>{partner.history.map(entry => (
                         <tr key={entry.id}>
                           <td>{new Date(entry.createdAt).toLocaleDateString()}</td>
-                          <td>{{ initial: 'Welcome credits', wedding: 'Wedding created', referral: 'Couple referral', refund: 'Referral refund', purchase: 'Credit package purchased', purchase_refund: 'Credit package refunded', admin_adjustment: 'Admin adjustment' }[entry.reason]}</td>
+                          <td>{{ initial: 'Welcome credits', wedding: 'Wedding created', referral: 'Couple referral', refund: 'Referral refund', purchase: 'Credit package purchased', purchase_refund: 'Credit package refunded', admin_adjustment: 'Admin adjustment', subscription: 'Monthly plan credits', subscription_refund: 'Monthly payment refunded' }[entry.reason]}</td>
                           <td>{entry.amount > 0 ? '+' : ''}{entry.amount}</td>
                         </tr>
                       ))}</tbody>
@@ -232,7 +232,7 @@ export default function OrganizerPage() {
 
         {error && <p className="ow-error" role="alert">{error}</p>}
         {canCreate && partner && !partner.canCreateWedding && (
-          <p className="ow-sub" role="status">No credits left. Buy a credit package or refer a paying couple to earn one.</p>
+          <p className="ow-sub" role="status">No credits left. Subscribe to a monthly plan or refer a paying couple to earn one.</p>
         )}
 
         {canCreate && partner?.canCreateWedding && showForm && (

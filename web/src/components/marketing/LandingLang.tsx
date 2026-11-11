@@ -52,7 +52,8 @@ export function LandingLangToggle() {
   }
 
   return (
-    <div className="lph-lang" role="group" aria-label={copy.nav.language} data-no-translate="true">
+    <div className="lph-lang notranslate" role="group" aria-label={copy.nav.language} data-no-translate="true"
+      translate="no">
       {order.map((code) => (
         <button
           key={code}

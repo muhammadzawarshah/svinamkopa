@@ -1,6 +1,7 @@
 import { OrganizerPackagesController } from '../partners/organizer-packages.controller';
 import { OrganizerPackagesService } from '../partners/organizer-packages.service';
 import { PartnerCreditsService } from '../partners/partner-credits.service';
+import { PartnerDiscountsService } from '../partners/partner-discounts.service';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
@@ -25,7 +26,7 @@ import { SubscriptionsService } from './subscriptions.service';
     }),
   ],
   controllers: [BillingController, OrganizerPackagesController],
-  providers: [OrganizerPackagesService, PartnerCreditsService, BillingService, SubscriptionsService, StripeProvider, PayPalProvider],
-  exports: [PartnerCreditsService, BillingService, SubscriptionsService],
+  providers: [OrganizerPackagesService, PartnerCreditsService, PartnerDiscountsService, BillingService, SubscriptionsService, StripeProvider, PayPalProvider],
+  exports: [PartnerCreditsService, PartnerDiscountsService, OrganizerPackagesService, BillingService, SubscriptionsService],
 })
 export class BillingModule {}

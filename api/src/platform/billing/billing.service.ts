@@ -1,5 +1,6 @@
 import { PartnerCreditsService } from '../partners/partner-credits.service';
-import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { PartnerDiscountsService } from '../partners/partner-discounts.service';
+import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
@@ -28,6 +29,7 @@ export class BillingService implements OnModuleInit {
     private readonly paypal: PayPalProvider,
     private readonly config: ConfigService,
     private readonly partnerCredits: PartnerCreditsService,
+    @Optional() private readonly partnerDiscounts?: PartnerDiscountsService,
   ) {}
 
   /**
@@ -100,7 +102,16 @@ export class BillingService implements OnModuleInit {
       if (current.currency !== plan.currency) credit = 0;
     }
 
-    const amount = price - credit;
+    // Couples who came through an organiser get the partner discount the
+    // super-admin set (per organiser, else the platform default).
+    const referral = this.partnerDiscounts ? await this.partnerDiscounts.coupleDiscountRate(tenantId) : { organizationId: null, rate: 0 };
+    const discountRate = referral.rate;
+    const discount = discountRate > 0 ? Math.round((price * discountRate) / 10_000) : 0;
+
+    const amount = price - discount - credit;
+    if (amount < MIN_CHARGE && credit === 0 && discount > 0) {
+      throw new BadRequestException('Your organizer discount covers this package. Please contact support to activate it.');
+    }
     // Card networks will not take a charge below roughly half a unit, and a
     // switch worth less than what is left is a downgrade better made at renewal.
     if (amount < MIN_CHARGE) {
@@ -108,7 +119,7 @@ export class BillingService implements OnModuleInit {
         'Your current package still covers more than this one costs. You can switch when it ends.',
       );
     }
-    return { plan, price, credit, amount, currency: plan.currency };
+    return { plan, price, discount, discountRate, credit, amount, currency: plan.currency };
   }
 
   /**
@@ -123,7 +134,7 @@ export class BillingService implements OnModuleInit {
     billingCycle: BillingCycle;
     provider: PaymentProvider;
   }) {
-    const { plan, price, credit, amount } = await this.quote(input.tenantId, input.planKey, input.billingCycle);
+    const { plan, price, discount, discountRate, credit, amount } = await this.quote(input.tenantId, input.planKey, input.billingCycle);
 
     // The subscription records the package's full value — that is what a later
     // switch credits against — while the payment records what was charged.
@@ -132,7 +143,9 @@ export class BillingService implements OnModuleInit {
       planKey: plan.key,
       billingCycle: input.billingCycle,
       provider: input.provider,
-      amount: price,
+      // Net of the partner discount, so a later switch credits what the
+      // package was actually worth to this couple.
+      amount: price - discount,
       currency: plan.currency,
     });
 
@@ -141,9 +154,10 @@ export class BillingService implements OnModuleInit {
     const commission = await this.commissionFor(input.tenantId, amount);
 
     const label = `${plan.name} — ${input.billingCycle}`;
-    const description = credit > 0
+    const discountNote = discount > 0 ? `Partner discount ${discountRate / 100}% (−${(discount / 100).toFixed(2)} ${plan.currency}). ` : '';
+    const description = discountNote + (credit > 0
       ? `${plan.tagline ? `${plan.tagline} ` : ''}Includes ${(credit / 100).toFixed(2)} ${plan.currency} credit from your current package.`
-      : plan.tagline ?? '';
+      : plan.tagline ?? '');
     const returnUrl = `${this.appUrl}/checkout/complete?subscription=${subscription.id}`;
     const cancelUrl = `${this.appUrl}/checkout/cancelled?subscription=${subscription.id}`;
 
@@ -165,11 +179,13 @@ export class BillingService implements OnModuleInit {
         currency: plan.currency,
         payerEmail: input.email,
         checkoutEmail: input.email,
+        discountRate,
+        discountAmount: discount,
         ...commission,
       }),
     );
 
-    return { subscriptionId: subscription.id, provider: input.provider, redirectUrl, amount, price, credit, currency: plan.currency };
+    return { subscriptionId: subscription.id, provider: input.provider, redirectUrl, amount, price, discount, credit, currency: plan.currency };
   }
 
   /**

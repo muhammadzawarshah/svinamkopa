@@ -1,5 +1,5 @@
 name: weddingapp
-description: "A new Flutter project."
+description: "Svinamkopa wedding planning, guest memories, and organiser workspace."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -65,6 +65,10 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
+  image_picker_platform_interface: ^2.11.1
+  path_provider: ^2.1.6
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

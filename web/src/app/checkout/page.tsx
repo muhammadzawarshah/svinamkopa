@@ -34,7 +34,7 @@ function Checkout() {
 
   const cycle: BillingCycle = CYCLE_KEYS.includes(cycleParam as BillingCycle)
     ? (cycleParam as BillingCycle)
-    : 'yearly';
+    : 'monthly';
 
   useEffect(() => {
     if (!readPlatformToken()) {
@@ -94,6 +94,7 @@ function Checkout() {
 
   const amount = quote?.amount ?? priceFor(plan, cycle);
   const credit = quote?.credit ?? 0;
+  const discount = quote?.discount ?? 0;
   const cycleLabel = CYCLES.find((option) => option.key === cycle);
   const noProviders = !providers.stripe && !providers.paypal;
   const blocked = !quote;
@@ -114,10 +115,11 @@ function Checkout() {
           </div>
         </div>
 
-        {credit > 0 && quote && (
+        {(credit > 0 || discount > 0) && quote && (
           <div className="pf-checkout-credit">
             <div className="pf-spread"><span>{plan.name} price</span><span>{formatMoney(quote.price, quote.currency)}</span></div>
-            <div className="pf-spread"><span>Credit for unused time on your current package</span><span>−{formatMoney(credit, quote.currency)}</span></div>
+            {discount > 0 && <div className="pf-spread"><span>Partner discount via your wedding organizer ({quote.discountPercent}%)</span><span>−{formatMoney(discount, quote.currency)}</span></div>}
+            {credit > 0 && <div className="pf-spread"><span>Credit for unused time on your current package</span><span>−{formatMoney(credit, quote.currency)}</span></div>}
             <div className="pf-spread"><strong>To pay today</strong><strong>{formatMoney(amount, quote.currency)}</strong></div>
           </div>
         )}

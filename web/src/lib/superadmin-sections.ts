@@ -5,6 +5,7 @@
  * validate a route segment against it.
  */
 export const ADMIN_SECTIONS = {
+  email: { label: 'Email', eyebrow: 'Workspace', title: 'Email', desc: 'Manage connected company mailboxes and conversations.' },
   sales: { label: 'Sales', eyebrow: 'Analytics', title: 'Sales dashboard', desc: '' },
   marketing: { label: 'Marketing', eyebrow: 'Analytics', title: 'Marketing dashboard', desc: '' },
   finance: { label: 'Finance', eyebrow: 'Analytics', title: 'Finance dashboard', desc: '' },

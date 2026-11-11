@@ -45,6 +45,23 @@ const nextConfig = {
   async rewrites() {
     return [
       {
+        // Short public link for the Latvian product overview (kept in uploads/pitch).
+        source: '/product-overview-lv.pdf',
+        destination: `${mediaBase}/uploads/pitch/product-overview-lv.pdf`,
+      },
+      {
+        source: '/product-overview-lv.pptx',
+        destination: `${mediaBase}/uploads/pitch/product-overview-lv.pptx`,
+      },
+      {
+        source: '/product-overview-en.pdf',
+        destination: `${mediaBase}/uploads/pitch/product-overview-en.pdf`,
+      },
+      {
+        source: '/product-overview-en.pptx',
+        destination: `${mediaBase}/uploads/pitch/product-overview-en.pptx`,
+      },
+      {
         source: '/uploads/:path*',
         destination: `${mediaBase}/uploads/:path*`,
       },

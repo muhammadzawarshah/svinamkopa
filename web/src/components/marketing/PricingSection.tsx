@@ -47,7 +47,7 @@ export function PricingSection() {
   const [organizerError, setOrganizerError] = useState(false);
   const copy = useLandingCopy().packages;
   const [plans, setPlans] = useState<Plan[]>([]);
-  const [cycle, setCycle] = useState<BillingCycle>('yearly');
+  const [cycle, setCycle] = useState<BillingCycle>('monthly');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -77,7 +77,9 @@ export function PricingSection() {
       {audience === 'organizers' ? <>
         <p className="lp-lede" style={{ textAlign: 'center', margin: '0 auto 24px' }}>{lang === 'lv' ? 'Kredīti vairāku kāzu pārvaldībai. 1 kredīts = 1 kāzas.' : 'Credits for managing multiple weddings. 1 credit = 1 wedding.'}</p>
         {organizerError && <p role="alert">{copy.loadError}</p>}
-        <OrganizerPackageCards packages={organizerPackages} marketing lang={lang} choose={(pack) => {
+        <OrganizerPackageCards packages={organizerPackages} marketing lang={lang}
+          chooseFree={() => router.push(readPlatformUser()?.role === 'organizer_owner' ? '/organizer' : `/signup?type=organizer&next=${encodeURIComponent('/organizer')}`)}
+          choose={(pack) => {
           const userTarget = `/organizer/credits#package-${pack.id}`;
           router.push(readPlatformUser()?.role === 'organizer_owner' ? userTarget : `/signup?type=organizer&next=${encodeURIComponent(userTarget)}`);
         }} />

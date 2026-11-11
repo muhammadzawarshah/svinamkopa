@@ -297,7 +297,14 @@ export class PlatformAuthService {
       await this.recordLogin({ user: user ?? null, email, success: false, ...context });
       throw new UnauthorizedException('Email or password is incorrect');
     }
-    // Platform operations use password sign-in; all wedding/customer roles retain OTP.
+    // A dedicated review workspace can use password sign-in. Pin both immutable
+    // IDs so this cannot exempt a replacement account or another workspace.
+    if (user.role === PlatformRole.Owner && user.tenantId &&
+      user.id === this.config.get<string>('APP_REVIEW_USER_ID') &&
+      user.tenantId === this.config.get<string>('APP_REVIEW_TENANT_ID')) {
+      return this.completeSignIn(user, context);
+    }
+    // Platform operations use password sign-in; other wedding/customer roles retain OTP.
     if ([PlatformRole.SuperAdmin, PlatformRole.Support, PlatformRole.Developer,
       PlatformRole.Sales, PlatformRole.Marketing, PlatformRole.Finance, PlatformRole.Accounts].includes(user.role)) {
       return this.completeSignIn(user, context);

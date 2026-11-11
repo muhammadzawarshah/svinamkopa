@@ -1518,7 +1518,7 @@ class OrganizerCreditsView extends StatelessWidget {
             WorkspaceRow(
               title: '${p['name']}',
               subtitle:
-                  '${p['credits']} wedding credits ? ${p['price'] == null ? 'Not available' : money(p['price'], p['currency'] ?? 'EUR')}',
+                  '${p['credits']} weddings/month · ${p['price'] == null ? 'Not available' : '${money(p['price'], p['currency'] ?? 'EUR')}/month'}',
               trailing: p['price'] == null
                   ? null
                   : FilledButton(
@@ -1545,7 +1545,7 @@ class OrganizerCreditsView extends StatelessWidget {
                           );
                         }
                       }, refresh),
-                      child: const Text('Buy'),
+                      child: const Text('Subscribe'),
                     ),
             ),
           const Text(

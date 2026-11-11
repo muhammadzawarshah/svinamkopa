@@ -96,7 +96,7 @@ export function WeddingDetailApp({ weddingId }: { weddingId: string }) {
 
   const [detail, setDetail] = useState<WeddingDetail | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
-  const [cycle, setCycle] = useState<BillingCycle>('yearly');
+  const [cycle, setCycle] = useState<BillingCycle>('monthly');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   /**

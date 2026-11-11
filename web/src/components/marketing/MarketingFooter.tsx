@@ -42,7 +42,7 @@ export function MarketingFooter({ copy }: { copy: LandingCopy['footer'] }) {
         <div className="story-footer-signoff"><span>{copy.signoff}</span><a href="#home">{copy.backToTop} <ArrowUp size={15} aria-hidden="true" /></a></div>
         <div className="story-footer-bottom">
           <p>&copy; {new Date().getFullYear()} Svinamkopa. {copy.rights}</p>
-          <nav aria-label="Legal information"><Link href="/terms-and-conditions">{copy.terms}</Link><Link href="/community-guidelines">{copy.guidelines}</Link></nav>
+          <nav aria-label="Legal information"><Link href="/help">Support</Link><Link href="/privacy-policy">Privacy Policy</Link><Link href="/terms-and-conditions">{copy.terms}</Link><Link href="/community-guidelines">{copy.guidelines}</Link></nav>
         </div>
       </div>
     </footer>

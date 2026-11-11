@@ -280,6 +280,17 @@ export class PlatformAdminService {
       }
     }
     const ownerById = new Map(owners.map((owner) => [owner.id, owner]));
+    // Converted weddings (a couple paid) and the organiser's own monthly plan.
+    const [paidRows, planRows] = await Promise.all([
+      this.payments.query(`SELECT p."organizationId", COUNT(DISTINCT p."tenantId")::int AS count FROM platform_payments p
+        WHERE p."organizationId" = ANY($1::uuid[]) AND p.status='paid' AND p.amount>0 GROUP BY p."organizationId"`, [ids]),
+      this.payments.query(`SELECT DISTINCT ON ("organizationId") "organizationId","packageName",amount,currency,status,"cancelAtPeriodEnd","currentPeriodEnd"
+        FROM organizer_subscriptions WHERE "organizationId" = ANY($1::uuid[]) AND status IN ('active','past_due','cancelled')
+        ORDER BY "organizationId", (status IN ('active','past_due')) DESC, "createdAt" DESC`, [ids]).catch(() => []),
+    ]);
+    const paidByOrg = new Map<string, number>(paidRows.map((row: { organizationId: string; count: number }) => [row.organizationId, row.count]));
+    const planByOrg = new Map<string, { packageName: string; amount: number; currency: string; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null }>(
+      planRows.map((row: { organizationId: string; packageName: string; amount: number; currency: string; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null }) => [row.organizationId, row]));
 
     const rows = organizations.map((organization) => {
       const weddings = weddingsByOrg.get(organization.id) ?? [];
@@ -303,6 +314,11 @@ export class PlatformAdminService {
         /** Earned on paid sales so far, per currency. Nothing here is settled:
          *  the platform has no payout record, so this is a running total. */
         commissionByCurrency: commissionByOrg.get(organization.id) ?? {},
+        /** Weddings this organiser created whose couple bought a package. */
+        paidWeddings: paidByOrg.get(organization.id) ?? 0,
+        /** Couple discount override in percent; null = platform default. */
+        coupleDiscountPercent: organization.coupleDiscountRate == null ? null : organization.coupleDiscountRate / 100,
+        plan: planByOrg.get(organization.id) ?? null,
       };
     });
     return { rows, total };
@@ -343,6 +359,29 @@ export class PlatformAdminService {
       .andWhere('p.status = :status', { status: PaymentStatus.Paid })
       .groupBy('p.currency')
       .getRawMany<{ currency: string; commission: string }>();
+    // What each couple has paid: this is how a wedding is attributed to the
+    // organiser who created it and invited the couple.
+    const paidRows = weddings.length ? await this.payments
+      .createQueryBuilder('p')
+      .select('p."tenantId"', 'tenantId')
+      .addSelect('p.currency', 'currency')
+      .addSelect('SUM(p.amount)', 'paid')
+      .addSelect('SUM(p."discountAmount")', 'discount')
+      .addSelect('MIN(p."paidAt")', 'firstPaidAt')
+      .where('p."organizationId" = :organizationId', { organizationId })
+      .andWhere('p.status = :status', { status: PaymentStatus.Paid })
+      .andWhere('p.amount > 0')
+      .groupBy('p."tenantId"')
+      .addGroupBy('p.currency')
+      .getRawMany<{ tenantId: string; currency: string; paid: string; discount: string; firstPaidAt: string }>() : [];
+    const paidByTenant = new Map<string, { byCurrency: Record<string, number>; discountByCurrency: Record<string, number>; firstPaidAt: string }>();
+    for (const row of paidRows) {
+      const entry = paidByTenant.get(row.tenantId) ?? { byCurrency: {}, discountByCurrency: {}, firstPaidAt: row.firstPaidAt };
+      entry.byCurrency[row.currency] = Number(row.paid);
+      if (Number(row.discount) > 0) entry.discountByCurrency[row.currency] = Number(row.discount);
+      if (row.firstPaidAt < entry.firstPaidAt) entry.firstPaidAt = row.firstPaidAt;
+      paidByTenant.set(row.tenantId, entry);
+    }
     const earnedByCurrency: Record<string, number> = {};
     for (const row of earned) {
       const total = Number(row.commission ?? 0);
@@ -374,7 +413,10 @@ export class PlatformAdminService {
               isTrial: live.get(tenant.id)!.isTrial,
             }
           : null,
+        clientEmail: tenant.clientEmail ?? null,
+        payments: paidByTenant.get(tenant.id) ?? null,
       })),
+      paidWeddings: paidByTenant.size,
     };
   }
 
@@ -427,8 +469,15 @@ export class PlatformAdminService {
     if (!payments.length) return { rows: [], total };
     const tenants = await this.tenants.find({ where: { id: In([...new Set(payments.map((p) => p.tenantId))]) } });
     const byId = new Map(tenants.map((tenant) => [tenant.id, tenant]));
+    const orgIds = [...new Set(payments.map((p) => p.organizationId).filter((id): id is string => !!id))];
+    const orgs = orgIds.length ? await this.organizations.find({ where: { id: In(orgIds) } }) : [];
+    const orgById = new Map(orgs.map((org) => [org.id, org]));
     const rows = payments.map((payment) => ({
       ...payment,
+      /** The organiser this sale is attributed to, if the couple came through one. */
+      organization: payment.organizationId && orgById.get(payment.organizationId)
+        ? { id: payment.organizationId, name: orgById.get(payment.organizationId)!.name }
+        : null,
       tenant: byId.get(payment.tenantId)
         ? { id: payment.tenantId, name: byId.get(payment.tenantId)!.name, slug: byId.get(payment.tenantId)!.slug }
         : null,
@@ -458,20 +507,20 @@ export class PlatformAdminService {
     if (kind === 'organizations') {
       const { rows } = await this.listOrganizations(undefined, CAP, 0);
       return toCsv(
-        ['Business', 'Slug', 'Owner', 'Owner email', 'Team', 'Weddings', 'Live weddings', 'Status', 'Joined'],
+        ['Business', 'Slug', 'Owner', 'Owner email', 'Team', 'Weddings', 'Live weddings', 'Paid weddings', 'Monthly plan', 'Status', 'Joined'],
         rows.map((r) => [
           r.name, r.slug, r.owner?.fullName ?? '', r.owner?.email ?? '',
-          r.teamSize, r.weddings, r.activeWeddings, r.status, r.createdAt,
+          r.teamSize, r.weddings, r.activeWeddings, r.paidWeddings, r.plan ? `${r.plan.packageName} (${r.plan.status})` : '', r.status, r.createdAt,
         ]),
       );
     }
     if (kind === 'payments') {
       const { rows } = await this.listPayments(undefined, CAP, 0);
       return toCsv(
-        ['Date', 'Workspace', 'Package', 'Cycle', 'Provider', 'Amount', 'Currency', 'Status', 'Payer'],
+        ['Date', 'Workspace', 'Package', 'Cycle', 'Provider', 'Amount', 'Discount', 'Currency', 'Status', 'Payer', 'Organizer'],
         rows.map((r) => [
           r.createdAt, r.tenant?.name ?? '', r.planKey, r.billingCycle,
-          r.provider, (r.amount / 100).toFixed(2), r.currency, r.status, r.payerEmail ?? '',
+          r.provider, (r.amount / 100).toFixed(2), (r.discountAmount / 100).toFixed(2), r.currency, r.status, r.payerEmail ?? '', r.organization?.name ?? '',
         ]),
       );
     }

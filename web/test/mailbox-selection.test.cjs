@@ -1,0 +1,13 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const ts=require('typescript');
+const source=fs.readFileSync(path.join(__dirname,'../src/lib/mailbox-selection.ts'),'utf8');
+const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+const mod={exports:{}};new Function('exports','module',code)(mod.exports,mod);
+const {chooseMailbox}=mod.exports;
+const boxes=[{id:'abhi',configured:false},{id:'aija',configured:false},{id:'support',configured:true},{id:'invites',configured:true}];
+test('Email opens a connected mailbox instead of the first unconfigured address',()=>{assert.equal(chooseMailbox(boxes),'support');});
+test('intentional mailbox selection is retained, including one being configured',()=>{assert.equal(chooseMailbox(boxes,'invites'),'invites');assert.equal(chooseMailbox(boxes,'abhi'),'abhi');});
+test('disconnect selects another usable mailbox and empty states are supported',()=>{assert.equal(chooseMailbox(boxes,'removed'),'support');assert.equal(chooseMailbox([{id:'abhi',configured:false}]),'abhi');assert.equal(chooseMailbox([]),'');});

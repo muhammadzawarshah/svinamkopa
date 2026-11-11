@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { OrganizerPackagesPanel } from './OrganizerPackagesPanel';
+import { PartnerDiscountsPanel } from './PartnerDiscountsPanel';
 import { parseMoney } from '@/lib/money';
 import { platformApi, type Plan } from '@/lib/platform-api';
 
@@ -326,6 +327,7 @@ export function PackagesPanel() {
         </div>
       </div>
       <OrganizerPackagesPanel />
+      <PartnerDiscountsPanel />
     </>
   );
 }

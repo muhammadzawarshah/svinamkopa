@@ -13,7 +13,7 @@ const GROUPS: Partial<Record<AdminSection, SectionLink[]>> = {
   finance: FINANCE, payments: FINANCE, accounts: CUSTOMERS, organizers: CUSTOMERS,
 };
 export const ADMIN_NAV_PARENT: Record<AdminSection, AdminSection> = {
-  overview: 'overview', sales: 'sales', packages: 'sales', marketing: 'marketing', notifications: 'marketing',
+  email: 'email', overview: 'overview', sales: 'sales', packages: 'sales', marketing: 'marketing', notifications: 'marketing',
   images: 'marketing', finance: 'finance', payments: 'finance', accounts: 'accounts', organizers: 'accounts',
   messages: 'messages', logins: 'logins', translations: 'translations', landing: 'landing',
 };

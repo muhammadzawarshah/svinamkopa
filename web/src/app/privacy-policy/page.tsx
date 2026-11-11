@@ -25,7 +25,7 @@ const sections = [
     body: ['We use this information:'],
     items: [
       'To run your wedding website and app, and show guests the content the couple has chosen to share.',
-      'To let couples and organisers review and approve guest photos before others see them.',
+      'To display guest photos and videos in the wedding gallery and memories feed, and let couples and organisers manage or remove shared content.',
       'To send sign-in codes, invitations, meeting confirmations and notifications you have asked for.',
       'To process package purchases and keep payment records.',
       'To answer guest questions with the wedding assistant and to translate content between English and Latvian.',
@@ -55,7 +55,7 @@ const sections = [
     title: '6. Who Can See Wedding Content',
     body: [
       'Wedding content is visible to the couple, the organiser and team members they invite, and guests who join with that wedding\'s code.',
-      'Guest photos and videos appear to other guests only after the couple or organiser approves them.',
+      'Guest photos and videos are published to the wedding gallery and memories feed after upload. The couple or organiser can manage or remove shared content.',
     ],
   },
   {
@@ -97,7 +97,7 @@ const sections = [
   },
   {
     title: '13. Changes to This Policy',
-    body: ['We may update this policy. We will change the date below and, for significant changes, tell signed-in users.', 'Last updated: 4 November 2026.'],
+    body: ['We may update this policy. We will change the date below and, for significant changes, tell signed-in users.', 'Last updated: 5 November 2026.'],
   },
   {
     title: '14. Contact',

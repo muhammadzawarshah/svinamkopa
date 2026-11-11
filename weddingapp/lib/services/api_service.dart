@@ -688,7 +688,10 @@ class ApiService {
     String filePath,
   ) async {
     try {
+      // The tenant header, so the file is stored and counted against this
+      // wedding rather than the default workspace.
       final request = http.MultipartRequest('POST', _uri('/uploads/file'))
+        ..headers.addAll(_headers()..remove('Content-Type'))
         ..files.add(await http.MultipartFile.fromPath('file', filePath));
       final streamed = await request.send().timeout(
         const Duration(seconds: 90),

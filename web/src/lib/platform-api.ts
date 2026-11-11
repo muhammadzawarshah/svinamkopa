@@ -76,16 +76,42 @@ export type DeveloperOverview = {
 export type OrganizerPackage = {
   id: string; key: string; name: string; tagline: string; credits: number;
   price: number | null; currency: string; active: boolean; featured: boolean; sortOrder: number;
+  /** Unlimited weddings while the plan is live. */
+  unlimited?: boolean;
+  /** Share of the organiser's couples' payments taken off the next monthly fee. */
+  referralPercent?: number;
 };
 export type OrganizerCreditPurchase = {
   id: string; packageName: string; credits: number; amount: number; currency: string;
-  status: 'pending' | 'paid' | 'failed' | 'refunded'; createdAt: string;
+  status: 'pending' | 'paid' | 'failed' | 'refunded' | 'cancelled'; createdAt: string; kind?: 'subscription' | 'one_off';
+};
+/** Progress towards the organiser's next monthly-fee discount tier. */
+export type OrganizerDiscountProgress = {
+  paidWeddings: number; rate: number; percent: number;
+  next: { minPaidWeddings: number; discountPercent: number; remaining: number } | null;
+};
+export type OrganizerSubscription = {
+  current: {
+    id: string; packageId: string; packageName: string; credits: number; amount: number; currency: string;
+    status: 'active' | 'past_due' | 'cancelled'; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null; createdAt: string;
+    unlimited?: boolean;
+  } | null;
+  discount: OrganizerDiscountProgress;
+  /** Referral share (Agency): earned towards the next monthly fee, in cents. */
+  referral?: { percent: number; pending: number; earned: number; currency: string };
+  invoices: Array<{ id: string; credits: number; listAmount: number; amountPaid: number; discountPercent: number; referralCredit?: number; currency: string; periodEnd: string | null; status: 'paid' | 'refunded'; createdAt: string }>;
+};
+export type PartnerDiscountSettings = {
+  coupleDiscountPercent: number;
+  tiers: Array<{ id?: string; minPaidWeddings: number; discountPercent: number }>;
 };
 export type PartnerSummary = {
   balance: number; initialCredits: number; referrals: number; creditsUsed: number; canCreateWedding: boolean;
-  history: Array<{ id: string; amount: number; reason: 'initial' | 'wedding' | 'referral' | 'refund' | 'purchase' | 'purchase_refund' | 'admin_adjustment'; tenantId: string | null; note?: string | null; actorUserId?: string | null; createdAt: string }>;
+  /** True while an unlimited plan (Studio, Agency) is live: weddings spend no credits. */
+  unlimited?: boolean;
+  history: Array<{ id: string; amount: number; reason: 'initial' | 'wedding' | 'referral' | 'refund' | 'purchase' | 'purchase_refund' | 'admin_adjustment' | 'subscription' | 'subscription_refund'; tenantId: string | null; note?: string | null; actorUserId?: string | null; createdAt: string }>;
 };
-export type Quote = { price: number; credit: number; amount: number; currency: string };
+export type Quote = { price: number; credit: number; amount: number; currency: string; discount?: number; discountPercent?: number };
 
 export type Payment = {
   id: string;
@@ -100,6 +126,10 @@ export type Payment = {
   paidAt: string | null;
   createdAt: string;
   tenant?: { id: string; name: string; slug: string } | null;
+  /** Organiser-referral discount on this sale (minor units). */
+  discountAmount?: number;
+  /** The organiser the sale is attributed to (admin list only). */
+  organization?: { id: string; name: string } | null;
 };
 
 export type Account = {
@@ -339,6 +369,11 @@ export type OrganizerAccount = {
   /** Earned on paid sales so far, per currency. A running total: the platform
    *  keeps no record of payouts, so nothing here is ever marked settled. */
   commissionByCurrency: Record<string, number>;
+  /** Weddings this organiser created whose couple bought a package. */
+  paidWeddings: number;
+  /** Couple discount override in percent; null = platform default. */
+  coupleDiscountPercent: number | null;
+  plan: { packageName: string; amount: number; currency: string; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null } | null;
 };
 
 export type OrganizerDetail = {
@@ -353,7 +388,16 @@ export type OrganizerDetail = {
     weddingDate: string | null;
     createdAt: string;
     plan: { key: PlanKey; status: string; isTrial: boolean } | null;
+    clientEmail: string | null;
+    /** What the couple has paid; null until they buy a package. */
+    payments: { byCurrency: Record<string, number>; discountByCurrency: Record<string, number>; firstPaidAt: string } | null;
   }>;
+  paidWeddings: number;
+  discounts: {
+    organizerDiscount: OrganizerDiscountProgress;
+    coupleDiscount: { percent: number; override: number | null; defaultPercent: number };
+  };
+  subscription: OrganizerSubscription;
 };
 
 /**
@@ -557,11 +601,21 @@ export const platformApi = {
   // --- wedding organiser ----------------------------------------------------
   organizerPackages: () => request<OrganizerPackage[]>('/organizer-packages', { auth: false }),
   adminOrganizerPackages: () => request<OrganizerPackage[]>('/organizer-packages/all'),
-  updateOrganizerPackage: (id: string, body: Partial<Pick<OrganizerPackage, 'name' | 'tagline' | 'credits' | 'price' | 'currency' | 'active' | 'featured'>>) =>
+  updateOrganizerPackage: (id: string, body: Partial<Pick<OrganizerPackage, 'name' | 'tagline' | 'credits' | 'price' | 'currency' | 'active' | 'featured' | 'unlimited' | 'referralPercent'>>) =>
     request<OrganizerPackage>(`/organizer-packages/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
   organizerCreditPurchases: () => request<OrganizerCreditPurchase[]>('/organizer-packages/purchases'),
   buyOrganizerCredits: (packageId: string) => request<{ purchaseId: string; redirectUrl: string }>('/organizer-packages/checkout', { method: 'POST', body: JSON.stringify({ packageId }) }),
   confirmOrganizerCredits: (purchaseId: string) => request<PartnerSummary & { status: string }>('/organizer-packages/confirm', { method: 'POST', body: JSON.stringify({ purchaseId }) }),
+  organizerSubscription: () => request<OrganizerSubscription>('/organizer-packages/subscription', { cache: 'no-store' }),
+  cancelOrganizerSubscription: () => request<OrganizerSubscription>('/organizer-packages/subscription/cancel', { method: 'POST' }),
+  resumeOrganizerSubscription: () => request<OrganizerSubscription>('/organizer-packages/subscription/resume', { method: 'POST' }),
+  adminPartnerDiscounts: () => request<PartnerDiscountSettings>('/platform/admin/partner-discounts', { cache: 'no-store' }),
+  adminUpdatePartnerDiscounts: (body: PartnerDiscountSettings) =>
+    request<PartnerDiscountSettings>('/platform/admin/partner-discounts', { method: 'PATCH', body: JSON.stringify({ coupleDiscountPercent: body.coupleDiscountPercent, tiers: body.tiers.map(({ minPaidWeddings, discountPercent }) => ({ minPaidWeddings, discountPercent })) }) }),
+  adminSetCoupleDiscount: (id: string, percent: number | null) =>
+    request<unknown>(`/platform/admin/organizations/${id}/couple-discount`, { method: 'PATCH', body: JSON.stringify({ percent }) }),
+  adminCancelOrganizerSubscription: (id: string) =>
+    request<OrganizerSubscription>(`/platform/admin/organizations/${id}/subscription/cancel`, { method: 'POST' }),
   partnerSummary: () => request<PartnerSummary>('/platform/org/partner'),
   organization: () => request<PlatformOrganization>('/platform/org'),
   updateOrganization: (body: { name?: string; billingEmail?: string }) =>

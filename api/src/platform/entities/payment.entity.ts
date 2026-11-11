@@ -48,6 +48,10 @@ export class PaymentEntity {
    */
   @Column({ type: 'int', default: 0 }) commissionRate!: number;
   @Column({ type: 'int', default: 0 }) commissionAmount!: number;
+  /** Organiser-referral discount given on this sale, snapshotted at checkout
+   *  (basis points and minor units). `amount` is already net of it. */
+  @Column({ type: 'int', default: 0 }) discountRate!: number;
+  @Column({ type: 'int', default: 0 }) discountAmount!: number;
   @Column({ type: 'timestamptz', nullable: true }) paidAt?: Date | null;
   @CreateDateColumn() createdAt!: Date;
 }

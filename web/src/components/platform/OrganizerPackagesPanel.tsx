@@ -5,8 +5,9 @@ import { platformApi, type OrganizerPackage } from '@/lib/platform-api';
 import { parseMoney } from '@/lib/money';
 import '@/styles/organizer-credits.css';
 
-type Draft = { name: string; tagline: string; credits: string; price: string; currency: string; active: boolean; featured: boolean };
-const draftFor = (p: OrganizerPackage): Draft => ({ name: p.name, tagline: p.tagline, credits: String(p.credits), price: p.price === null ? '' : (p.price / 100).toFixed(2), currency: p.currency, active: p.active, featured: p.featured });
+type Draft = { name: string; tagline: string; credits: string; price: string; currency: string; active: boolean; featured: boolean; unlimited: boolean; referralPercent: string };
+const draftFor = (p: OrganizerPackage): Draft => ({ name: p.name, tagline: p.tagline, credits: String(p.credits), price: p.price === null ? '' : (p.price / 100).toFixed(2), currency: p.currency, active: p.active, featured: p.featured,
+  unlimited: !!p.unlimited, referralPercent: String(p.referralPercent ?? 0) });
 export function OrganizerPackagesPanel() {
   const [packages, setPackages] = useState<OrganizerPackage[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -28,18 +29,20 @@ export function OrganizerPackagesPanel() {
     setError(''); setNotice(''); setBusy(id);
     try {
       const d = drafts[id]; const credits = Number(d.credits);
-      if (!Number.isInteger(credits) || credits < 1 || credits > 100000) throw new Error('Enter a whole number of credits between 1 and 100,000.');
+      if (!Number.isInteger(credits) || credits < 1 || credits > 100000) throw new Error('Enter a whole number of weddings per month between 1 and 100,000.');
       const price = d.price.trim() ? parseMoney(d.price) : null;
       if (price !== null && price < 50) throw new Error('Set a price of at least 0.50, or leave it blank while undecided.');
-      const saved = await platformApi.updateOrganizerPackage(id, { ...d, credits, price });
+      const referralPercent = Number(d.referralPercent || 0);
+      if (!Number.isFinite(referralPercent) || referralPercent < 0 || referralPercent > 100) throw new Error('Referral share must be between 0 and 100%.');
+      const saved = await platformApi.updateOrganizerPackage(id, { ...d, credits, price, referralPercent });
       setPackages(prev => prev.map(p => p.id === id ? saved : p));
       setDrafts(prev => ({ ...prev, [id]: draftFor(saved) })); setNotice(`${saved.name} saved.`);
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not save organizer package'); }
     finally { setBusy(null); }
   }
   return <section className="oc-admin" aria-labelledby="organizer-packages-title">
-    <h2 className="pf-card-title" id="organizer-packages-title">Organizer credit packages</h2>
-    <p className="pf-card-sub">One-off credit bundles. One credit creates one wedding; couple packages stay separate. Leave a price blank until it is decided.</p>
+    <h2 className="pf-card-title" id="organizer-packages-title">Organizer monthly plans</h2>
+    <p className="pf-card-sub">Monthly subscriptions that renew automatically. Each month adds the set number of wedding credits (one credit creates one wedding), or gives unlimited weddings. A referral share takes part of what the organizer&apos;s couples pay off the organizer&apos;s next monthly fee. Couple packages stay separate. Price changes apply to new subscriptions. Leave a price blank until it is decided.</p>
     {error && <p className="pf-error" role="alert">{error}</p>}{notice && <p className="pf-hint" role="status">{notice}</p>}
     {loading ? <p>Loading organizer packages...</p> : <div className="oc-grid">{packages.map(p => {
       const d = drafts[p.id]; if (!d) return null;
@@ -47,8 +50,11 @@ export function OrganizerPackagesPanel() {
         <h3 className="pf-card-title">{p.name}</h3>
         <label className="pf-label">Name<input className="pf-input" value={d.name} maxLength={80} required onChange={e => field(p.id, 'name', e.target.value)} /></label>
         <label className="pf-label">Tagline<input className="pf-input" value={d.tagline} maxLength={160} onChange={e => field(p.id, 'tagline', e.target.value)} /></label>
-        <label className="pf-label">Credits<input className="pf-input" type="number" min="1" max="100000" step="1" required value={d.credits} onChange={e => field(p.id, 'credits', e.target.value)} /></label>
-        <label className="pf-label">One-off price<input className="pf-input" type="number" min="0.50" step="0.01" placeholder="Not set" value={d.price} onChange={e => field(p.id, 'price', e.target.value)} /></label>
+        <label><input type="checkbox" checked={d.unlimited} onChange={e => field(p.id, 'unlimited', e.target.checked)} /> Unlimited weddings</label>
+        {!d.unlimited && <label className="pf-label">Weddings per month<input className="pf-input" type="number" min="1" max="100000" step="1" required value={d.credits} onChange={e => field(p.id, 'credits', e.target.value)} /></label>}
+        <label className="pf-label">Referral share (%)<input className="pf-input" type="number" min="0" max="100" step="0.5" value={d.referralPercent} onChange={e => field(p.id, 'referralPercent', e.target.value)} />
+          <span className="pf-hint">This share of what the organizer&apos;s couples pay comes off the organizer&apos;s next monthly fee. 0 turns it off.</span></label>
+        <label className="pf-label">Monthly price<input className="pf-input" type="number" min="0.50" step="0.01" placeholder="Not set" value={d.price} onChange={e => field(p.id, 'price', e.target.value)} /></label>
         <label className="pf-label">Currency<input className="pf-input" value={d.currency} minLength={3} maxLength={3} required onChange={e => field(p.id, 'currency', e.target.value.toUpperCase())} /></label>
         <label><input type="checkbox" checked={d.active} onChange={e => field(p.id, 'active', e.target.checked)} /> Available on pricing page</label>
         <label><input type="checkbox" checked={d.featured} onChange={e => field(p.id, 'featured', e.target.checked)} /> Featured package</label>

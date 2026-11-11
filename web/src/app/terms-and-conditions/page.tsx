@@ -4,14 +4,14 @@ const sections = [
   {
     title: '1. Acceptance of Terms',
     body: [
-      'By accessing or using A&A wedding, including our website, mobile applications, and related services, you agree to comply with these Terms and Conditions.',
+      'By accessing or using Svinamkopa, including our website, mobile applications, and related services, you agree to comply with these Terms and Conditions.',
       'If you do not agree with these Terms, you must not use the platform.',
     ],
   },
   {
     title: '2. About the Service',
     body: [
-      'A&A wedding is a wedding and event management platform that allows event hosts, guests, suppliers, and authorised participants to organise, manage, and communicate regarding events.',
+      'Svinamkopa is a wedding and event management platform that allows event hosts, guests, suppliers, and authorised participants to organise, manage, and communicate regarding events.',
       'Features may include:',
     ],
     items: [
@@ -73,14 +73,14 @@ const sections = [
     title: '7. User Content',
     body: [
       'Users retain ownership of content they upload.',
-      'By uploading content, you grant A&A wedding a limited licence to store, process, display, and distribute that content solely for providing platform services.',
+      'By uploading content, you grant Svinamkopa a limited licence to store, process, display, and distribute that content solely for providing platform services.',
       'You warrant that you have the rights necessary to upload such content.',
     ],
   },
   {
     title: '8. Intellectual Property',
     body: [
-      'All platform software, branding, logos, designs, features, and content remain the property of A&A team or its licensors.',
+      'All platform software, branding, logos, designs, features, and content remain the property of Svinamkopa team or its licensors.',
       'Users may not copy, modify, distribute, or reverse engineer any part of the platform without written permission.',
     ],
   },
@@ -107,7 +107,7 @@ const sections = [
   },
   {
     title: '11. Limitation of Liability',
-    body: ['To the fullest extent permitted by law, A&A wedding shall not be liable for:'],
+    body: ['To the fullest extent permitted by law, Svinamkopa shall not be liable for:'],
     items: [
       'Event cancellations.',
       'Disputes between users.',

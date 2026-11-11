@@ -18,6 +18,7 @@ export class OrganizerPackagesController {
   }
   @Get('purchases') @UseGuards(PlatformAuthGuard)
   purchases(@CurrentUser() user: PlatformPrincipal) { return this.packages.purchases(user); }
+  /** Starts a monthly subscription (route name kept for the mobile app). */
   @Post('checkout') @UseGuards(PlatformAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   checkout(@CurrentUser() user: PlatformPrincipal, @Body() dto: BuyOrganizerPackageDto) {
@@ -27,4 +28,13 @@ export class OrganizerPackagesController {
   confirm(@CurrentUser() user: PlatformPrincipal, @Body() dto: ConfirmOrganizerPurchaseDto) {
     return this.packages.confirm(user, dto.purchaseId);
   }
+  /** The organiser's monthly plan, discount tier progress and invoices. */
+  @Get('subscription') @UseGuards(PlatformAuthGuard)
+  subscription(@CurrentUser() user: PlatformPrincipal) { return this.packages.mySubscription(user); }
+  /** Stop renewing at the end of the paid month. */
+  @Post('subscription/cancel') @UseGuards(PlatformAuthGuard)
+  cancel(@CurrentUser() user: PlatformPrincipal) { return this.packages.cancel(user); }
+  /** Undo a scheduled cancellation before the month ends. */
+  @Post('subscription/resume') @UseGuards(PlatformAuthGuard)
+  resume(@CurrentUser() user: PlatformPrincipal) { return this.packages.cancel(user, true); }
 }

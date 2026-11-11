@@ -160,13 +160,23 @@ export function PaymentsPanel({ onNavigate }: { onNavigate?: (tab: string) => vo
               all.map((payment) => (
                 <tr key={payment.id}>
                   <td className="pf-muted">{new Date(payment.createdAt).toLocaleString()}</td>
-                  <td>{payment.tenant?.name ?? <span className="pf-muted">Deleted</span>}</td>
+                  <td>
+                    {payment.tenant?.name ?? <span className="pf-muted">Deleted</span>}
+                    {payment.organization && (
+                      <div className="pf-muted" style={{ fontSize: 11 }}>via {payment.organization.name}</div>
+                    )}
+                  </td>
                   <td>
                     <span style={{ textTransform: 'capitalize' }}>{payment.planKey}</span>
                     <span className="pf-muted"> · {payment.billingCycle}</span>
                   </td>
                   <td style={{ textTransform: 'capitalize' }}>{payment.provider}</td>
-                  <td className="sa-num">{formatMoney(payment.amount, payment.currency)}</td>
+                  <td className="sa-num">
+                    {formatMoney(payment.amount, payment.currency)}
+                    {!!payment.discountAmount && (
+                      <div className="pf-muted" style={{ fontSize: 11 }}>−{formatMoney(payment.discountAmount, payment.currency)} partner discount</div>
+                    )}
+                  </td>
                   <td>
                     <span className={`pf-tag ${STATUS_TAG[payment.status] ?? ''}`}>
                       {STATUS_LABEL[payment.status] ?? payment.status}

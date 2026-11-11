@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { EmailPanel } from './EmailPanel';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
@@ -43,7 +44,7 @@ const ICONS: Partial<Record<AdminSection, LucideIcon>> = {
 const NAV_GROUPS: { label: string; links: { section: AdminSection; label: string }[] }[] = [
   { label: 'Dashboard', links: [{ section: 'overview', label: 'Overview' }] },
   { label: 'Business', links: [{ section: 'sales', label: 'Sales' }, { section: 'marketing', label: 'Marketing' }, { section: 'finance', label: 'Finance' }] },
-  { label: 'Workspace', links: [{ section: 'accounts', label: 'Customers' }, { section: 'messages', label: 'Messages' }] },
+  { label: 'Workspace', links: [{ section: 'accounts', label: 'Customers' }, { section: 'messages', label: 'Messages' }, { section: 'email', label: 'Email' }] },
   { label: 'Content', links: [{ section: 'landing', label: 'Home page text' }, { section: 'images', label: 'Website images' }, { section: 'translations', label: 'Translations' }] },
   { label: 'Security', links: [{ section: 'logins', label: 'Sign-in activity' }] },
 ];
@@ -172,6 +173,7 @@ export function SuperAdminConsole({ section }: { section: AdminSection }) {
 
           {/* Section content */}
           <div className="pf-admin-content">
+            {section === 'email' && <EmailPanel />}
             {section === 'overview'      && <AdminOverviewPanel />}
             {section === 'sales' && <SalesDashboardPanel />}
             {section === 'marketing' && <MarketingDashboardPanel />}

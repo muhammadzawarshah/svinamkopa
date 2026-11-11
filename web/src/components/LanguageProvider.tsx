@@ -228,8 +228,18 @@ function shouldSkipNode(node: Node): boolean {
   const parent = node.parentElement;
   if (!parent) return true;
   if (SKIP_TAGS.has(parent.tagName)) return true;
-  if (parent.closest('[data-no-translate="true"], [translate="no"], .notranslate, .studio-avatar, .pf-admin-avatar, .tc-avatar, .ot-avatar, .lph-lang, .site-lang-switch')) return true;
-  return false;
+  return isSkipped(parent);
+}
+
+const SKIP_SELECTOR = '[data-no-translate="true"], [translate="no"], .notranslate, .studio-avatar, .pf-admin-avatar, .tc-avatar, .ot-avatar, .lph-lang, .site-lang-switch';
+
+/**
+ * Elements our translator leaves alone. <html translate="no"> only switches off
+ * the browser's own auto-translate, so it does not count here.
+ */
+function isSkipped(el: Element): boolean {
+  const hit = el.closest(SKIP_SELECTOR);
+  return !!hit && hit !== document.documentElement;
 }
 
 function applyTextNodeTranslation(textNode: Text, lang: Lang) {
@@ -270,7 +280,7 @@ function applyTextNodeTranslation(textNode: Text, lang: Lang) {
 
 function applyElementAttrTranslation(el: Element, lang: Lang) {
   if (SKIP_TAGS.has(el.tagName)) return;
-  if (el.closest('[translate="no"], .notranslate, .studio-avatar, .pf-admin-avatar, .tc-avatar, .ot-avatar, .lph-lang, .site-lang-switch')) return;
+  if (isSkipped(el)) return;
 
   for (const attr of TRANSLATABLE_ATTRS) {
     const current = el.getAttribute(attr);
@@ -422,10 +432,11 @@ export function SiteLangSwitch({ className = '' }: { className?: string }) {
   const order: Lang[] = ['lv', 'en'];
   return (
     <div
-      className={`site-lang-switch${className ? ` ${className}` : ''}`}
+      className={`site-lang-switch notranslate${className ? ` ${className}` : ''}`}
       role="group"
       aria-label="Language"
       data-no-translate="true"
+      translate="no"
       style={{
         display: 'inline-flex',
         alignItems: 'center',

@@ -1,3 +1,4 @@
+import { MailboxesModule } from './mailboxes/mailboxes.module';
 import { BudgetsModule } from './budgets/budgets.module';
 import { MeetingsModule } from './meetings/meetings.module';
 import { DeveloperModule } from './developer/developer.module';
@@ -27,6 +28,7 @@ import { TenantMiddleware } from './tenancy/tenant.middleware';
 @Module({
   imports: [BudgetsModule, MeetingsModule, DeveloperModule, PlanningModule, WorkspaceThemeModule, CustomizationModule,
     MailModule,
+    MailboxesModule,
     TenancyModule,
     PlatformAuthModule,
     PlansModule,
