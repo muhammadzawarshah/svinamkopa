@@ -38,7 +38,45 @@
   background: #f8ece9;
   color: #7a3b2e;
 }
+.sa-whatsapp-bar {
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  background: #f2f7f1;
+}
+.sa-whatsapp-bar a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f7a3f;
+  text-decoration: none;
+}
+.sa-whatsapp-bar a:hover { text-decoration: underline; }
+.sa-launchers {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.sa-whatsapp-fab {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 22px rgba(37, 211, 102, 0.35);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  text-decoration: none;
+}
+.sa-whatsapp-fab:hover, .sa-whatsapp-fab:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(37, 211, 102, 0.45);
+}
 @media (max-width: 480px) {
   .support-assistant.chat-widget { right: 14px; bottom: 14px; }
-  .support-assistant .chat-launcher { width: 52px; height: 52px; }
+  .support-assistant .chat-launcher, .sa-whatsapp-fab { width: 48px; height: 48px; }
 }

@@ -4,6 +4,7 @@ import '../../config/app_config.dart';
 import '../../services/platform_api.dart';
 import '../../theme/studio_theme.dart';
 import '../animated_emoji.dart';
+import '../../l10n/i18n.dart';
 
 /// Where the storefront's photographs come from.
 ///
@@ -137,10 +138,10 @@ class StudioBrand extends StatelessWidget {
                 height: 1.15,
               ),
             ),
-            const Text(
-              'Your Moments, Forever',
+            Text(
+              tr('Your Moments, Forever'),
               style: TextStyle(
-                fontSize: 10.5,
+                fontSize: 12,
                 color: StudioColors.muted,
                 letterSpacing: 0.4,
               ),
@@ -345,10 +346,11 @@ class StudioCycleToggle extends StatelessWidget {
   final String cycle;
   final ValueChanged<String> onChanged;
 
-  static const cycles = [
-    ('monthly', 'Monthly', '/month'),
-    ('yearly', 'Yearly', '/year'),
-    ('lifetime', 'One-off', 'once'),
+  /// A getter, not a field, so the labels follow a language switch.
+  static List<(String, String, String)> get cycles => [
+    ('monthly', tr('Monthly'), tr('/month')),
+    ('yearly', tr('Yearly'), tr('/year')),
+    ('lifetime', tr('One-off'), tr('once')),
   ];
 
   /// The suffix printed beside a price on [key]'s cycle.
@@ -387,7 +389,7 @@ class StudioCycleToggle extends StatelessWidget {
                 child: Text(
                   option.$2,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 15,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     color: selected ? StudioColors.rose : StudioColors.ink2,
                   ),
@@ -456,10 +458,10 @@ class StudioPlanCard extends StatelessWidget {
                 color: StudioColors.rose,
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: const Text(
-                'Most chosen',
+              child: Text(
+                tr('Most chosen'),
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
                   color: Colors.white,
@@ -513,18 +515,18 @@ class StudioPlanCard extends StatelessWidget {
           Text(
             available
                 ? (saving ?? ' ')
-                : 'Not available as a ${StudioCycleToggle.labelFor(cycle).toLowerCase()} plan',
+                : trArgs('Not available as a {0} plan', [StudioCycleToggle.labelFor(cycle).toLowerCase()]),
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: 14,
               color: saving != null ? StudioColors.green : StudioColors.muted,
               fontWeight: saving != null ? FontWeight.w700 : FontWeight.w400,
             ),
           ),
           const SizedBox(height: 16),
           ...[
-            'Unlimited events',
+            tr('Unlimited events'),
             plan.storageLabel,
-            '2 days free',
+            tr('2 days free'),
             ...plan.highlights,
           ].map(
             (highlight) => Padding(
@@ -549,10 +551,10 @@ class StudioPlanCard extends StatelessWidget {
           const SizedBox(height: 8),
           StudioButton(
             label: owned
-                ? 'Your current package'
+                ? tr('Your current package')
                 : available
-                ? ctaLabel
-                : 'Not available',
+                ? tr(ctaLabel)
+                : tr('Not available'),
             ghost: !plan.featured,
             expand: true,
             busy: busy,
@@ -586,7 +588,7 @@ class StudioError extends StatelessWidget {
         message,
         textAlign: center ? TextAlign.center : TextAlign.start,
         style: const TextStyle(
-          fontSize: 13.5,
+          fontSize: 15,
           height: 1.5,
           color: StudioColors.red,
         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/platform_api.dart';
 import '../animated_emoji.dart';
+import '../../l10n/i18n.dart';
 
 /// The account home uses the same visual language as onboarding and auth.
 class HomeColors {
@@ -13,7 +14,7 @@ class HomeColors {
   static const surface2 = Color(0xFFFCFAF6);
   static const ink = Color(0xFF555C4C);
   static const ink2 = Color(0xFF606853);
-  static const muted = Color(0xFF797B73);
+  static const muted = Color(0xFF5C5F55);
   static const line = Color(0xFFE5E1D8);
   static const lineSoft = Color(0xFFEFECE4);
   static const green = Color(0xFF4E8A6B);
@@ -29,13 +30,13 @@ class HomeTheme {
   static const radiusSmall = 14.0;
   static const body = TextStyle(
     fontFamily: 'Karla',
-    fontSize: 13,
+    fontSize: 14.5,
     height: 1.65,
     color: HomeColors.ink2,
   );
   static const small = TextStyle(
     fontFamily: 'Karla',
-    fontSize: 11.5,
+    fontSize: 13.5,
     height: 1.55,
     color: HomeColors.muted,
   );
@@ -138,7 +139,7 @@ class HomeButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         textStyle: const TextStyle(
           fontFamily: 'Karla',
-          fontSize: 12,
+          fontSize: 13.5,
           fontWeight: FontWeight.w600,
         ),
         shape: StadiumBorder(
@@ -165,13 +166,19 @@ class HomeCycleToggle extends StatelessWidget {
     super.key,
     required this.cycle,
     required this.onChanged,
+    this.options,
   });
   final String cycle;
   final ValueChanged<String> onChanged;
-  static const cycles = [
-    ('monthly', 'Monthly', '/month'),
-    ('yearly', 'Yearly', '/year'),
-    ('lifetime', 'One-off', 'once'),
+
+  /// The cycles to offer (e.g. only monthly and yearly); all when null.
+  final List<String>? options;
+
+  /// A getter, not a field, so the labels follow a language switch.
+  static List<(String, String, String)> get cycles => [
+    ('monthly', tr('Monthly'), tr('/month')),
+    ('yearly', tr('Yearly'), tr('/year')),
+    ('lifetime', tr('One-off'), tr('once')),
   ];
   static String suffixFor(String key) =>
       cycles.firstWhere((c) => c.$1 == key, orElse: () => cycles[1]).$3;
@@ -180,6 +187,7 @@ class HomeCycleToggle extends StatelessWidget {
     spacing: 8,
     runSpacing: 8,
     children: cycles
+        .where((c) => options == null || options!.contains(c.$1))
         .map(
           (option) => ChoiceChip(
             label: Text(option.$2),
@@ -195,7 +203,7 @@ class HomeCycleToggle extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             labelStyle: TextStyle(
               fontFamily: 'Karla',
-              fontSize: 12,
+              fontSize: 13.5,
               fontWeight: FontWeight.w600,
               color: option.$1 == cycle ? Colors.white : HomeColors.muted,
             ),
@@ -247,7 +255,7 @@ class HomePlanCard extends StatelessWidget {
             child: Text(
               text,
               style: HomeTheme.small.copyWith(
-                fontSize: 12,
+                fontSize: 13.5,
                 color: muted,
                 height: 1.55,
               ),
@@ -310,10 +318,10 @@ class HomePlanCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        owned ? 'YOUR CURRENT PACKAGE' : 'MOST CHOSEN',
+                        owned ? tr('YOUR CURRENT PACKAGE') : tr('MOST CHOSEN'),
                         style: TextStyle(
                           fontFamily: 'Karla',
-                          fontSize: 9,
+                          fontSize: 11,
                           letterSpacing: 1.1,
                           fontWeight: FontWeight.w600,
                           color: accent,
@@ -347,7 +355,7 @@ class HomePlanCard extends StatelessWidget {
               const SizedBox(height: 13),
               Text(
                 plan.tagline,
-                style: HomeTheme.small.copyWith(color: muted, fontSize: 12),
+                style: HomeTheme.small.copyWith(color: muted, fontSize: 13.5),
               ),
             ],
             const SizedBox(height: 22),
@@ -357,7 +365,7 @@ class HomePlanCard extends StatelessWidget {
               runSpacing: 4,
               children: [
                 Text(
-                  available ? formatMoney(price, plan.currency) : 'Unavailable',
+                  available ? formatMoney(price, plan.currency) : tr('Unavailable'),
                   style: TextStyle(
                     fontFamily: 'Karla',
                     fontSize: available ? 36 : 21,
@@ -383,7 +391,7 @@ class HomePlanCard extends StatelessWidget {
                 plan.yearlySaving!,
                 style: HomeTheme.small.copyWith(
                   color: accent,
-                  fontSize: 11,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -397,9 +405,9 @@ class HomePlanCard extends StatelessWidget {
                     : HomeColors.lineSoft,
               ),
             ),
-            benefit('Unlimited events'),
+            benefit(tr('Unlimited events')),
             benefit(plan.storageLabel),
-            benefit('2 days free'),
+            benefit(tr('2 days free')),
             ...plan.highlights.take(3).map(benefit),
             if (plan.highlights.length > 3)
               Theme(
@@ -408,11 +416,11 @@ class HomePlanCard extends StatelessWidget {
                 ).copyWith(dividerColor: Colors.transparent),
                 child: ExpansionTile(
                   key: PageStorageKey('home-plan-details-${plan.key}'),
-                  title: const Text(
-                    'See all features',
+                  title: Text(
+                    tr('See all features'),
                     style: TextStyle(
                       fontFamily: 'Karla',
-                      fontSize: 12,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -451,7 +459,7 @@ class HomePlanCard extends StatelessWidget {
                   ),
                   textStyle: const TextStyle(
                     fontFamily: 'Karla',
-                    fontSize: 12,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -460,10 +468,10 @@ class HomePlanCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         owned
-                            ? 'Your current package'
+                            ? tr('Your current package')
                             : available
-                            ? ctaLabel
-                            : 'Not available',
+                            ? tr(ctaLabel)
+                            : tr('Not available'),
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -505,7 +513,7 @@ class HomeError extends StatelessWidget {
             TextButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text('Try again'),
+              label: Text(tr('Try again')),
             ),
         ],
       ),

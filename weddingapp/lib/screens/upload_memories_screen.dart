@@ -10,6 +10,7 @@ import '../theme/wedding_theme.dart';
 import '../widgets/app_components.dart';
 import '../widgets/guest_memories_wall.dart';
 import '../widgets/paper_background.dart';
+import '../l10n/i18n.dart';
 
 class UploadMemoriesScreen extends StatefulWidget {
   const UploadMemoriesScreen({super.key});
@@ -23,6 +24,7 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
   final _captionController = TextEditingController();
   final _picker = ImagePicker();
 
+  // 'Photo' or 'Video': sent to the API as the media type, so never translated.
   String _type = 'Photo';
   XFile? _picked;
   String? _message;
@@ -50,11 +52,11 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
     final caption = _captionController.text.trim();
 
     if (name.isEmpty || caption.isEmpty) {
-      setState(() => _message = 'Please add your name and a caption.');
+      setState(() => _message = tr('Please add your name and a caption.'));
       return;
     }
     if (_picked == null) {
-      setState(() => _message = 'Please choose a $_type to upload.');
+      setState(() => _message = trArgs('Please choose a {0} to upload.', [tr(_type).toLowerCase()]));
       return;
     }
 
@@ -70,7 +72,7 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
       setState(() {
         _submitting = false;
         _message =
-            'The file could not be uploaded. Check your internet connection and try again.';
+            tr('The file could not be uploaded. Check your internet connection and try again.');
       });
       return;
     }
@@ -116,8 +118,8 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
       _submitting = false;
       _refresh++;
       _message = uploadId != null
-          ? 'Memory uploaded! It is now visible in the gallery and memories feed. 🎉'
-          : 'The file was uploaded but could not be saved. Please try again.';
+          ? tr('Memory uploaded! It is now visible in the gallery and memories feed. 🎉')
+          : tr('The file was uploaded but could not be saved. Please try again.');
     });
   }
 
@@ -132,16 +134,16 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
   Widget build(BuildContext context) {
     return PaperBackground(
       child: AppScaffold(
-        title: 'Upload Memories',
+        title: tr('Upload Memories'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const WeddingPageIntro(
-              title: 'Every guest. Every angle. 📸',
+            WeddingPageIntro(
+              title: tr('Every guest. Every angle. 📸'),
               description:
-                  'Keep the candid smiles, the dancing and the little moments in one beautiful place.',
+                  tr('Keep the candid smiles, the dancing and the little moments in one beautiful place.'),
               icon: Icons.add_photo_alternate_outlined,
-              eyebrow: 'SHARE THE LOVE',
+              eyebrow: tr('SHARE THE LOVE'),
             ),
             const SizedBox(height: 20),
             SectionCard(
@@ -151,24 +153,24 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
                   // The website's own words for the same form, so a guest who
                   // read them on the site is not told the same thing twice in two
                   // different languages.
-                  const SectionTitle(
-                    title: 'Share your memories',
+                  SectionTitle(
+                    title: tr('Share your memories'),
                     subtitle:
-                        'Choose a photo or video to share. Your memory will appear '
-                        'in the gallery and memories feed after uploading.',
+                        tr('Choose a photo or video to share. Your memory will appear '
+                        'in the gallery and memories feed after uploading.'),
                   ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: _nameController,
-                    decoration: const InputDecoration(labelText: 'Your name'),
+                    decoration: InputDecoration(labelText: tr('Your name')),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: _type,
-                    decoration: const InputDecoration(labelText: 'Memory type'),
-                    items: const [
-                      DropdownMenuItem(value: 'Photo', child: Text('Photo')),
-                      DropdownMenuItem(value: 'Video', child: Text('Video')),
+                    decoration: InputDecoration(labelText: tr('Memory type')),
+                    items: [
+                      DropdownMenuItem(value: 'Photo', child: Text(tr('Photo'))),
+                      DropdownMenuItem(value: 'Video', child: Text(tr('Video'))),
                     ],
                     onChanged: (value) => setState(() {
                       _type = value ?? 'Photo';
@@ -185,7 +187,7 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
                   TextField(
                     controller: _captionController,
                     maxLines: 3,
-                    decoration: const InputDecoration(labelText: 'Caption'),
+                    decoration: InputDecoration(labelText: tr('Caption')),
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton.icon(
@@ -198,7 +200,7 @@ class _UploadMemoriesScreenState extends State<UploadMemoriesScreen> {
                           )
                         : const Icon(Icons.cloud_upload),
                     label: Text(
-                      _submitting ? 'Uploading...' : 'Upload memory',
+                      _submitting ? tr('Uploading...') : tr('Upload memory'),
                     ),
                   ),
                   if (_message != null) ...[
@@ -277,7 +279,7 @@ class _MediaPicker extends StatelessWidget {
             Expanded(
               child: Text(
                 picked == null
-                    ? 'Tap to choose a $type from your device'
+                    ? trArgs('Tap to choose a {0} from your device', [type])
                     : picked!.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

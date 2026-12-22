@@ -13,7 +13,7 @@ type Purchase = { id: string; organizationId: string; packageName: string; credi
 /** One monthly organiser subscription. */
 type SubscriptionRow = {
   id: string; organizationId: string; packageId: string; packageName: string; credits: number; amount: number; currency: string;
-  status: 'pending' | 'active' | 'past_due' | 'cancelled' | 'failed'; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null;
+  status: 'pending' | 'active' | 'past_due' | 'cancelled' | 'failed'; cancelAtPeriodEnd: boolean; cycle?: Cycle; currentPeriodEnd: string | null;
   providerRef: string | null; stripeSubscriptionId: string | null; createdAt: string;
 };
 type StripeSubscription = { id: string; status?: string; cancel_at_period_end?: boolean; current_period_end?: number; items?: { data?: Array<{ current_period_end?: number }> }; metadata?: Record<string, string> };
@@ -24,6 +24,9 @@ type StripeObject = {
 type StripeEvent = { type?: string; data?: { object?: StripeObject } };
 
 const KIND = 'organizer_subscription';
+type Cycle = 'monthly' | 'yearly';
+/** Wedding credits one paid invoice adds: a yearly invoice covers twelve months. */
+const creditsPerInvoice = (row: { credits: number; cycle?: Cycle }) => row.cycle === 'yearly' ? row.credits * 12 : row.credits;
 const LIVE = ['active', 'past_due'];
 
 /** Packages carry the referral share in basis points; the apps read a percent. */
@@ -48,10 +51,10 @@ export class OrganizerPackagesService {
   }
 
   async update(id: string, dto: UpdateOrganizerPackageDto) {
-    const fields = ['name', 'tagline', 'credits', 'price', 'currency', 'active', 'featured', 'unlimited'] as const;
+    const fields = ['name', 'tagline', 'credits', 'price', 'yearlyPrice', 'currency', 'active', 'featured', 'unlimited'] as const;
     const entries: string[] = fields.filter(key => dto[key] !== undefined);
     // Null is meaningful only for an undecided price, never for required fields.
-    if (entries.some(key => key !== 'price' && dto[key as keyof UpdateOrganizerPackageDto] === null)) throw new BadRequestException('Required package fields cannot be empty');
+    if (entries.some(key => key !== 'price' && key !== 'yearlyPrice' && dto[key as keyof UpdateOrganizerPackageDto] === null)) throw new BadRequestException('Required package fields cannot be empty');
     if (dto.referralPercent !== undefined && !(dto.referralPercent >= 0 && dto.referralPercent <= 100)) throw new BadRequestException('Referral share must be between 0% and 100%');
     if (dto.currency && !/^[a-z]{3}$/i.test(dto.currency)) throw new BadRequestException('Use a three-letter currency code');
     if (dto.name !== undefined && !dto.name?.trim()) throw new BadRequestException('Enter a package name');
@@ -81,8 +84,9 @@ export class OrganizerPackagesService {
   async purchases(user: PlatformPrincipal) {
     const organizationId = this.organization(user);
     const [subs, legacy] = await Promise.all([
-      this.db.query(`SELECT id,"packageName",credits,amount,currency,status,"createdAt" FROM organizer_subscriptions
-        WHERE "organizationId"=$1 AND status<>'failed' ORDER BY "createdAt" DESC LIMIT 50`, [organizationId]),
+      this.db.query(`SELECT s.id,s."packageName",s.credits,s.amount,s.currency,s.status,s."createdAt",s.cycle,COALESCE(p.unlimited,false) AS unlimited
+        FROM organizer_subscriptions s LEFT JOIN organizer_packages p ON p.id=s."packageId"
+        WHERE s."organizationId"=$1 AND s.status<>'failed' ORDER BY s."createdAt" DESC LIMIT 50`, [organizationId]),
       this.db.query('SELECT id,"packageName",credits,amount,currency,status,"createdAt" FROM organizer_credit_purchases WHERE "organizationId"=$1 ORDER BY "createdAt" DESC LIMIT 100', [organizationId]),
     ]);
     const mapped = subs.map((row: SubscriptionRow) => ({ ...row, kind: 'subscription', status: row.status === 'pending' ? 'pending' : row.status === 'cancelled' ? 'cancelled' : 'paid' }));
@@ -112,6 +116,7 @@ export class OrganizerPackagesService {
     return {
       current: current && { id: current.id, packageId: current.packageId, packageName: current.packageName, credits: current.credits, amount: current.amount,
         currency: current.currency, status: current.status, cancelAtPeriodEnd: current.cancelAtPeriodEnd, currentPeriodEnd: current.currentPeriodEnd, createdAt: current.createdAt,
+        cycle: current.cycle ?? 'monthly',
         unlimited: pack?.unlimited === true },
       discount,
       // Referral share: what the organiser's couples have earned towards the next monthly fee.
@@ -123,7 +128,7 @@ export class OrganizerPackagesService {
   mySubscription(user: PlatformPrincipal) { return this.subscription(this.organization(user)); }
 
   /** Starts a monthly subscription for a package at hosted Stripe Checkout. */
-  async checkout(user: PlatformPrincipal, packageId: string) {
+  async checkout(user: PlatformPrincipal, packageId: string, cycle: Cycle = 'monthly') {
     const organizationId = this.organization(user);
     if (!this.stripe.configured) throw new ServiceUnavailableException('Subscriptions are not available yet. Please contact support.');
     const { row, discountRate, unlimited } = await this.db.transaction(async manager => {
@@ -132,11 +137,12 @@ export class OrganizerPackagesService {
       if (live.length) throw new ConflictException('You already have an active monthly plan. Cancel it first; it stays active until the end of the paid month.');
       const [pack] = await manager.query('SELECT * FROM organizer_packages WHERE id=$1 AND active=true FOR SHARE', [packageId]);
       if (!pack) throw new NotFoundException('Organizer package not available');
-      if (!pack.price) throw new BadRequestException('The price for this package has not been set yet');
+      const price = cycle === 'yearly' ? pack.yearlyPrice : pack.price;
+      if (!price) throw new BadRequestException(cycle === 'yearly' ? 'Yearly billing is not available for this package yet' : 'The price for this package has not been set yet');
       // An abandoned earlier attempt must not activate a second plan later.
       await manager.query(`UPDATE organizer_subscriptions SET status='failed',"updatedAt"=now() WHERE "organizationId"=$1 AND status='pending'`, [organizationId]);
-      const [row] = await manager.query(`INSERT INTO organizer_subscriptions ("organizationId","packageId","packageName",credits,amount,currency)
-        VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`, [organizationId, pack.id, pack.name, pack.credits, pack.price, pack.currency]);
+      const [row] = await manager.query(`INSERT INTO organizer_subscriptions ("organizationId","packageId","packageName",credits,amount,currency,cycle)
+        VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`, [organizationId, pack.id, pack.name, pack.credits, price, pack.currency, cycle]);
       const { rate } = await this.discounts.organizerDiscount(organizationId, manager);
       return { row: row as SubscriptionRow, discountRate: rate, unlimited: pack.unlimited === true };
     });
@@ -144,8 +150,11 @@ export class OrganizerPackagesService {
     try {
       const couponId = discountRate > 0 ? await this.stripe.ensurePercentCoupon(discountRate) : undefined;
       const session = await this.stripe.createSubscriptionCheckout({
-        amount: row.amount, currency: row.currency, productName: `${row.packageName} - ${unlimited ? 'unlimited weddings' : `${row.credits} weddings per month`}`,
-        description: 'Organizer monthly plan. Renews every month; cancel any time. Couple website packages are purchased separately.',
+        amount: row.amount, currency: row.currency, interval: cycle === 'yearly' ? 'year' : 'month',
+        productName: `${row.packageName} (${cycle}) - ${unlimited ? 'unlimited weddings' : cycle === 'yearly' ? `${row.credits * 12} weddings per year` : `${row.credits} weddings per month`}`,
+        description: cycle === 'yearly'
+          ? 'Organizer yearly plan. Renews every year; cancel any time. Couple website packages are purchased separately.'
+          : 'Organizer monthly plan. Renews every month; cancel any time. Couple website packages are purchased separately.',
         successUrl: `${appUrl}/organizer/credits?subscription=${row.id}`,
         cancelUrl: `${appUrl}/organizer/credits?cancelled=1`, reference: row.id, couponId,
         metadata: { kind: KIND, subscriptionRowId: row.id, organizationId }, customerEmail: user.email,
@@ -249,7 +258,7 @@ export class OrganizerPackagesService {
     const periodEnd = invoicePeriodEnd(invoice);
     // Unlimited plans need no credits: weddings are free while the plan is live.
     const [pack] = await this.db.query('SELECT unlimited FROM organizer_packages WHERE id=$1', [row.packageId]);
-    const credits = pack?.unlimited ? 0 : row.credits;
+    const credits = pack?.unlimited ? 0 : creditsPerInvoice(row);
     await this.db.transaction(async manager => {
       await this.credits.lock(manager, row.organizationId, true);
       const inserted = await manager.query(`INSERT INTO organizer_subscription_invoices ("invoiceId","subscriptionId","organizationId",credits,"listAmount","amountPaid","discountRate",currency,"paymentIntent","periodEnd","referralCredit")

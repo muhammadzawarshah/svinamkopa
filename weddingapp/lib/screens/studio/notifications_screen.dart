@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/platform_api.dart';
 import '../../services/push_service.dart';
 import '../../widgets/studio/studio_home_widgets.dart';
+import '../../l10n/i18n.dart';
 
 /// The customer's inbox: storage warnings, package reminders and
 /// announcements from the Wedding Studio team.
@@ -43,7 +44,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _loading = false;
         _error = error is StudioException
             ? error.message
-            : 'Your notifications could not be loaded.';
+            : tr('Your notifications could not be loaded.');
       });
     }
   }
@@ -74,13 +75,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           surfaceTintColor: Colors.transparent,
           foregroundColor: HomeColors.ink,
           elevation: 0,
-          title: const Text('Notifications'),
+          title: Text(tr('Notifications')),
           actions: [
             if (hasUnread)
               TextButton(
                 onPressed: _readAll,
                 style: TextButton.styleFrom(foregroundColor: HomeColors.rose),
-                child: const Text('Mark all read'),
+                child: Text(tr('Mark all read')),
               ),
             const SizedBox(width: 6),
           ],
@@ -101,7 +102,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   children: [
                     if (_error != null) HomeError(_error!, onRetry: _load),
                     if (_error == null && _items.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(top: 80),
                         child: Column(
                           children: [
@@ -112,7 +113,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ),
                             SizedBox(height: 12),
                             Text(
-                              'No notifications yet',
+                              tr('No notifications yet'),
                               style: TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w600,
@@ -121,7 +122,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ),
                             SizedBox(height: 6),
                             Text(
-                              'Task completions, wedding updates and package reminders will appear here.',
+                              tr('Task completions, wedding updates and package reminders will appear here.'),
                               textAlign: TextAlign.center,
                               style: HomeTheme.small,
                             ),
@@ -204,7 +205,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       Text(
                         _when(item.createdAt),
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 13,
                           color: HomeColors.muted,
                         ),
                       ),
@@ -221,10 +222,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   String _when(DateTime at) {
     final diff = DateTime.now().difference(at);
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inHours < 1) return '${diff.inMinutes} min ago';
-    if (diff.inDays < 1) return '${diff.inHours} h ago';
-    if (diff.inDays < 7) return '${diff.inDays} d ago';
+    if (diff.inMinutes < 1) return tr('Just now');
+    if (diff.inHours < 1) return trArgs('{0} min ago', [diff.inMinutes]);
+    if (diff.inDays < 1) return trArgs('{0} h ago', [diff.inHours]);
+    if (diff.inDays < 7) return trArgs('{0} d ago', [diff.inDays]);
     return '${at.day}/${at.month}/${at.year}';
   }
 }

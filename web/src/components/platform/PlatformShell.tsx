@@ -17,9 +17,10 @@ import {
 import '@/styles/platform.css';
 import { staffJobRoleLabel } from '@/lib/staff-job-roles';
 import { paidWeddingHome } from '@/lib/subscriber-navigation';
-import { platformApi, TEAM_CHAT_UNREAD_CHANGED } from '@/lib/platform-api';
+import { platformApi, TEAM_CHAT_UNREAD_CHANGED, type DashboardAccess } from '@/lib/platform-api';
 import { BRANDING_UPDATED_EVENT } from '@/components/brand/WeddingLogo';
 import { CustomerSidebar, type CustomerWorkspace } from './CustomerSidebar';
+import { TrialExpiredLockScreen, TrialStatusBanner, TrialWelcomeModal } from './DashboardTrialOverlay';
 import { OrganizerNotificationBell } from './OrganizerNotificationBell';
 import { AccountMenu } from './AccountMenu';
 import { useWorkspaceTheme } from './useWorkspaceTheme';
@@ -79,9 +80,35 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
     pathname === '/support' ||
     pathname === '/support/messages';
   const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [dashboardAccess, setDashboardAccess] = useState<DashboardAccess | null>(null);
+  const [welcomeBusy, setWelcomeBusy] = useState(false);
+
+  const isTrialManagedWorkspace =
+    pathname === '/dashboard' ||
+    pathname.startsWith('/dashboard/') ||
+    pathname === '/organizer' ||
+    pathname.startsWith('/organizer/');
+  const onPackagePage = pathname === '/dashboard/package' || pathname === '/organizer/credits';
+  const trialLocked = isTrialManagedWorkspace && !!dashboardAccess?.locked;
 
   useEffect(() => {
-    if (!ready || !user || !['organizer_owner', 'organizer_staff', 'platform_super_admin', 'platform_support'].includes(user.role)) {
+    if (!ready || !user || !isTrialManagedWorkspace || !['owner', 'client', 'organizer_owner', 'organizer_staff'].includes(user.role)) {
+      setDashboardAccess(null);
+      return;
+    }
+    const token = readPlatformToken();
+    if (!token) return;
+    let active = true;
+    platformApi.me().then(account => {
+      if (active && readPlatformToken() === token && account.user.id === user.id) {
+        setDashboardAccess(account.dashboardAccess ?? null);
+      }
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [ready, user, isTrialManagedWorkspace, pathname]);
+
+  useEffect(() => {
+    if (!ready || !user || trialLocked || !['organizer_owner', 'organizer_staff', 'platform_super_admin', 'platform_support'].includes(user.role)) {
       setUnreadChatCount(0);
       return;
     }
@@ -113,7 +140,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
       window.removeEventListener('focus', syncUnread);
       document.removeEventListener('visibilitychange', syncUnread);
     };
-  }, [ready, user]);
+  }, [ready, user, trialLocked]);
 
   useEffect(() => {
     const sync = () => setUser(readPlatformUser());
@@ -216,34 +243,52 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
     router.push('/login');
   };
 
+  const acknowledgeTrialWelcome = async (redirectHref?: string) => {
+    setWelcomeBusy(true);
+    try {
+      await platformApi.markTrialWelcomeSeen();
+    } catch {
+      /* Dismiss locally even if the network hiccups; it will sync next load. */
+    } finally {
+      setDashboardAccess(prev => (prev ? { ...prev, showWelcome: false } : prev));
+      setWelcomeBusy(false);
+      if (redirectHref) router.push(redirectHref);
+    }
+  };
+
   if (workspace) {
     const organizer = pathname.startsWith('/organizer');
     const organizerOwner = organizer && user?.role === 'organizer_owner';
     const customerSite = customerWorkspace?.tenant && (customerWorkspace.entitlement?.features.includes('website') || customerWorkspace.entitlement?.features.includes('memories'))
       ? `${customerWorkspace.entitlement?.features.includes('website') ? '/website' : '/memories'}?tenant=${encodeURIComponent(customerWorkspace.tenant.slug)}` : null;
-    const headerAction = organizer
-      ? { href: '/organizer', label: 'View weddings' }
-      : isSupport
-        ? { href: '/support/messages', label: 'Open messages' }
-        : isSuperAdmin
-          ? null
-          : customerSite
-            ? { href: customerSite, label: customerWorkspace?.entitlement?.features.includes('website') ? 'View wedding' : 'View memories' }
-            : { href: '/dashboard/package', label: 'My package' };
-    const organizerLinks = [
-      { href: '/organizer', label: 'Weddings', icon: CalendarHeart },
-      { href: '/organizer/tasks', label: 'Tasks', icon: CalendarHeart },
-      { href: '/organizer/calendar', label: 'Calendar', icon: CalendarHeart },
-      { href: '/organizer/budget', label: 'Wedding budgets', icon: CreditCard },
-      { href: '/organizer/meetings', label: 'Meetings', icon: CalendarHeart },
-      { href: '/organizer/pipeline', label: 'Enquiries', icon: Users },
-      { href: '/organizer/team', label: 'Team', icon: Users },
-      { href: '/organizer/branding', label: 'Branding', icon: Building2 },
-      { href: '/organizer/messages', label: 'Messages', icon: MessageCircle },
-      { href: '/organizer/notifications', label: 'Notifications', icon: Bell },
-      { href: '/organizer/credits', label: 'Credits & packages', icon: CreditCard },
-      { href: '/organizer/appearance', label: 'Appearance', icon: Palette },
-    ].filter(link => !['/organizer/budget', '/organizer/meetings', '/organizer/credits', '/organizer/team', '/organizer/branding', '/organizer/appearance', '/organizer/pipeline'].includes(link.href) || user?.role === 'organizer_owner');
+    const headerAction = trialLocked
+      ? (dashboardAccess?.canPurchase ? { href: dashboardAccess.packageHref, label: 'Buy package' } : null)
+      : organizer
+        ? { href: '/organizer', label: 'View weddings' }
+        : isSupport
+          ? { href: '/support/messages', label: 'Open messages' }
+          : isSuperAdmin
+            ? null
+            : customerSite
+              ? { href: customerSite, label: customerWorkspace?.entitlement?.features.includes('website') ? 'View wedding' : 'View memories' }
+              : { href: '/dashboard/package', label: 'My package' };
+    const organizerLinks = (trialLocked
+      ? [{ href: '/organizer/credits', label: 'Credits & packages', icon: CreditCard }]
+      : [
+          { href: '/organizer', label: 'Weddings', icon: CalendarHeart },
+          { href: '/organizer/tasks', label: 'Tasks', icon: CalendarHeart },
+          { href: '/organizer/calendar', label: 'Calendar', icon: CalendarHeart },
+          { href: '/organizer/budget', label: 'Wedding budgets', icon: CreditCard },
+          { href: '/organizer/meetings', label: 'Meetings', icon: CalendarHeart },
+          { href: '/organizer/pipeline', label: 'Enquiries', icon: Users },
+          { href: '/organizer/team', label: 'Team', icon: Users },
+          { href: '/organizer/branding', label: 'Branding', icon: Building2 },
+          { href: '/organizer/messages', label: 'Messages', icon: MessageCircle },
+          { href: '/organizer/notifications', label: 'Notifications', icon: Bell },
+          { href: '/organizer/credits', label: 'Credits & packages', icon: CreditCard },
+          { href: '/organizer/appearance', label: 'Appearance', icon: Palette },
+        ]
+    ).filter(link => !['/organizer/budget', '/organizer/meetings', '/organizer/credits', '/organizer/team', '/organizer/branding', '/organizer/appearance', '/organizer/pipeline'].includes(link.href) || user?.role === 'organizer_owner');
     const supportLinks = [
       { href: '/support', label: 'Support desk', icon: Headset },
       { href: '/support/messages', label: 'Organizer messages', icon: MessageCircle },
@@ -302,7 +347,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
                 <ArrowUpRight size={15} />
               </Link>
             )}
-            {ready && user && isOrganizer(user) && <OrganizerNotificationBell key={user.id} />}
+            {ready && user && isOrganizer(user) && !trialLocked && <OrganizerNotificationBell key={user.id} />}
             {ready && user && <AccountMenu key={`${user.id}:${pathname}`} user={user} roleLabel={isSuperAdmin ? (businessLabel ? `${businessLabel} team` : 'Administrator') : isSupport ? 'Support team' : organizer ? (memberRole ?? 'Wedding organiser') : user.role === 'client' ? 'Wedding client' : 'Wedding owner'} initials={initials(user)} onSignOut={signOut} />}
             {showRail && <button type="button" className="studio-icon-button studio-menu-toggle" aria-expanded={menuOpen} aria-controls="studio-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={()=>setMenuOpen(!menuOpen)}><Menu size={20}/></button>}
           </div>
@@ -322,9 +367,10 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
                   organization: branding ? { id: branding.organizationId, name: branding.name ?? '', logoUrl: branding.logoUrl } : null,
                 } : undefined}
                 closeMenu={() => setMenuOpen(false)}
+                trialLocked={trialLocked}
               />
             ) : <>
-            <p className="studio-nav-label">{isSupport ? 'Support Desk' : 'Workspace'}</p>
+            <p className="studio-nav-label">{isSupport ? 'Support Desk' : trialLocked ? 'Unlock dashboard' : 'Workspace'}</p>
             <nav aria-label="Workspace navigation">
               {links.map(({href,label,icon:Icon}) => {
                 const isMessages = href.includes('/messages');
@@ -350,9 +396,34 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
             </>}
             {!customerRail && <div className="studio-rail-footer"><ShieldCheck size={16}/><span>{isSuperAdmin ? (businessLabel ? `${businessLabel} workspace` : 'Platform administration') : isSupport ? 'Official support desk' : 'Your private workspace'}</span></div>}
           </aside>}
-          <main className="studio-main" id="workspace-main" tabIndex={-1}>{children}</main>
+          <main className="studio-main" id="workspace-main" tabIndex={-1}>
+            {trialLocked && !onPackagePage && dashboardAccess ? (
+              <TrialExpiredLockScreen
+                access={dashboardAccess}
+                isOrganizerAccount={organizer}
+                onSignOut={signOut}
+              />
+            ) : (
+              <>
+                {isTrialManagedWorkspace && dashboardAccess && (
+                  <TrialStatusBanner access={dashboardAccess} onPackagePage={onPackagePage} />
+                )}
+                {children}
+              </>
+            )}
+          </main>
         </div>
       </div>
+      {isTrialManagedWorkspace && dashboardAccess?.showWelcome && (
+        <TrialWelcomeModal
+          access={dashboardAccess}
+          isOrganizerAccount={organizer}
+          fullName={user?.fullName}
+          busy={welcomeBusy}
+          onStart={() => void acknowledgeTrialWelcome()}
+          onViewPackages={() => void acknowledgeTrialWelcome(dashboardAccess.packageHref)}
+        />
+      )}
     </div>;
   }
 

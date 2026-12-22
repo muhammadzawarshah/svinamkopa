@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_service.dart';
+import '../l10n/i18n.dart';
 
 /// Reporting and blocking for guest content (App Store guideline 1.2).
 ///
@@ -40,12 +41,13 @@ class ContentSafety {
   }
 }
 
-const _reasons = [
-  'Inappropriate or offensive',
-  'Harassment or bullying',
-  'Spam',
-  'Shows me without my permission',
-  'Something else',
+// A getter, not a field, so the text follows a language switch.
+List<String> get _reasons => [
+  tr('Inappropriate or offensive'),
+  tr('Harassment or bullying'),
+  tr('Spam'),
+  tr('Shows me without my permission'),
+  tr('Something else'),
 ];
 
 /// Asks why, sends the report and says what happens next.
@@ -67,7 +69,7 @@ Future<void> showReportFlow(
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
             child: Text(
-              'Why are you reporting this $what?',
+              trArgs('Why are you reporting this {0}?', [what]),
               style: Theme.of(sheet).textTheme.titleMedium,
             ),
           ),
@@ -92,8 +94,8 @@ Future<void> showReportFlow(
     SnackBar(
       content: Text(
         ok
-            ? 'Thanks for reporting. The couple will review this $what.'
-            : 'The report could not be sent. Please try again.',
+            ? trArgs('Thanks for reporting. The couple will review this {0}.', [what])
+            : tr('The report could not be sent. Please try again.'),
       ),
     ),
   );
@@ -104,19 +106,19 @@ Future<bool> confirmBlock(BuildContext context, String displayName) async {
   final yes = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
-      title: Text('Block $displayName?'),
-      content: const Text(
-        'You will no longer see their posts, stories or comments on this phone. '
-        'To have something removed for everyone, report it as well.',
+      title: Text(trArgs('Block {0}?', [displayName])),
+      content: Text(
+        tr('You will no longer see their posts, stories or comments on this phone. '
+        'To have something removed for everyone, report it as well.'),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialog, false),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         TextButton(
           onPressed: () => Navigator.pop(dialog, true),
-          child: const Text('Block'),
+          child: Text(tr('Block')),
         ),
       ],
     ),

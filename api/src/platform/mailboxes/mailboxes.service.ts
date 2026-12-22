@@ -7,7 +7,8 @@ import { createTransport } from 'nodemailer';
 import { lookup } from 'dns/promises';
 import { isIP } from 'net';
 import { decryptPassword, encryptionKey, encryptPassword } from './mailbox-crypto';
-import { MailboxDto, MessageActionDto, SendDto } from './mailboxes.dto';
+import { BulkMessageActionDto, MailboxDto, MessageActionDto, SendDto } from './mailboxes.dto';
+import { extractDocxParagraphs, extractPptxSlides, extractXlsxRows } from './office-preview';
 type Box = { id: string; email: string; name: string; imapHost: string; imapPort: number; smtpHost: string; smtpPort: number; username: string; secret: string | null; envPrefix: string | null };
 @Injectable()
 export class MailboxesService implements OnApplicationBootstrap {
@@ -123,6 +124,16 @@ export class MailboxesService implements OnApplicationBootstrap {
     await client.mailboxCreate(path);
     return path;
   }
+  private async spamFolder(client: ImapFlow, create = false) {
+    const folders = await client.list();
+    const spam = folders.find(f => f.specialUse === '\\Junk') || folders.find(f => /(^|[/.])(spam|junk|junk email|bulk)$/i.test(f.path));
+    if (spam) return spam.path;
+    if (!create) throw new BadRequestException('No Spam folder was found on this mailbox.');
+    const inbox = folders.find(f => f.path.toUpperCase() === 'INBOX');
+    const path = inbox?.delimiter === '.' ? 'INBOX.Junk' : 'Junk';
+    await client.mailboxCreate(path);
+    return path;
+  }
   private selectiveDeletion(client: ImapFlow) {
     return client.capabilities.has('UIDPLUS') || client.enabled.has('IMAP4REV2') || (client.capabilities.has('IMAP4rev2') && !client.capabilities.has('IMAP4rev1'));
   }
@@ -138,7 +149,7 @@ export class MailboxesService implements OnApplicationBootstrap {
       const uids = (result || []).sort((a,b) => b-a);
       const selected = uids.slice((page-1)*30, page*30);
       const items = selected.length ? await client.fetchAll(selected, { envelope: true, flags: true, size: true }, { uid: true }) : [];
-      return { total: uids.length, page, validity: box.uidValidity.toString(), items: items.sort((a,b) => b.uid-a.uid).map(m => ({ uid: m.uid, subject: m.envelope?.subject || '(No subject)', from: m.envelope?.from?.map(a => a.name ? `${a.name} <${a.address}>` : a.address).join(', '), date: m.envelope?.date, read: m.flags?.has('\\Seen'), starred: m.flags?.has('\\Flagged'), size: m.size })) };
+      return { total: uids.length, page, validity: box.uidValidity.toString(), items: items.sort((a,b) => b.uid-a.uid).map(m => ({ uid: m.uid, subject: m.envelope?.subject || '(No subject)', from: m.envelope?.from?.map(a => a.name ? `${a.name} <${a.address}>` : a.address).join(', '), to: m.envelope?.to?.map(a => a.name ? `${a.name} <${a.address}>` : a.address).join(', ') || '', date: m.envelope?.date, read: m.flags?.has('\\Seen'), starred: m.flags?.has('\\Flagged'), size: m.size })) };
     });
   }
   private async parsed(client: ImapFlow, folder: string, uid: number, validity: string) {
@@ -155,7 +166,7 @@ export class MailboxesService implements OnApplicationBootstrap {
       const m = await this.parsed(client, folder, uid, validity);
       await client.messageFlagsAdd(uid, ['\\Seen'], { uid: true });
       await this.audit(id, actor, 'message-read');
-      return { subject: m.subject, from: m.from?.text, replyTo: m.replyTo?.value?.[0]?.address || m.from?.value?.[0]?.address, to: Array.isArray(m.to) ? m.to.map(t => t.text).join(', ') : m.to?.text, date: m.date, text: m.text || '(No plain text content)', messageId: m.messageId, references: m.references, attachments: m.attachments.map((a,index) => ({ index, filename: a.filename || 'attachment', size: a.size })) };
+      return { subject: m.subject, from: m.from?.text, replyTo: m.replyTo?.value?.[0]?.address || m.from?.value?.[0]?.address, to: Array.isArray(m.to) ? m.to.map(t => t.text).join(', ') : m.to?.text, date: m.date, text: m.text || '(No plain text content)', messageId: m.messageId, references: m.references, attachments: m.attachments.map((a,index) => ({ index, filename: a.filename || 'attachment', size: a.size, contentType: a.contentType || 'application/octet-stream' })) };
     });
   }
   async attachment(id: string, folder: string, uid: number, validity: string, index: number, actor: string) {
@@ -166,6 +177,38 @@ export class MailboxesService implements OnApplicationBootstrap {
       await this.audit(id, actor, 'attachment-downloaded'); return a;
     });
   }
+  async attachmentPreview(id: string, folder: string, uid: number, validity: string, index: number, actor: string) {
+    return this.connect(id, async client => {
+      const m = await this.parsed(client, folder, uid, validity);
+      const a = m.attachments[index];
+      if (!a) throw new NotFoundException('Attachment not found');
+      await this.audit(id, actor, 'attachment-previewed');
+      const filename = a.filename || 'attachment';
+      const ext = filename.includes('.') ? filename.split('.').pop()!.toLowerCase() : '';
+      const ct = (a.contentType || 'application/octet-stream').toLowerCase();
+      const base = { filename, size: a.size, contentType: ct };
+
+      if (ext === 'pdf' || ct === 'application/pdf') return { ...base, kind: 'pdf' as const };
+      if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext) || /^image\/(png|jpeg|gif|webp)$/.test(ct)) {
+        return { ...base, kind: 'image' as const };
+      }
+      if (['mp4', 'webm', 'mov'].includes(ext) || /^video\/(mp4|webm)$/.test(ct)) return { ...base, kind: 'video' as const };
+      if (['mp3', 'wav', 'm4a', 'ogg'].includes(ext) || /^audio\//.test(ct)) return { ...base, kind: 'audio' as const };
+      if (ext === 'pptx' || ct.includes('presentationml')) {
+        return { ...base, kind: 'slides' as const, slides: extractPptxSlides(a.content) };
+      }
+      if (ext === 'docx' || ct.includes('wordprocessingml')) {
+        return { ...base, kind: 'document' as const, paragraphs: extractDocxParagraphs(a.content) };
+      }
+      if (ext === 'xlsx' || ct.includes('spreadsheetml')) {
+        return { ...base, kind: 'sheet' as const, rows: extractXlsxRows(a.content) };
+      }
+      if (['txt', 'csv', 'json', 'md', 'log'].includes(ext) || ct === 'text/plain' || ct === 'text/csv' || ct === 'application/json') {
+        return { ...base, kind: 'text' as const, text: a.content.toString('utf8').slice(0, 200_000) };
+      }
+      return { ...base, kind: 'unsupported' as const };
+    });
+  }
   async action(id: string, folder: string, uid: number, validity: string, dto: MessageActionDto, actor: string) {
     return this.connect(id, async client => {
       await this.open(client, folder, validity);
@@ -173,13 +216,17 @@ export class MailboxesService implements OnApplicationBootstrap {
       if (!exists) throw new NotFoundException('Message no longer exists. Refresh the inbox.');
       // Without MOVE or UIDPLUS, the provider can expunge unrelated messages
       // previously marked Deleted by another mail client. Never use that fallback.
-      if (['trash', 'move'].includes(dto.action) && !client.capabilities.has('MOVE') && !this.selectiveDeletion(client)) {
+      if (['trash', 'move', 'spam'].includes(dto.action) && !client.capabilities.has('MOVE') && !this.selectiveDeletion(client)) {
         throw new BadRequestException('This provider does not support moving individual messages safely. Use its webmail for this operation.');
       }
       if (dto.action === 'trash') {
         const trash = await this.trashFolder(client, true);
         if (folder === trash) throw new BadRequestException('This message is already in Trash.');
         if (!await client.messageMove(uid, trash, { uid: true })) throw new BadRequestException('Message could not be moved to Trash');
+      } else if (dto.action === 'spam') {
+        const spam = await this.spamFolder(client, true);
+        if (folder === spam) throw new BadRequestException('This message is already in Spam.');
+        if (!await client.messageMove(uid, spam, { uid: true })) throw new BadRequestException('Message could not be moved to Spam');
       } else if (dto.action === 'delete') {
         const trash = await this.trashFolder(client);
         if (folder !== trash) throw new BadRequestException('Permanent deletion is only allowed from Trash.');
@@ -194,6 +241,40 @@ export class MailboxesService implements OnApplicationBootstrap {
         if (!ok) throw new BadRequestException('Message could not be updated');
       }
       await this.audit(id, actor, dto.action); return { ok: true };
+    });
+  }
+  async bulkAction(id: string, folder: string, validity: string, dto: BulkMessageActionDto, actor: string) {
+    const uids = [...new Set(dto.uids)];
+    if (!uids.length) throw new BadRequestException('Select at least one email');
+    return this.connect(id, async client => {
+      await this.open(client, folder, validity);
+      if (dto.action === 'trash') {
+        if (!client.capabilities.has('MOVE') && !this.selectiveDeletion(client)) {
+          throw new BadRequestException('This provider does not support moving messages safely. Use its webmail for this operation.');
+        }
+        const trash = await this.trashFolder(client, true);
+        if (folder === trash) throw new BadRequestException('Selected emails are already in Trash.');
+        if (!await client.messageMove(uids, trash, { uid: true })) throw new BadRequestException('Selected emails could not be moved to Trash');
+      } else if (dto.action === 'spam') {
+        if (!client.capabilities.has('MOVE') && !this.selectiveDeletion(client)) {
+          throw new BadRequestException('This provider does not support moving messages safely. Use its webmail for this operation.');
+        }
+        const spam = await this.spamFolder(client, true);
+        if (folder === spam) throw new BadRequestException('Selected emails are already in Spam.');
+        if (!await client.messageMove(uids, spam, { uid: true })) throw new BadRequestException('Selected emails could not be moved to Spam');
+      } else if (dto.action === 'read' || dto.action === 'unread') {
+        const ok = dto.action === 'read'
+          ? await client.messageFlagsAdd(uids, ['\\Seen'], { uid: true })
+          : await client.messageFlagsRemove(uids, ['\\Seen'], { uid: true });
+        if (!ok) throw new BadRequestException('Selected emails could not be updated');
+      } else {
+        const trash = await this.trashFolder(client);
+        if (folder !== trash) throw new BadRequestException('Permanent deletion is only allowed from Trash.');
+        if (!this.selectiveDeletion(client)) throw new BadRequestException('This provider does not support deleting messages safely. Use its webmail for permanent deletion.');
+        if (!await client.messageDelete(uids, { uid: true })) throw new BadRequestException('Selected emails could not be deleted');
+      }
+      await this.audit(id, actor, `bulk-${dto.action}`);
+      return { ok: true, count: uids.length };
     });
   }
   async send(id: string, dto: SendDto, actor: string, draft = false, attachments: Array<{ filename: string; content: Buffer }> = []) {
@@ -214,7 +295,7 @@ export class MailboxesService implements OnApplicationBootstrap {
         target = draft ? 'Drafts' : 'Sent';
         if (!folders.some(f => f.path === target)) await client.mailboxCreate(target);
       }
-      const message = { attachments: combinedAttachments, from: { name: box.name, address: box.email }, to: dto.to, cc: dto.cc, bcc: draft ? dto.bcc : undefined, subject: dto.subject, text: dto.text, inReplyTo: dto.inReplyTo, references: dto.references, disableFileAccess: true, disableUrlAccess: true };
+      const message = { attachments: combinedAttachments, from: { name: box.name, address: box.email }, to: dto.to, cc: dto.cc, bcc: draft ? dto.bcc : undefined, subject: dto.subject || '', text: dto.text, inReplyTo: dto.inReplyTo, references: dto.references, disableFileAccess: true, disableUrlAccess: true };
       const composer = createTransport({ streamTransport: true, buffer: true });
       const raw = await composer.sendMail(message);
       if (draft) {

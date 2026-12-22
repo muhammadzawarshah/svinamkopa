@@ -317,7 +317,7 @@ export function OrganizersPanel() {
                       <>
                         <div>{organizer.plan.packageName}</div>
                         <div className="pf-muted" style={{ fontSize: 11 }}>
-                          {formatMoney(organizer.plan.amount, organizer.plan.currency)}/mo · {planStatus(organizer.plan)}
+                          {formatMoney(organizer.plan.amount, organizer.plan.currency)}/{organizer.plan.cycle === 'yearly' ? 'yr' : 'mo'}{organizer.plan.unlimited ? ' · Unlimited' : ''} · {planStatus(organizer.plan)}
                         </div>
                       </>
                     ) : <span className="pf-muted">None</span>}
@@ -394,7 +394,7 @@ export function OrganizersPanel() {
               {open.subscription.current ? <>
                 <strong style={{ fontSize: 18 }}>{open.subscription.current.packageName}</strong>
                 <span className="pf-hint">
-                  {formatMoney(open.subscription.current.amount, open.subscription.current.currency)}/month · {open.subscription.current.credits} weddings/month
+                  {formatMoney(open.subscription.current.amount, open.subscription.current.currency)}/{open.subscription.current.cycle === 'yearly' ? 'year' : 'month'} · {open.subscription.current.unlimited ? 'Unlimited weddings' : `${open.subscription.current.credits} weddings/month`}
                 </span>
                 <span className="pf-hint">{planStatus(open.subscription.current)}</span>
                 {open.subscription.current.status !== 'cancelled' && (

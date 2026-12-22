@@ -18,7 +18,7 @@ export type CustomerWorkspace = {
 type Item = { label: string; href: string; icon: LucideIcon; external?: boolean };
 const planNames = { complete: 'Complete', website: 'Wedding Website', memories: 'Memories' };
 
-export function CustomerSidebar({ workspace, closeMenu }: { workspace?: CustomerWorkspace; closeMenu: () => void }) {
+export function CustomerSidebar({ workspace, closeMenu, trialLocked = false }: { workspace?: CustomerWorkspace; closeMenu: () => void; trialLocked?: boolean }) {
   const pathname = usePathname();
   const tenant = workspace?.tenant;
   const entitlement = workspace?.entitlement;
@@ -26,7 +26,7 @@ export function CustomerSidebar({ workspace, closeMenu }: { workspace?: Customer
   const paid = hasActivePaidPackage(entitlement);
   const home = paidWeddingHome({ tenant, entitlement });
   const sitePath = (path: string) => `${path}?tenant=${encodeURIComponent(tenant?.slug ?? '')}`;
-  const wedding: Item[] = [
+  const wedding: Item[] = trialLocked ? [] : [
     { label: 'Overview', href: '/dashboard', icon: LayoutDashboard },
     ...(tenant && workspace?.canEdit ? [{ label: 'Site editor', href: sitePath('/admin'), icon: SlidersHorizontal }] : []),
     ...(tenant && features.includes('website') ? [{ label: 'Wedding website', href: sitePath('/website'), icon: Globe2, external: true }] : []),
@@ -34,7 +34,9 @@ export function CustomerSidebar({ workspace, closeMenu }: { workspace?: Customer
     ...(tenant ? [{ label: 'Wedding plan & approvals', href: '/dashboard/planning', icon: Users }] : []),
     ...(tenant ? [{ label: 'Guest access', href: '/dashboard/guests', icon: Users }] : []),
   ];
-  const account: Item[] = [
+  const account: Item[] = trialLocked ? [
+    { label: 'My package', href: '/dashboard/package', icon: CreditCard },
+  ] : [
     ...(!paid ? [{ label: 'My package', href: '/dashboard/package', icon: CreditCard }] : []),
     ...(!workspace?.managedByOrganizer ? [{ label: 'Payment history', href: '/dashboard/payments', icon: ReceiptText }] : []),
     ...(tenant ? [{ label: 'Data & storage', href: '/dashboard/storage', icon: CloudDownload }] : []),
@@ -47,8 +49,8 @@ export function CustomerSidebar({ workspace, closeMenu }: { workspace?: Customer
   const active = features.length > 0;
   return <>
     <nav className="studio-customer-nav" aria-label="Wedding dashboard">
-      <div className="studio-nav-group"><p className="studio-nav-label">Your wedding</p><div className="studio-nav-items">{wedding.map(render)}</div></div>
-      <div className="studio-nav-group"><p className="studio-nav-label">Manage account</p><div className="studio-nav-items">{account.map(render)}</div></div>
+      {wedding.length > 0 && <div className="studio-nav-group"><p className="studio-nav-label">Your wedding</p><div className="studio-nav-items">{wedding.map(render)}</div></div>}
+      <div className="studio-nav-group"><p className="studio-nav-label">{trialLocked ? 'Unlock dashboard' : 'Manage account'}</p><div className="studio-nav-items">{account.map(render)}</div></div>
     </nav>
     {entitlement && <div className="studio-plan-summary"><div><span className={`studio-plan-dot${active ? ' is-active' : ''}`} /><strong>{entitlement.isTrial ? 'Free trial' : entitlement.planKey ? `${planNames[entitlement.planKey]} package` : 'Your package'}</strong></div><p>{active ? (entitlement.isTrial ? 'Your trial is active' : 'Subscription active') : 'Choose a package to get started'}</p><Link href={home ?? "/dashboard/package"} onClick={closeMenu}>{home ? "Open your wedding" : "Manage package"} <ArrowUpRight size={13} /></Link></div>}
     <footer className="studio-customer-footer" aria-label="Wedding details">

@@ -84,7 +84,16 @@ function Form() {
   if (challenge) {
     // Back goes to sign in: the account is already created, signing up again
     // with the same email would be refused.
-    return <CodeStep challenge={challenge} onSubmit={verify} onBack={() => router.push('/login')} />;
+    return (
+      <>
+        {challenge.rejoined && (
+          <p className="au-banner" role="status" style={{ background: 'rgba(79, 98, 62, 0.12)', color: '#2f3d23', borderColor: 'rgba(79, 98, 62, 0.3)', marginBottom: 14 }}>
+            {challenge.welcomeBackMessage || 'Welcome back! Thanks for rejoining Svinamkopa.'}
+          </p>
+        )}
+        <CodeStep challenge={challenge} onSubmit={verify} onBack={() => router.push('/login')} />
+      </>
+    );
   }
 
   return (

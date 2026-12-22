@@ -7,7 +7,7 @@ class WeddingColors {
 
   static const white = Color(0xFFFFFFFF);
   static const ink = Color(0xFF555C4C);
-  static const muted = Color(0xFF797B73);
+  static const muted = Color(0xFF5C5F55);
   static const rose = Color(0xFF7C8069);
   static const roseDeep = Color(0xFF60664F);
   static const roseSoft = Color(0xFFBFC4AE);
@@ -28,7 +28,7 @@ class FeedTokens {
   static const bg = Color(0xFFFCFAF6);
   static const card = Color(0xFFFFFFFF);
   static const txt = Color(0xFF555C4C);
-  static const txt2 = Color(0xFF797B73);
+  static const txt2 = Color(0xFF5C5F55);
   static const line = Color(0xFFE5E1D8);
   static const hover = Color(0xFFF3F1EB);
 
@@ -75,7 +75,7 @@ class WeddingType {
   );
   static const TextStyle eyebrow = TextStyle(
     fontFamily: sans,
-    fontSize: 11.5,
+    fontSize: 13,
     fontWeight: FontWeight.w700,
     letterSpacing: 2.3,
     color: WeddingColors.rose,
@@ -109,13 +109,13 @@ class WeddingType {
 
   static const TextStyle body = TextStyle(
     fontFamily: sans,
-    fontSize: 14,
+    fontSize: 15,
     height: 1.6,
     color: WeddingColors.muted,
   );
   static const TextStyle label = TextStyle(
     fontFamily: sans,
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: FontWeight.w700,
     letterSpacing: 2.16,
     color: WeddingColors.ink,
@@ -123,13 +123,13 @@ class WeddingType {
 
   static const TextStyle small = TextStyle(
     fontFamily: sans,
-    fontSize: 11,
+    fontSize: 13,
     height: 1.5,
     color: WeddingColors.muted,
   );
   static const TextStyle button = TextStyle(
     fontFamily: sans,
-    fontSize: 13,
+    fontSize: 14.5,
     fontWeight: FontWeight.w700,
   );
 }
@@ -202,7 +202,7 @@ class WeddingTheme {
         dividerColor: Colors.transparent,
         labelStyle: TextStyle(
           fontFamily: WeddingType.sans,
-          fontSize: 12,
+          fontSize: 13.5,
           fontWeight: FontWeight.w600,
         ),
         tabAlignment: TabAlignment.start,
@@ -280,7 +280,7 @@ class WeddingTheme {
         backgroundColor: WeddingColors.ink,
         contentTextStyle: TextStyle(
           fontFamily: WeddingType.sans,
-          fontSize: 13,
+          fontSize: 14.5,
           color: WeddingColors.white,
         ),
         shape: RoundedRectangleBorder(

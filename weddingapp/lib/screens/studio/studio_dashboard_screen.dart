@@ -13,12 +13,19 @@ import '../../widgets/studio/customer_data_card.dart';
 import '../../widgets/studio/admin_policy_panel.dart';
 import '../../widgets/studio/studio_home_widgets.dart';
 import '../../widgets/studio/studio_widgets.dart';
+import '../admin_dashboard_screen.dart';
+import '../home_screen.dart';
 import '../login_screen.dart';
+import '../../models/wedding_models.dart';
+import '../../services/api_service.dart';
 import 'notifications_screen.dart';
 import 'team_messages_screen.dart';
 import 'studio_checkout_screen.dart';
 import 'studio_landing_screen.dart';
 import '../../widgets/animated_emoji.dart';
+import '../../l10n/i18n.dart';
+import '../../widgets/language_toggle.dart';
+import '../../widgets/studio/organizer_plans.dart';
 
 /// What a customer owns: their wedding, its guest code, and its package.
 ///
@@ -38,12 +45,15 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
   List<Plan> _plans = const [];
   List<Wedding> _weddings = const [];
   List<Payment> _payments = const [];
-  String _cycle = 'yearly';
+  String _cycle = 'monthly';
 
   /// A paid customer's package list stays folded until they ask to change.
   bool _showPlans = false;
+  bool _welcomeShown = false;
   String? _error;
   bool _loading = true;
+
+  bool get _trialLocked => _account?.dashboardAccess?.locked == true;
 
   bool get _isOrganizerOwner =>
       (_account?.user ?? StudioSession.user)?.role == 'organizer_owner';
@@ -64,16 +74,19 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     setState(() => _error = null);
     try {
       final account = await PlatformApi.instance.me();
+      final locked = account.dashboardAccess?.locked == true;
       final plans = await PlatformApi.instance.plans();
-      final weddings = account.user.isOrganizer
+      final weddings = account.user.isOrganizer && !locked
           ? await PlatformApi.instance.weddings()
           : const <Wedding>[];
       // Receipts are a nicety, not a reason to fail the whole screen.
-      final payments = await PlatformApi.instance.payments().catchError(
-        (_) => const <Payment>[],
-      );
+      final payments = locked
+          ? const <Payment>[]
+          : await PlatformApi.instance.payments().catchError(
+              (_) => const <Payment>[],
+            );
 
-      PushService.instance.refreshUnread();
+      if (!locked) PushService.instance.refreshUnread();
 
       if (!mounted) return;
       setState(() {
@@ -81,16 +94,24 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
         _plans = plans;
         _weddings = weddings;
         _payments = payments;
-        _cycle = account.entitlement?.billingCycle ?? 'yearly';
+        _cycle = account.entitlement?.billingCycle ?? 'monthly';
         _loading = false;
       });
+
+      final access = account.dashboardAccess;
+      if (access != null && access.showWelcome && !_welcomeShown) {
+        _welcomeShown = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _showTrialWelcomeDialog(access);
+        });
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _loading = false;
         _error = error is StudioException
             ? error.message
-            : 'Your account could not be loaded. Pull down to try again.';
+            : tr('Your account could not be loaded. Pull down to try again.');
       });
     }
   }
@@ -116,8 +137,8 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
   Future<void> _confirmDeleteAccount() async {
     final role = (_account?.user ?? StudioSession.user)?.role;
     final consequence = role == 'owner'
-        ? 'Your wedding, its website, guest photos, videos and comments, and all guest logins will be deleted with it.'
-        : 'Your login and personal details will be deleted. Weddings you helped build stay available to their couples.';
+        ? tr('Your wedding, its website, guest photos, videos and comments, and all guest logins will be deleted with it.')
+        : tr('Your login and personal details will be deleted. Weddings you helped build stay available to their couples.');
     final password = await showDialog<String>(
       context: context,
       builder: (_) => _DeleteAccountDialog(consequence: consequence),
@@ -136,7 +157,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     final messenger = ScaffoldMessenger.of(context);
     await _signOut();
     messenger.showSnackBar(
-      const SnackBar(content: Text('Your account has been deleted.')),
+      SnackBar(content: Text(tr('Your account has been deleted.'))),
     );
   }
 
@@ -149,24 +170,44 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     if (mounted) _load();
   }
 
-  /// Steps across into the wedding this account owns.
+  /// Steps across into the wedding this account owns or organises.
   ///
-  /// Joining by slug rather than by asking for the code again: the account has
-  /// already proved it owns this wedding, and making the couple type their own
-  /// guest code to look at their own site would be theatre. The code itself is
-  /// still shown above — it is what they pass on to their guests.
+  /// No code is asked for: the organiser or couple is already signed in and
+  /// the server knows which weddings they may open, so their session is
+  /// exchanged for the wedding's own (as the website does) and they land on
+  /// the wedding settings. The code screen is only the fallback for when that
+  /// exchange cannot be made (offline, or no login on this wedding).
   Future<void> _openWeddingApp(
     String slug,
     String name,
     List<String> features,
   ) async {
-    await AppConfig.setTenant(slug, name: name, features: features);
-    if (!mounted) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-    );
+    if (_opening) return;
+    setState(() => _opening = true);
+    try {
+      await AppConfig.setTenant(slug, name: name, features: features);
+      final token = StudioSession.token;
+      final admin = token == null
+          ? null
+          : await ApiService.instance.siteSession(token);
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => admin == null
+              ? const LoginScreen()
+              : admin.role == UserRole.guest
+              ? const HomeScreen()
+              : AdminDashboardScreen(admin: admin),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
   }
+
+  /// True while a wedding is being opened, so a double tap opens it once.
+  bool _opening = false;
 
   Future<void> _choose(Plan plan) async {
     await Navigator.push(
@@ -183,21 +224,21 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: HomeColors.paper,
-        title: const Text('Cancel this package?'),
-        content: const Text(
-          'Your package keeps working until the period you have already paid for '
-          'runs out. Nothing is deleted.',
+        title: Text(tr('Cancel this package?')),
+        content: Text(
+          tr('Your package keeps working until the period you have already paid for '
+          'runs out. Nothing is deleted.'),
           style: HomeTheme.body,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Keep it'),
+            child: Text(tr('Keep it')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: TextButton.styleFrom(foregroundColor: HomeColors.red),
-            child: const Text('Cancel package'),
+            child: Text(tr('Cancel package')),
           ),
         ],
       ),
@@ -213,7 +254,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       setState(() {
         _error = error is StudioException
             ? error.message
-            : 'The package could not be cancelled.';
+            : tr('The package could not be cancelled.');
       });
     }
   }
@@ -232,7 +273,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       child: Theme(
         data: HomeTheme.themeData,
         child: Scaffold(
-          drawer: const WorkspaceDrawer(),
+          drawer: _trialLocked ? null : const WorkspaceDrawer(),
           backgroundColor: HomeColors.surface2,
           appBar: AppBar(
             backgroundColor: HomeColors.surface2,
@@ -249,7 +290,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                 children: [
                   const StudioSeal(size: 34),
                   const SizedBox(width: 10),
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -261,9 +302,9 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                         ),
                       ),
                       Text(
-                        'YOUR MOMENTS, FOREVER',
+                        tr('YOUR MOMENTS, FOREVER'),
                         style: TextStyle(
-                          fontSize: 6.5,
+                          fontSize: 8,
                           letterSpacing: 1.2,
                           color: HomeColors.muted,
                         ),
@@ -276,7 +317,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
             actions: [
               if (_isOrganizer)
                 IconButton(
-                  tooltip: 'Team messages',
+                  tooltip: tr('Team messages'),
                   icon: const Icon(Icons.chat_bubble_outline_rounded),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -288,8 +329,8 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                 valueListenable: PushService.instance.unread,
                 builder: (context, unread, _) => IconButton(
                   tooltip: unread > 0
-                      ? 'Notifications, $unread unread'
-                      : 'Notifications',
+                      ? trArgs('Notifications, {0} unread', [unread])
+                      : tr('Notifications'),
                   onPressed: _openNotifications,
                   icon: Badge(
                     isLabelVisible: unread > 0,
@@ -299,30 +340,37 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                   ),
                 ),
               ),
+              const LanguageMenuButton(),
               PopupMenuButton<String>(
-                tooltip: 'Account menu',
+                tooltip: tr('Account menu'),
                 icon: const Icon(Icons.more_horiz_rounded),
                 onSelected: (value) => switch (value) {
+                  'profile' => openWorkspace(context, 'profile'),
                   'privacy' => openLegalPage(context, LegalPage.privacy),
                   'terms' => openLegalPage(context, LegalPage.terms),
                   'delete' => _confirmDeleteAccount(),
                   _ => _signOut(),
                 },
-                itemBuilder: (_) => const [
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'profile',
+                    child: Text(tr('My profile')),
+                  ),
+                  PopupMenuDivider(),
                   PopupMenuItem(
                     value: 'privacy',
-                    child: Text('Privacy Policy'),
+                    child: Text(tr('Privacy Policy')),
                   ),
                   PopupMenuItem(
                     value: 'terms',
-                    child: Text('Terms and Conditions'),
+                    child: Text(tr('Terms and Conditions')),
                   ),
                   PopupMenuDivider(),
-                  PopupMenuItem(value: 'sign-out', child: Text('Sign out')),
+                  PopupMenuItem(value: 'sign-out', child: Text(tr('Sign out'))),
                   PopupMenuItem(
                     value: 'delete',
                     child: Text(
-                      'Delete account',
+                      tr('Delete account'),
                       style: TextStyle(color: HomeColors.red),
                     ),
                   ),
@@ -355,18 +403,27 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                               HomeError(_error!, onRetry: _load),
                               const SizedBox(height: 18),
                             ],
-                            _greeting(),
-                            const SizedBox(height: 24),
-                            if (_isOrganizer)
-                              ..._organizerBody()
-                            else
-                              ..._coupleBody(),
-                            if (_payments.isNotEmpty) ...[
-                              const SizedBox(height: 28),
-                              _receipts(),
+                            if (_trialLocked) ...[
+                              ..._trialExpiredLockView(),
+                            ] else ...[
+                              if (_account?.dashboardAccess?.isTrial == true &&
+                                  _account?.dashboardAccess?.hasPaidPackage != true) ...[
+                                _trialActiveBanner(_account!.dashboardAccess!),
+                                const SizedBox(height: 14),
+                              ],
+                              _greeting(),
+                              const SizedBox(height: 24),
+                              if (_isOrganizer)
+                                ..._organizerBody()
+                              else
+                                ..._coupleBody(),
+                              if (_payments.isNotEmpty) ...[
+                                const SizedBox(height: 28),
+                                _receipts(),
+                              ],
                             ],
                             const SizedBox(height: 20),
-                            const Row(
+                            Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
@@ -377,7 +434,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                                 SizedBox(width: 7),
                                 Flexible(
                                   child: EmojiText(
-                                    'Your memories. Your private space. 💕',
+                                    tr('Your memories. Your private space. 💕'),
                                     style: HomeTheme.small,
                                   ),
                                 ),
@@ -392,6 +449,232 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _showTrialWelcomeDialog(DashboardAccess access) async {
+    final user = _account?.user ?? StudioSession.user;
+    final firstName = (user?.fullName ?? '').trim().split(RegExp(r'\s+')).first;
+    final expiry = access.expiresAt?.toLocal();
+    final expiryText = expiry == null
+        ? null
+        : '${expiry.day}/${expiry.month}/${expiry.year} ${expiry.hour.toString().padLeft(2, '0')}:${expiry.minute.toString().padLeft(2, '0')}';
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: HomeColors.paper,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Column(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: HomeColors.rose.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.auto_awesome_rounded,
+                color: HomeColors.rose,
+                size: 28,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              firstName.isEmpty
+                  ? tr('Welcome! Your 2-day free trial starts now')
+                  : tr('Welcome, $firstName! Your 2-day free trial starts now'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: HomeTheme.display,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: HomeColors.ink,
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              !AppConfig.externalPurchasesEnabled
+                  ? (_isOrganizer
+                      ? tr(
+                          'Explore your organiser studio, manage weddings, team, and client sites free for 2 days.',
+                        )
+                      : tr(
+                          'Explore your wedding dashboard, set up your wedding website, invite guests, and try all features free for 2 days.',
+                        ))
+                  : _isOrganizer
+                  ? tr(
+                      'Explore your organiser studio, manage weddings, team, and client sites free for 2 days. Once your free trial ends, you will need to buy a package to continue using the dashboard.',
+                    )
+                  : tr(
+                      'Explore your wedding dashboard, set up your wedding website, invite guests, and try all features free for 2 days. Once your free trial ends, you will need to buy a package to continue using the dashboard.',
+                    ),
+              textAlign: TextAlign.center,
+              style: HomeTheme.body,
+            ),
+            if (expiryText != null) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: HomeColors.surface2,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: HomeColors.lineSoft),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.schedule_rounded, size: 16, color: HomeColors.rose),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${tr('Free trial ends')} $expiryText',
+                      style: HomeTheme.small.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          HomeButton(
+            label: tr('Start exploring dashboard'),
+            icon: Icons.arrow_forward_rounded,
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              PlatformApi.instance.markTrialWelcomeSeen().catchError((_) {});
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _trialActiveBanner(DashboardAccess access) {
+    final hours = access.hoursRemaining;
+    final days = access.daysRemaining ?? access.trialDays;
+    final remaining = (hours != null && hours < 24)
+        ? '$hours ${hours == 1 ? tr('hour') : tr('hours')} ${tr('left')}'
+        : '$days ${days == 1 ? tr('day') : tr('days')} ${tr('left')}';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: BoxDecoration(
+        color: HomeColors.paper,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: HomeColors.rose.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.schedule_rounded, size: 18, color: HomeColors.rose),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '${tr('Free trial')} · $remaining',
+              style: HomeTheme.body.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _trialExpiredLockView() {
+    final access = _account?.dashboardAccess;
+    final canPurchase = access?.canPurchase ?? true;
+    final cycle = _cycle == 'yearly' ? 'yearly' : 'monthly';
+
+    return [
+      Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: HomeColors.paper,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: HomeColors.red.withValues(alpha: 0.3)),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: HomeColors.red.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.lock_outline_rounded,
+                color: HomeColors.red,
+                size: 28,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              tr('Your 2-day free trial has ended'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: HomeTheme.display,
+                fontSize: 21,
+                fontWeight: FontWeight.w600,
+                color: HomeColors.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              !AppConfig.externalPurchasesEnabled
+                  ? tr(
+                      'Your 2-day free trial has ended. An active workspace subscription is required to continue using the dashboard.',
+                    )
+                  : canPurchase
+                  ? (_isOrganizer
+                      ? tr(
+                          'Your 2-day free trial is over. Subscribe to an organiser package below to unlock your dashboard and continue managing your weddings.',
+                        )
+                      : tr(
+                          'Your 2-day free trial is over. Buy a wedding package below to unlock your dashboard and restore full access.',
+                        ))
+                  : tr(
+                      'This workspace’s 2-day free trial has ended. Please ask your account owner to purchase a package to restore dashboard access.',
+                    ),
+              textAlign: TextAlign.center,
+              style: HomeTheme.body,
+            ),
+            const SizedBox(height: 16),
+            HomeButton(
+              label: tr('Sign out'),
+              icon: Icons.logout_rounded,
+              ghost: true,
+              onPressed: _signOut,
+            ),
+          ],
+        ),
+      ),
+      if (canPurchase && AppConfig.externalPurchasesEnabled) ...[
+        const SizedBox(height: 24),
+        if (_isOrganizer) ...[
+          Center(
+            child: HomeCycleToggle(
+              key: const ValueKey('locked-organizer-cycle'),
+              cycle: cycle,
+              options: const ['monthly', 'yearly'],
+              onChanged: (value) => setState(() => _cycle = value),
+            ),
+          ),
+          const SizedBox(height: 16),
+          OrganizerPlans(
+            key: ValueKey('locked-plans-${_account?.user.id}'),
+            cycle: cycle,
+            showHeader: false,
+            onPaid: _load,
+          ),
+        ] else
+          _plansSection(title: tr('Buy a package to unlock'), currentPlan: null),
+      ],
+    ];
   }
 
   Widget _greeting() {
@@ -434,11 +717,11 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'WELCOME HOME',
+                Text(
+                  tr('WELCOME HOME'),
                   style: TextStyle(
                     fontFamily: 'Karla',
-                    fontSize: 9,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 2,
                     color: HomeColors.roseSoft,
@@ -446,19 +729,19 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                 ),
                 const SizedBox(height: 22),
                 HomeHeading(
-                  name.isEmpty ? 'Your day.\n' : 'Hello 👋\n',
-                  accent: name.isEmpty ? 'Your space.' : '$name.',
+                  name.isEmpty ? tr('Your day.\n') : tr('Hello 👋\n'),
+                  accent: name.isEmpty ? tr('Your space.') : '$name.',
                   color: Colors.white,
                   size: 34,
                 ),
                 const SizedBox(height: 14),
                 EmojiText(
                   _isOrganizer
-                      ? 'Beautiful celebrations begin here. ✨'
-                      : 'A little space for your biggest day. 💕',
+                      ? tr('Beautiful celebrations begin here. ✨')
+                      : tr('A little space for your biggest day. 💕'),
                   style: HomeTheme.body.copyWith(
                     color: const Color(0xFFE8E5DC),
-                    fontSize: 12,
+                    fontSize: 13.5,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -490,7 +773,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       if (user?.tenantSlug != null) ...[
         const SizedBox(height: 16),
         HomeButton(
-          label: 'Open our wedding app',
+          label: tr('Open our wedding app'),
           icon: Icons.favorite_rounded,
           expand: true,
           onPressed: () => _openWeddingApp(
@@ -502,14 +785,14 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       ],
       // A paid package is shown in the card above; the catalogue stays folded
       // away until the customer asks to change, and returns once it runs out.
-      if (!hasPaidPackage) ...[
+      if (!hasPaidPackage && AppConfig.externalPurchasesEnabled) ...[
         const SizedBox(height: 30),
-        _plansSection(title: 'Choose your package', currentPlan: null),
+        _plansSection(title: tr('Choose your package'), currentPlan: null),
       ],
-      if (hasPaidPackage) ...[
+      if (hasPaidPackage && AppConfig.externalPurchasesEnabled) ...[
         const SizedBox(height: 18),
         HomeButton(
-          label: _showPlans ? 'Hide packages' : 'Change package',
+          label: _showPlans ? tr('Hide packages') : tr('Change package'),
           icon: _showPlans
               ? Icons.expand_less_rounded
               : Icons.swap_horiz_rounded,
@@ -520,12 +803,12 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
         if (_showPlans) ...[
           const SizedBox(height: 24),
           _plansSection(
-            title: 'Change your package',
+            title: tr('Change your package'),
             // Same package on another cycle (monthly → yearly) is a valid switch.
             currentPlan: _cycle == entitlement.billingCycle
                 ? entitlement.planKey
                 : null,
-            ctaLabel: 'Switch to this package',
+            ctaLabel: tr('Switch to this package'),
           ),
         ],
       ],
@@ -535,9 +818,9 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
           child: TextButton(
             onPressed: _cancel,
             style: TextButton.styleFrom(foregroundColor: HomeColors.muted),
-            child: const Text(
-              'Cancel my package',
-              style: TextStyle(fontSize: 13.5),
+            child: Text(
+              tr('Cancel my package'),
+              style: TextStyle(fontSize: 15),
             ),
           ),
         ),
@@ -565,7 +848,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
             spacing: 14,
             runSpacing: 10,
             children: [
-              const Row(
+              Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
@@ -575,10 +858,10 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                   ),
                   SizedBox(width: 8),
                   Text(
-                    'Your package',
+                    tr('Your package'),
                     style: TextStyle(
                       fontFamily: 'Karla',
-                      fontSize: 12,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                       color: HomeColors.muted,
                     ),
@@ -597,7 +880,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                 child: Text(
                   label,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: tone,
                   ),
@@ -618,52 +901,51 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
   (String, Color, String) _packageState(Entitlement? entitlement) {
     if (entitlement == null || entitlement.status == 'none') {
       return (
-        'No package',
+        tr('No package'),
         HomeColors.muted,
-        'Pick a package below to switch your wedding on. 👇',
+        tr('Pick a package below to switch your wedding on. 👇'),
       );
     }
     final days = entitlement.daysRemaining;
     if (entitlement.isTrial) {
       return (
-        'Free trial',
+        tr('Free trial'),
         HomeColors.amber,
         days == null
-            ? 'Everything is switched on while you try it out. 🎉'
-            : 'Everything is switched on for another $days ${days == 1 ? 'day' : 'days'}. 🎉',
+            ? tr('Everything is switched on while you try it out. 🎉')
+            : trArgs('Everything is switched on for another {0} {1}. 🎉', [days, trPlural(days, 'day', 'days')]),
       );
     }
     return switch (entitlement.status) {
       'active' => (
-        'Active',
+        tr('Active'),
         HomeColors.green,
         days == null
-            ? 'Yours for good — there is nothing more to pay. 💖'
-            : 'Renews in $days ${days == 1 ? 'day' : 'days'}.',
+            ? tr('Yours for good — there is nothing more to pay. 💖')
+            : trArgs('Renews in {0} {1}.', [days, trPlural(days, 'day', 'days')]),
       ),
       'cancelled' => (
-        'Cancelled',
+        tr('Cancelled'),
         HomeColors.amber,
         days == null
-            ? 'Cancelled. Everything keeps working until the paid period ends.'
-            : 'Cancelled — everything keeps working for another $days '
-                  '${days == 1 ? 'day' : 'days'}.',
+            ? tr('Cancelled. Everything keeps working until the paid period ends.')
+            : trArgs('Cancelled — everything keeps working for another {0} {1}.', [days, trPlural(days, 'day', 'days')]),
       ),
       'pending' => (
-        'Awaiting payment',
+        tr('Awaiting payment'),
         HomeColors.amber,
-        'A payment is still being confirmed by your bank or PayPal.',
+        tr('A payment is still being confirmed by your bank or PayPal.'),
       ),
       _ => (
-        'Expired',
+        tr('Expired'),
         HomeColors.red,
-        'Your package has run out. Choose one below to switch everything back on.',
+        tr('Your package has run out. Choose one below to switch everything back on.'),
       ),
     };
   }
 
   String _planName(String? key) {
-    if (key == null || key.isEmpty) return 'Not selected yet';
+    if (key == null || key.isEmpty) return tr('Not selected yet');
     final match = _plans.where((plan) => plan.key == key);
     if (match.isNotEmpty) return match.first.name;
     return key[0].toUpperCase() + key.substring(1);
@@ -685,10 +967,10 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Your guest code',
+                Text(
+                  tr('Your guest code'),
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.4,
                     color: HomeColors.muted,
@@ -706,22 +988,22 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const EmojiText(
-                  'Print it on your invitations. 💌',
+                EmojiText(
+                  tr('Print it on your invitations. 💌'),
                   style: HomeTheme.small,
                 ),
               ],
             ),
           ),
           IconButton(
-            tooltip: 'Copy',
+            tooltip: tr('Copy'),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: code));
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
+                SnackBar(
                   backgroundColor: HomeColors.ink,
-                  content: Text('Guest code copied'),
+                  content: Text(tr('Guest code copied')),
                 ),
               );
             },
@@ -754,15 +1036,15 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
               Icons.forum_outlined,
               color: HomeColors.roseDeep,
             ),
-            title: const Text(
-              'Team messages',
+            title: Text(
+              tr('Team messages'),
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 color: HomeColors.ink,
               ),
             ),
-            subtitle: const Text(
-              'Plan the details with your organizer and team.',
+            subtitle: Text(
+              tr('Plan the details with your organizer and team.'),
               style: HomeTheme.small,
             ),
             trailing: const Icon(
@@ -797,7 +1079,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
               color: HomeColors.roseDeep,
             ),
             title: Text(
-              _isOrganizerOwner ? 'Team tasks' : 'My tasks',
+              _isOrganizerOwner ? tr('Team tasks') : tr('My tasks'),
               style: const TextStyle(
                 fontWeight: FontWeight.w600,
                 color: HomeColors.ink,
@@ -805,8 +1087,8 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
             ),
             subtitle: Text(
               _isOrganizerOwner
-                  ? 'Assign wedding tasks and follow their progress.'
-                  : 'View your wedding tasks and mark them Done.',
+                  ? tr('Assign wedding tasks and follow their progress.')
+                  : tr('View your wedding tasks and mark them Done.'),
               style: HomeTheme.small,
             ),
             trailing: const Icon(
@@ -837,7 +1119,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              _account?.user.organizationName ?? 'Your weddings',
+              _account?.user.organizationName ?? tr('Your weddings'),
               style: TextStyle(
                 fontFamily: HomeTheme.display,
                 fontSize: 21,
@@ -849,17 +1131,16 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
             Text(
               _weddings.isEmpty
                   ? (_isOrganizerOwner
-                        ? 'No weddings yet. Create one, then buy its package.'
-                        : 'Your organizer has not assigned you a wedding yet.')
-                  : '${_weddings.length} ${_weddings.length == 1 ? 'wedding' : 'weddings'}, '
-                        'each with its own site, code and package.',
+                        ? tr('No weddings yet. Create one, then buy its package.')
+                        : tr('Your organizer has not assigned you a wedding yet.'))
+                  : trArgs('{0} {1}, each with its own site, code and package.', [_weddings.length, trPlural(_weddings.length, 'wedding', 'weddings')]),
               style: HomeTheme.body,
             ),
             const SizedBox(height: 16),
             ..._weddings.map(_organizerWeddingRow),
             if (_isOrganizerOwner)
               HomeButton(
-                label: 'Add a wedding',
+                label: tr('Add a wedding'),
                 icon: Icons.add_rounded,
                 ghost: true,
                 expand: true,
@@ -868,22 +1149,99 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
           ],
         ),
       ),
-      if (_isOrganizerOwner) ...[
-        const SizedBox(height: 20),
+      if (_isOrganizerOwner && AppConfig.externalPurchasesEnabled) ...[
+        const SizedBox(height: 28),
+        _organizerPackages(),
+        const SizedBox(height: 8),
         HomeButton(
-          label: 'Credits & packages',
+          label: tr('Credits & packages'),
           icon: Icons.credit_card_outlined,
+          ghost: true,
           expand: true,
           onPressed: () => openWorkspace(context, 'credits'),
         ),
-        const SizedBox(height: 20),
-        _plansSection(
-          title: 'Wedding packages',
-          currentPlan: null,
-          ctaLabel: 'Buy for a wedding',
-        ),
       ],
     ];
+  }
+
+  /// Which packages the organiser is looking at: their couples' wedding
+  /// packages or their own organiser plans.
+  String _packageAudience = 'organizer';
+
+  /// One "Packages" section with two switches, as asked for the organiser
+  /// dashboard: Wedding couple / Organizer, then Monthly / Yearly (shared by
+  /// both, monthly first).
+  Widget _organizerPackages() {
+    final cycle = _cycle == 'yearly' ? 'yearly' : 'monthly';
+    final couple = _packageAudience == 'couple';
+    return Column(
+      key: const ValueKey('organizer-packages'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HomeHeading(tr('Packages'), size: 26),
+        const SizedBox(height: 6),
+        Text(
+          couple
+              ? tr('Packages your couples buy for their wedding.')
+              : tr('Your own plan: more weddings every month and a bigger discount as your couples subscribe.'),
+          style: HomeTheme.small,
+        ),
+        const SizedBox(height: 16),
+        SegmentedButton<String>(
+          key: const ValueKey('package-audience'),
+          showSelectedIcon: false,
+          style: SegmentedButton.styleFrom(
+            selectedBackgroundColor: HomeColors.ink,
+            selectedForegroundColor: Colors.white,
+            backgroundColor: Colors.white,
+            side: const BorderSide(color: HomeColors.line),
+          ),
+          segments: [
+            ButtonSegment(
+              value: 'couple',
+              icon: const Icon(Icons.favorite_outline_rounded, size: 18),
+              label: Text(tr('Wedding couple')),
+            ),
+            ButtonSegment(
+              value: 'organizer',
+              icon: const Icon(Icons.business_center_outlined, size: 18),
+              label: Text(tr('Organizer')),
+            ),
+          ],
+          selected: {_packageAudience},
+          onSelectionChanged: (s) => setState(() => _packageAudience = s.first),
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: HomeCycleToggle(
+            key: const ValueKey('package-cycle'),
+            cycle: cycle,
+            options: const ['monthly', 'yearly'],
+            onChanged: (value) => setState(() => _cycle = value),
+          ),
+        ),
+        const SizedBox(height: 18),
+        if (couple)
+          ..._plans.map(
+            (plan) => Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: HomePlanCard(
+                plan: plan,
+                cycle: cycle,
+                ctaLabel: tr('Buy for a wedding'),
+                owned: false,
+                onChoose: () => _choose(plan),
+              ),
+            ),
+          )
+        else
+          OrganizerPlans(
+            key: ValueKey('plans-${_account?.user.id}'),
+            cycle: cycle,
+            showHeader: false,
+          ),
+      ],
+    );
   }
 
   Widget _organizerWeddingRow(Wedding wedding) {
@@ -912,17 +1270,17 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                 const SizedBox(height: 2),
                 Text(
                   [
-                    if (wedding.guestCode != null) 'Code ${wedding.guestCode}',
+                    if (wedding.guestCode != null) trArgs('Code {0}', [wedding.guestCode]),
                     if (wedding.planKey != null)
-                      wedding.isTrial ? 'Trial' : _planName(wedding.planKey),
+                      wedding.isTrial ? tr('Trial') : _planName(wedding.planKey),
                   ].join('  ·  '),
-                  style: HomeTheme.small.copyWith(fontSize: 12),
+                  style: HomeTheme.small.copyWith(fontSize: 13.5),
                 ),
               ],
             ),
           ),
           IconButton(
-            tooltip: 'Wedding plan and access',
+            tooltip: tr('Wedding plan and access'),
             icon: const Icon(Icons.checklist_rounded),
             onPressed: () => Navigator.push(
               context,
@@ -933,7 +1291,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Wedding data and storage',
+            tooltip: tr('Wedding data and storage'),
             icon: const Icon(Icons.folder_zip_outlined),
             onPressed: () => showModalBottomSheet<void>(
               context: context,
@@ -947,7 +1305,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
           ),
           if (wedding.slug.isNotEmpty)
             IconButton(
-              tooltip: 'Open',
+              tooltip: tr('Open'),
               onPressed: () =>
                   _openWeddingApp(wedding.slug, wedding.name, const []),
               icon: const Icon(
@@ -970,32 +1328,32 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: HomeColors.paper,
-        title: const Text('New wedding'),
+        title: Text(tr('New wedding')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: bride,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Bride'),
+              decoration: InputDecoration(labelText: tr('Bride')),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: groom,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Groom'),
+              decoration: InputDecoration(labelText: tr('Groom')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: TextButton.styleFrom(foregroundColor: HomeColors.rose),
-            child: const Text('Create'),
+            child: Text(tr('Create')),
           ),
         ],
       ),
@@ -1019,7 +1377,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       setState(() {
         _error = error is StudioException
             ? error.message
-            : 'The wedding could not be created.';
+            : tr('The wedding could not be created.');
       });
     } finally {
       bride.dispose();
@@ -1039,8 +1397,8 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
       children: [
         HomeHeading(title, size: 26),
         const SizedBox(height: 8),
-        const Text(
-          'Choose the way you want to remember it.',
+        Text(
+          tr('Choose the way you want to remember it.'),
           style: HomeTheme.small,
         ),
         const SizedBox(height: 18),
@@ -1071,7 +1429,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const HomeHeading('Receipts', size: 24),
+        HomeHeading(tr('Receipts'), size: 24),
         const SizedBox(height: 14),
         ..._payments
             .take(10)
@@ -1104,7 +1462,7 @@ class _StudioDashboardScreenState extends State<StudioDashboardScreen> {
                           const SizedBox(height: 2),
                           Text(
                             '${payment.status} · ${payment.provider}',
-                            style: HomeTheme.small.copyWith(fontSize: 12),
+                            style: HomeTheme.small.copyWith(fontSize: 13.5),
                           ),
                         ],
                       ),
@@ -1148,18 +1506,18 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Delete your account?'),
+      title: Text(tr('Delete your account?')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('This cannot be undone. ${widget.consequence}'),
+          Text(trArgs('This cannot be undone. {0}', [widget.consequence])),
           const SizedBox(height: 16),
           TextField(
             controller: _password,
             obscureText: true,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'Your password'),
+            decoration: InputDecoration(labelText: tr('Your password')),
             onChanged: (_) => setState(() {}),
           ),
         ],
@@ -1167,14 +1525,14 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         TextButton(
           onPressed: _password.text.isEmpty
               ? null
               : () => Navigator.pop(context, _password.text),
           style: TextButton.styleFrom(foregroundColor: HomeColors.red),
-          child: const Text('Delete account'),
+          child: Text(tr('Delete account')),
         ),
       ],
     );

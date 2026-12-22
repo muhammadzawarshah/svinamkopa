@@ -428,12 +428,26 @@ export class AppModule implements OnApplicationBootstrap {
         '"updatedAt" timestamptz NOT NULL DEFAULT now())',
     );
     await this.dataSource.query('CREATE INDEX IF NOT EXISTS organizations_owner_idx ON organizations ("ownerUserId")');
+    await this.dataSource.query('ALTER TABLE IF EXISTS organizations ADD COLUMN IF NOT EXISTS "trialStartedAt" timestamptz');
+    await this.dataSource.query('ALTER TABLE IF EXISTS organizations ADD COLUMN IF NOT EXISTS "trialExpiresAt" timestamptz');
 
     await this.dataSource.query('ALTER TABLE IF EXISTS tenants ADD COLUMN IF NOT EXISTS "organizationId" uuid');
     await this.dataSource.query('ALTER TABLE IF EXISTS tenants ADD COLUMN IF NOT EXISTS "clientEmail" varchar');
     await this.dataSource.query('ALTER TABLE IF EXISTS tenants ADD COLUMN IF NOT EXISTS "weddingDate" date');
     await this.dataSource.query('CREATE INDEX IF NOT EXISTS tenants_organization_idx ON tenants ("organizationId")');
     await this.dataSource.query('ALTER TABLE IF EXISTS platform_users ADD COLUMN IF NOT EXISTS "organizationId" uuid');
+    await this.dataSource.query('ALTER TABLE IF EXISTS platform_users ADD COLUMN IF NOT EXISTS "trialWelcomeSeenAt" timestamptz');
+    await this.dataSource.query(
+      'CREATE TABLE IF NOT EXISTS newsletter_contacts (' +
+        'email varchar(160) PRIMARY KEY, ' +
+        '"fullName" varchar(120), ' +
+        "source varchar(32) NOT NULL DEFAULT 'deleted_account', " +
+        'subscribed boolean NOT NULL DEFAULT true, ' +
+        '"deletedAt" timestamptz, ' +
+        '"rejoinedAt" timestamptz, ' +
+        '"createdAt" timestamptz NOT NULL DEFAULT now(), ' +
+        '"updatedAt" timestamptz NOT NULL DEFAULT now())',
+    );
     await this.dataSource.query(
       'CREATE INDEX IF NOT EXISTS platform_users_organization_idx ON platform_users ("organizationId")',
     );

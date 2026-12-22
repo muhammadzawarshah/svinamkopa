@@ -1,3 +1,4 @@
+import { publicPageMetadata } from '@/lib/seo';
 import { LegalDocument } from '@/components/legal/LegalDocument';
 
 const sections = [
@@ -43,7 +44,12 @@ const sections = [
       'Use the platform only for lawful purposes.',
       'Ensure any guest information you upload has been obtained lawfully.',
     ],
-    after: ['You are responsible for all activities conducted through your account.'],
+    after: [
+      'You are responsible for all activities conducted through your account.',
+      'Your password, sign-in codes, guest access codes, wedding links and QR codes are confidential. Share them only with people you want to have access.',
+      'If a password, code or link is shared, disclosed or leaked from your side (for example by you, your guests, your team, anyone you gave it to, or through a device or email account you control), you are responsible for any access or activity that results, and Svinamkopa is not liable for it.',
+      'If you think a password or code has leaked, change it or contact us straight away so we can help you replace it.',
+    ],
   },
   {
     title: '5. Event Organiser Responsibilities',
@@ -114,6 +120,7 @@ const sections = [
       'Loss of business opportunities.',
       'Indirect or consequential damages.',
       'User-generated content.',
+      'Access to your account or wedding through a password, code or link that was shared or leaked from your side.',
     ],
     after: ['Our total liability shall not exceed the amount paid by the user during the previous 12 months.'],
   },
@@ -147,7 +154,9 @@ const sections = [
   },
 ];
 
-export const metadata = { title: "Terms and Conditions | Svinamkopa" };
+export function generateMetadata() {
+  return publicPageMetadata('terms');
+}
 
 export default function TermsAndConditionsPage() {
   return <LegalDocument kind="terms" title="Terms and Conditions" accent="Conditions" intro="Please read these terms before using the platform." sections={sections} />;

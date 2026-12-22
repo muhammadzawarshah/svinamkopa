@@ -1,9 +1,10 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../l10n/i18n.dart';
 
 const swPaper = Color(0xFFFCFAF6);
 const swInk = Color(0xFF3E4832);
-const swMuted = Color(0xFF797B73);
+const swMuted = Color(0xFF5C5F55);
 const swGreen = Color(0xFF7C8069);
 
 TextStyle swText({double size = 16, Color color = swInk}) =>
@@ -160,7 +161,7 @@ Widget swBack(VoidCallback onTap, {bool close = false}) => Material(
   shadowColor: Colors.black.withValues(alpha: .1),
   child: IconButton(
     onPressed: onTap,
-    tooltip: close ? 'Close' : 'Back',
+    tooltip: close ? tr('Close') : tr('Back'),
     icon: Icon(close ? Icons.close : Icons.arrow_back, size: 21, color: swInk),
   ),
 );

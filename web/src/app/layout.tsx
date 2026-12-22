@@ -8,6 +8,7 @@ import { SupportAssistant } from '@/components/SupportAssistant';
 import { LanguageProvider } from '@/components/LanguageProvider';
 import { LANG_COOKIE, isLang, type Lang } from '@/lib/i18n';
 import { LANDING_DEFAULT_LANG, LANDING_LANG_COOKIE } from '@/lib/landing-i18n';
+import { OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
 import './globals.css';
 import '@/styles/workspace.css';
 const serif = Cormorant_Garamond({ subsets: ['latin'], variable: '--font-serif', weight: ['400', '500', '600'], style: ['normal', 'italic'], display: 'swap' });
@@ -22,8 +23,16 @@ const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', wei
  * link they shared, carried somebody else's wedding.
  */
 export const metadata: Metadata = {
-  title: 'Svinamkopa',
-  description: 'Wedding websites and shared guest memories, for every couple.',
+  // Resolves relative canonical / share-image URLs to the public domain.
+  metadataBase: new URL(SITE_URL),
+  title: SITE_NAME,
+  description: 'Kāzu mājaslapa un viesu fotogrāfiju albums vienā privātā vietā.',
+  applicationName: SITE_NAME,
+  manifest: '/manifest.webmanifest',
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: 'default' },
+  openGraph: { type: 'website', siteName: SITE_NAME, locale: 'lv_LV', images: [OG_IMAGE] },
+  twitter: { card: 'summary_large_image', images: [OG_IMAGE.url] },
+  formatDetection: { telephone: false, email: false, address: false },
   // The site translates itself (LV/EN). Browser auto-translate would rewrite the
   // LV button to "EN" and fight our own translation, so it is switched off.
   other: { google: 'notranslate' },
@@ -33,6 +42,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
+  themeColor: '#fafbf6',
 };
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const cookieStore = await cookies();

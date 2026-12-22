@@ -284,13 +284,18 @@ export class PlatformAdminService {
     const [paidRows, planRows] = await Promise.all([
       this.payments.query(`SELECT p."organizationId", COUNT(DISTINCT p."tenantId")::int AS count FROM platform_payments p
         WHERE p."organizationId" = ANY($1::uuid[]) AND p.status='paid' AND p.amount>0 GROUP BY p."organizationId"`, [ids]),
-      this.payments.query(`SELECT DISTINCT ON ("organizationId") "organizationId","packageName",amount,currency,status,"cancelAtPeriodEnd","currentPeriodEnd"
-        FROM organizer_subscriptions WHERE "organizationId" = ANY($1::uuid[]) AND status IN ('active','past_due','cancelled')
-        ORDER BY "organizationId", (status IN ('active','past_due')) DESC, "createdAt" DESC`, [ids]).catch(() => []),
+      this.payments.query(`SELECT DISTINCT ON (s."organizationId") s."organizationId",s."packageName",s.amount,s.currency,s.status,s."cancelAtPeriodEnd",s."currentPeriodEnd",
+          COALESCE(p.unlimited,false) AS unlimited, s.credits, s.cycle
+        FROM organizer_subscriptions s LEFT JOIN organizer_packages p ON p.id=s."packageId"
+        WHERE s."organizationId" = ANY($1::uuid[]) AND s.status IN ('active','past_due','cancelled')
+        ORDER BY s."organizationId", (s.status IN ('active','past_due')) DESC, s."createdAt" DESC`, [ids]).catch(() => []),
     ]);
     const paidByOrg = new Map<string, number>(paidRows.map((row: { organizationId: string; count: number }) => [row.organizationId, row.count]));
-    const planByOrg = new Map<string, { packageName: string; amount: number; currency: string; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null }>(
-      planRows.map((row: { organizationId: string; packageName: string; amount: number; currency: string; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null }) => [row.organizationId, row]));
+    type PlanRow = { packageName: string; amount: number; currency: string; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null; unlimited: boolean; credits: number; cycle: string };
+    const planByOrg = new Map<string, PlanRow>(planRows.map((row: PlanRow & { organizationId: string }) => {
+      const { organizationId, ...plan } = row;
+      return [organizationId, plan];
+    }));
 
     const rows = organizations.map((organization) => {
       const weddings = weddingsByOrg.get(organization.id) ?? [];

@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../l10n/i18n.dart';
 
 const teamChatRoleLabels = <String, String>{
   'wedding_planner': 'Wedding planner',
@@ -65,8 +66,8 @@ class TeamChatContact {
   final TeamChatPreview? lastMessage;
   String get displayName => fullName.trim().isEmpty ? email : fullName;
   String get roleLabel => role == 'organizer_owner'
-      ? 'Organizer'
-      : teamChatRoleLabels[jobRole] ?? 'Other';
+      ? tr('Organizer')
+      : tr(teamChatRoleLabels[jobRole] ?? 'Other');
   String get initials => displayName
       .trim()
       .split(RegExp(r'\s+'))

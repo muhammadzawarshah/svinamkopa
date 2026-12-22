@@ -3,6 +3,7 @@ import 'package:video_player/video_player.dart';
 
 import '../config/app_config.dart';
 import '../widgets/media_image.dart';
+import '../l10n/i18n.dart';
 
 /// Full-screen viewer for a single photo or video opened from the gallery /
 /// family screens. Photos are zoomable; videos play with tap-to-toggle and a
@@ -84,7 +85,7 @@ class _VideoViewState extends State<_VideoView> {
         })
         .catchError((Object e) {
           if (!mounted) return;
-          setState(() => _error = 'This video could not be loaded.');
+          setState(() => _error = tr('This video could not be loaded.'));
         });
   }
 

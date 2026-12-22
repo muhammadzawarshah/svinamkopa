@@ -9,6 +9,7 @@ import '../../widgets/studio/studio_widgets.dart';
 import '../../widgets/app_components.dart';
 import 'studio_dashboard_screen.dart';
 import '../../widgets/animated_emoji.dart';
+import '../../l10n/i18n.dart';
 
 /// Paying for a package, without leaving for the website.
 ///
@@ -106,7 +107,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
         _quote = null;
         _quoteError = error is StudioException
             ? error.message
-            : 'The price could not be checked. Please try again.';
+            : tr('The price could not be checked. Please try again.');
       });
     }
   }
@@ -130,7 +131,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
         _loading = false;
         _error = error is StudioException
             ? error.message
-            : 'Checkout could not be prepared. Please try again.';
+            : tr('Checkout could not be prepared. Please try again.');
       });
     }
   }
@@ -139,7 +140,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
     if (_isOrganizer && _weddingId == null) {
       setState(
         () => _error =
-            'Create a wedding first — a package is bought for one wedding.',
+            tr('Create a wedding first — a package is bought for one wedding.'),
       );
       return;
     }
@@ -158,7 +159,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
       );
       final uri = Uri.tryParse(session.redirectUrl);
       if (uri == null) {
-        throw const StudioException('The payment page could not be opened.');
+        throw StudioException(tr('The payment page could not be opened.'));
       }
 
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -167,7 +168,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
         setState(() {
           _busyProvider = null;
           _error =
-              'No browser could be opened to take the payment on this phone.';
+              tr('No browser could be opened to take the payment on this phone.');
         });
         return;
       }
@@ -182,7 +183,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
         _busyProvider = null;
         _error = error is StudioException
             ? error.message
-            : 'Payment could not be started. Please try again.';
+            : tr('Payment could not be started. Please try again.');
       });
     }
   }
@@ -223,21 +224,77 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
         _entitlement = outcome.entitlement;
         _stage = outcome.paid ? _Stage.done : _Stage.pending;
       });
+      if (outcome.paid) {
+        await _showPaymentSuccessPrompt();
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _stage = _Stage.pending;
         _error = error is StudioException
             ? error.message
-            : 'We could not confirm the payment yet.';
+            : tr('We could not confirm the payment yet.');
       });
     }
   }
 
+  Future<void> _showPaymentSuccessPrompt() async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: StudioColors.surface2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Column(
+          children: [
+            Container(
+              width: 54,
+              height: 54,
+              decoration: BoxDecoration(
+                color: StudioColors.green.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.check_circle_rounded,
+                color: StudioColors.green,
+                size: 32,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              tr('Payment Successful!'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          tr('Your payment was successful and your package is now active. You are ready to use your dashboard.'),
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              _openDashboard();
+            },
+            child: Text(tr('Open Dashboard')),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _openDashboard() {
-    Navigator.pushReplacement(
+    Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const StudioDashboardScreen()),
+      (route) => false,
     );
   }
 
@@ -252,8 +309,8 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           foregroundColor: Colors.white,
-          title: const Text(
-            'Confirm and pay',
+          title: Text(
+            tr('Confirm and pay'),
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
         ),
@@ -268,12 +325,12 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
               : ListView(
                   padding: const EdgeInsets.fromLTRB(22, 10, 22, 34),
                   children: [
-                    const WeddingPageIntro(
-                      title: 'Make room for every memory.',
+                    WeddingPageIntro(
+                      title: tr('Make room for every memory.'),
                       description:
-                          'Review your package and choose a secure payment method to continue.',
+                          tr('Review your package and choose a secure payment method to continue.'),
                       icon: Icons.lock_outline_rounded,
-                      eyebrow: 'YOUR WEDDING, TOGETHER',
+                      eyebrow: tr('YOUR WEDDING, TOGETHER'),
                     ),
                     const SizedBox(height: 20),
                     _summary(),
@@ -371,11 +428,11 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
               formatMoney(quote.price, quote.currency),
             ),
             _priceLine(
-              'Credit for unused time on your current package',
+              tr('Credit for unused time on your current package'),
               '−${formatMoney(quote.credit, quote.currency)}',
             ),
             _priceLine(
-              'To pay today',
+              tr('To pay today'),
               formatMoney(quote.amount, quote.currency),
               strong: true,
             ),
@@ -425,9 +482,9 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
           borderRadius: BorderRadius.circular(StudioTheme.radius),
           border: Border.all(color: StudioColors.line),
         ),
-        child: const Text(
-          'A package is bought for one wedding. Create the wedding on your '
-          'dashboard first, then come back and buy its package.',
+        child: Text(
+          tr('A package is bought for one wedding. Create the wedding on your '
+          'dashboard first, then come back and buy its package.'),
           style: StudioTheme.body,
         ),
       );
@@ -443,8 +500,8 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Which wedding is this for?',
+          Text(
+            tr('Which wedding is this for?'),
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -479,8 +536,8 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
                       subtitle: wedding.planKey == null
                           ? null
                           : Text(
-                              'Currently on ${wedding.planKey}',
-                              style: StudioTheme.small.copyWith(fontSize: 12),
+                              trArgs('Currently on {0}', [wedding.planKey]),
+                              style: StudioTheme.small.copyWith(fontSize: 13.5),
                             ),
                     ),
                   )
@@ -531,8 +588,8 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
           borderRadius: BorderRadius.circular(StudioTheme.radius),
           border: Border.all(color: StudioColors.line),
         ),
-        child: const Text(
-          'Payments are temporarily unavailable. Please try again later or contact the wedding team for help.',
+        child: Text(
+          tr('Payments are temporarily unavailable. Please try again later or contact the wedding team for help.'),
           style: StudioTheme.body,
         ),
       );
@@ -543,7 +600,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
       children: [
         if (_providers.stripe) ...[
           StudioButton(
-            label: 'Pay by card',
+            label: tr('Pay by card'),
             icon: Icons.credit_card_rounded,
             expand: true,
             busy: _busyProvider == 'stripe',
@@ -553,7 +610,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
         ],
         if (_providers.paypal)
           StudioButton(
-            label: 'Pay with PayPal',
+            label: tr('Pay with PayPal'),
             icon: Icons.account_balance_wallet_outlined,
             ghost: true,
             expand: true,
@@ -562,9 +619,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
           ),
         const SizedBox(height: 18),
         Text(
-          'You are taken to ${_providerNames()} in your browser to pay. Your package is '
-          'activated the moment the payment is confirmed, and this screen picks it up '
-          'when you come back.',
+          trArgs('You are taken to {0} in your browser to pay. Your package is activated the moment the payment is confirmed, and this screen picks it up when you come back.', [_providerNames()]),
           textAlign: TextAlign.center,
           style: StudioTheme.small,
         ),
@@ -573,7 +628,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
   }
 
   String _providerNames() {
-    if (_providers.stripe && _providers.paypal) return 'Stripe or PayPal';
+    if (_providers.stripe && _providers.paypal) return tr('Stripe or PayPal');
     return _providers.stripe ? 'Stripe' : 'PayPal';
   }
 
@@ -583,14 +638,14 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
       children: [
         _notice(
           icon: Icons.open_in_new_rounded,
-          title: 'Finish the payment in your browser',
+          title: tr('Finish the payment in your browser'),
           body:
-              'Come straight back here afterwards — this screen picks it up on its own. '
-              'If it does not, tap below.',
+              tr('Come straight back here afterwards — this screen picks it up on its own. '
+              'If it does not, tap below.'),
         ),
         const SizedBox(height: 16),
         StudioButton(
-          label: 'I have completed the payment',
+          label: tr('I have completed the payment'),
           expand: true,
           onPressed: _confirm,
         ),
@@ -601,7 +656,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
             _session = null;
           }),
           style: TextButton.styleFrom(foregroundColor: StudioColors.muted),
-          child: const Text('Start over', style: TextStyle(fontSize: 13.5)),
+          child: Text(tr('Start over'), style: TextStyle(fontSize: 15)),
         ),
       ],
     );
@@ -617,7 +672,7 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
         ),
         const SizedBox(height: 20),
         Text(
-          'Confirming your payment…',
+          tr('Confirming your payment…'),
           style: TextStyle(
             fontFamily: StudioTheme.display,
             fontSize: 19,
@@ -626,8 +681,8 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'This takes a few seconds.',
+        Text(
+          tr('This takes a few seconds.'),
           textAlign: TextAlign.center,
           style: StudioTheme.body,
         ),
@@ -642,14 +697,13 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
         _notice(
           icon: Icons.celebration_rounded,
           tone: StudioColors.green,
-          title: 'You are all set 🎉',
+          title: tr('You are all set 🎉'),
           body:
-              'Your ${widget.plan.name} package is active. Everything it unlocks is '
-              'available on your dashboard right now.',
+              trArgs('Your {0} package is active. Everything it unlocks is available on your dashboard right now.', [widget.plan.name]),
         ),
         const SizedBox(height: 16),
         StudioButton(
-          label: 'Go to my dashboard',
+          label: tr('Go to my dashboard'),
           icon: Icons.arrow_forward_rounded,
           expand: true,
           onPressed: _openDashboard,
@@ -666,23 +720,20 @@ class _StudioCheckoutScreenState extends State<StudioCheckoutScreen>
         _notice(
           icon: Icons.hourglass_bottom_rounded,
           tone: StudioColors.amber,
-          title: 'Not confirmed yet',
+          title: tr('Not confirmed yet'),
           body:
-              'Your bank or PayPal has not finished confirming. This usually clears '
-              'within a few minutes and the package switches on by itself — nothing else '
-              'is needed from you. Nothing has been charged twice.'
-              '${trial ? ' Your trial is still running in the meantime.' : ''}',
+              trArgs('Your bank or PayPal has not finished confirming. This usually clears within a few minutes and the package switches on by itself — nothing else is needed from you. Nothing has been charged twice.{0}', [trial ? ' Your trial is still running in the meantime.' : '']),
         ),
         const SizedBox(height: 16),
         StudioButton(
-          label: 'Check again',
+          label: tr('Check again'),
           icon: Icons.refresh_rounded,
           expand: true,
           onPressed: _confirm,
         ),
         const SizedBox(height: 10),
         StudioButton(
-          label: 'Go to my dashboard',
+          label: tr('Go to my dashboard'),
           ghost: true,
           expand: true,
           onPressed: _openDashboard,

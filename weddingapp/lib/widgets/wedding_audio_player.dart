@@ -2,6 +2,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/wedding_theme.dart';
+import '../l10n/i18n.dart';
 
 /// Floating or embedded audio player button for the wedding background music.
 class WeddingAudioPlayer extends StatefulWidget {
@@ -105,7 +106,7 @@ class _WeddingAudioPlayerState extends State<WeddingAudioPlayer>
                 _isPlaying ? Icons.music_note : Icons.music_off,
                 color: _isPlaying ? WeddingColors.rose : WeddingColors.muted,
               ),
-        tooltip: _isPlaying ? 'Pause wedding music' : 'Play wedding music',
+        tooltip: _isPlaying ? tr('Pause wedding music') : tr('Play wedding music'),
       );
     }
 
@@ -149,11 +150,11 @@ class _WeddingAudioPlayerState extends State<WeddingAudioPlayer>
                 const SizedBox(width: 8),
                 Text(
                   _hasError
-                      ? 'Music offline'
-                      : (_isPlaying ? 'Playing Music' : 'Play Music'),
+                      ? tr('Music offline')
+                      : (_isPlaying ? tr('Playing Music') : tr('Play Music')),
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 13,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

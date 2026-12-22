@@ -8,6 +8,7 @@ import '../widgets/app_components.dart';
 import '../widgets/media_image.dart';
 import '../widgets/paper_background.dart';
 import 'media_viewer_screen.dart';
+import '../l10n/i18n.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({required this.admin, super.key});
@@ -40,20 +41,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          title: const Text('Wedding dashboard'),
+          title: Text(tr('Wedding dashboard')),
           bottom: TabBar(
             controller: _tabController,
             isScrollable: true,
             indicatorColor: WeddingColors.roseSoft,
             labelColor: WeddingColors.roseSoft,
             unselectedLabelColor: Colors.white70,
-            tabs: const [
-              Tab(icon: Icon(Icons.settings), text: 'Settings'),
-              Tab(icon: Icon(Icons.event), text: 'Events'),
-              Tab(icon: Icon(Icons.family_restroom), text: 'Family'),
-              Tab(icon: Icon(Icons.rate_review), text: 'Moderation'),
-              Tab(icon: Icon(Icons.vpn_key), text: 'Access Codes'),
-              Tab(icon: Icon(Icons.view_carousel), text: 'Carousel'),
+            tabs: [
+              Tab(icon: Icon(Icons.settings), text: tr('Settings')),
+              Tab(icon: Icon(Icons.event), text: tr('Events')),
+              Tab(icon: Icon(Icons.family_restroom), text: tr('Family')),
+              Tab(icon: Icon(Icons.rate_review), text: tr('Moderation')),
+              Tab(icon: Icon(Icons.vpn_key), text: tr('Access Codes')),
+              Tab(icon: Icon(Icons.view_carousel), text: tr('Carousel')),
             ],
           ),
         ),
@@ -154,8 +155,8 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
     setState(() {
       _saving = false;
       _message = ok
-          ? 'Wedding settings saved ✓'
-          : 'Save failed. Check your connection and try again.';
+          ? tr('Wedding settings saved ✓')
+          : tr('Save failed. Check your connection and try again.');
     });
   }
 
@@ -184,10 +185,10 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SectionTitle(
-              title: 'General Wedding Settings',
+            SectionTitle(
+              title: tr('General Wedding Settings'),
               subtitle:
-                  'Update couple names, dates, venue, stream links & audio song.',
+                  tr('Update couple names, dates, venue, stream links & audio song.'),
             ),
             const SizedBox(height: 16),
 
@@ -196,14 +197,14 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
                 Expanded(
                   child: TextField(
                     controller: _brideController,
-                    decoration: const InputDecoration(labelText: 'Bride Name'),
+                    decoration: InputDecoration(labelText: tr('Bride Name')),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: TextField(
                     controller: _groomController,
-                    decoration: const InputDecoration(labelText: 'Groom Name'),
+                    decoration: InputDecoration(labelText: tr('Groom Name')),
                   ),
                 ),
               ],
@@ -231,10 +232,10 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
                   );
                 }
               },
-              decoration: const InputDecoration(
-                labelText: 'Wedding date',
+              decoration: InputDecoration(
+                labelText: tr('Wedding date'),
                 helperText:
-                    'Moving the date keeps your wedding data and alerts the administrator.',
+                    tr('Moving the date keeps your wedding data and alerts the administrator.'),
                 helperMaxLines: 3,
                 suffixIcon: Icon(Icons.calendar_month_outlined),
               ),
@@ -243,28 +244,28 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
 
             TextField(
               controller: _venueNameController,
-              decoration: const InputDecoration(labelText: 'Venue Name'),
+              decoration: InputDecoration(labelText: tr('Venue Name')),
             ),
             const SizedBox(height: 12),
 
             TextField(
               controller: _venueAddressController,
-              decoration: const InputDecoration(labelText: 'Venue Address'),
+              decoration: InputDecoration(labelText: tr('Venue Address')),
             ),
             const SizedBox(height: 16),
 
             const Divider(),
             const SizedBox(height: 8),
-            const Text(
-              'Live Broadcast & Media Settings',
+            Text(
+              tr('Live Broadcast & Media Settings'),
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 12),
 
             SwitchListTile(
-              title: const Text('Live Stream Active'),
-              subtitle: const Text(
-                'Toggles the red LIVE NOW banner for all app guests',
+              title: Text(tr('Live Stream Active')),
+              subtitle: Text(
+                tr('Toggles the red LIVE NOW banner for all app guests'),
               ),
               value: _liveIsActive,
               activeThumbColor: WeddingColors.red,
@@ -274,37 +275,37 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
 
             TextField(
               controller: _streamUrlController,
-              decoration: const InputDecoration(
-                labelText: 'Live Stream URL (HLS .m3u8 / MP4 / YouTube)',
+              decoration: InputDecoration(
+                labelText: tr('Live Stream URL (HLS .m3u8 / MP4 / YouTube)'),
               ),
             ),
             const SizedBox(height: 12),
 
             TextField(
               controller: _streamTitleController,
-              decoration: const InputDecoration(labelText: 'Live Stream Title'),
+              decoration: InputDecoration(labelText: tr('Live Stream Title')),
             ),
             const SizedBox(height: 12),
 
             TextField(
               controller: _audioUrlController,
-              decoration: const InputDecoration(
-                labelText: 'Background Wedding Song URL (.mp3 / .m4a)',
+              decoration: InputDecoration(
+                labelText: tr('Background Wedding Song URL (.mp3 / .m4a)'),
               ),
             ),
             const SizedBox(height: 12),
 
             TextField(
               controller: _giftUrlController,
-              decoration: const InputDecoration(
-                labelText: 'Gift Registry Link',
+              decoration: InputDecoration(
+                labelText: tr('Gift Registry Link'),
               ),
             ),
             const SizedBox(height: 12),
 
             TextField(
               controller: _mapUrlController,
-              decoration: const InputDecoration(labelText: 'Google Maps Link'),
+              decoration: InputDecoration(labelText: tr('Google Maps Link')),
             ),
             const SizedBox(height: 20),
 
@@ -317,7 +318,7 @@ class _WeddingSettingsPanelState extends State<_WeddingSettingsPanel> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.save),
-              label: Text(_saving ? 'Saving...' : 'Save Settings'),
+              label: Text(_saving ? tr('Saving...') : tr('Save Settings')),
             ),
 
             if (_message != null) ...[
@@ -380,44 +381,44 @@ class _EventsManagerPanelState extends State<_EventsManagerPanel> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: Text(event == null ? 'Add Event' : 'Edit Event'),
+          title: Text(event == null ? tr('Add Event') : tr('Edit Event')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: titleCtrl,
-                  decoration: const InputDecoration(labelText: 'Title'),
+                  decoration: InputDecoration(labelText: tr('Title')),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: dateCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Date (e.g. 17/07/2026)',
+                  decoration: InputDecoration(
+                    labelText: tr('Date (e.g. 17/07/2026)'),
                   ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: timeCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Time (e.g. 18:00)',
+                  decoration: InputDecoration(
+                    labelText: tr('Time (e.g. 18:00)'),
                   ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: venueCtrl,
-                  decoration: const InputDecoration(labelText: 'Venue'),
+                  decoration: InputDecoration(labelText: tr('Venue')),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: descCtrl,
-                  decoration: const InputDecoration(labelText: 'Description'),
+                  decoration: InputDecoration(labelText: tr('Description')),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: streamCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Stream URL (optional)',
+                  decoration: InputDecoration(
+                    labelText: tr('Stream URL (optional)'),
                   ),
                 ),
               ],
@@ -426,7 +427,7 @@ class _EventsManagerPanelState extends State<_EventsManagerPanel> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -444,7 +445,7 @@ class _EventsManagerPanelState extends State<_EventsManagerPanel> {
                   if (ctx.mounted) Navigator.pop(ctx);
                 }
               },
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         );
@@ -461,8 +462,8 @@ class _EventsManagerPanelState extends State<_EventsManagerPanel> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Wedding Events',
+              Text(
+                tr('Wedding Events'),
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 18,
@@ -472,7 +473,7 @@ class _EventsManagerPanelState extends State<_EventsManagerPanel> {
               ElevatedButton.icon(
                 onPressed: () => _showEventDialog(),
                 icon: const Icon(Icons.add),
-                label: const Text('Add Event'),
+                label: Text(tr('Add Event')),
               ),
             ],
           ),
@@ -486,9 +487,9 @@ class _EventsManagerPanelState extends State<_EventsManagerPanel> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (events.isEmpty) {
-                return const SectionCard(
+                return SectionCard(
                   child: Text(
-                    'No events created yet. Tap "Add Event" to create one.',
+                    tr('No events created yet. Tap "Add Event" to create one.'),
                   ),
                 );
               }
@@ -503,7 +504,7 @@ class _EventsManagerPanelState extends State<_EventsManagerPanel> {
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         subtitle: Text(
-                          '${ev.date} at ${ev.time} • ${ev.venue}',
+                          trArgs('{0} at {1} • {2}', [ev.date, ev.time, ev.venue]),
                         ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -562,40 +563,40 @@ class _FamilyManagerPanelState extends State<_FamilyManagerPanel> {
   void _showFamilyDialog() {
     final nameCtrl = TextEditingController();
     final relationCtrl = TextEditingController();
-    final sideCtrl = TextEditingController(text: 'Bride Side');
+    final sideCtrl = TextEditingController(text: tr('Bride Side'));
     final imageCtrl = TextEditingController();
 
     showDialog<void>(
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: const Text('Add Family Member'),
+          title: Text(tr('Add Family Member')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Name'),
+                  decoration: InputDecoration(labelText: tr('Name')),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: relationCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Relation (e.g. Mother)',
+                  decoration: InputDecoration(
+                    labelText: tr('Relation (e.g. Mother)'),
                   ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: sideCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Side (Bride Side / Groom Side)',
+                  decoration: InputDecoration(
+                    labelText: tr('Side (Bride Side / Groom Side)'),
                   ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: imageCtrl,
-                  decoration: const InputDecoration(labelText: 'Image URL'),
+                  decoration: InputDecoration(labelText: tr('Image URL')),
                 ),
               ],
             ),
@@ -603,7 +604,7 @@ class _FamilyManagerPanelState extends State<_FamilyManagerPanel> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -618,7 +619,7 @@ class _FamilyManagerPanelState extends State<_FamilyManagerPanel> {
                   if (ctx.mounted) Navigator.pop(ctx);
                 }
               },
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         );
@@ -635,8 +636,8 @@ class _FamilyManagerPanelState extends State<_FamilyManagerPanel> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Family Members',
+              Text(
+                tr('Family Members'),
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 18,
@@ -646,7 +647,7 @@ class _FamilyManagerPanelState extends State<_FamilyManagerPanel> {
               ElevatedButton.icon(
                 onPressed: _showFamilyDialog,
                 icon: const Icon(Icons.add),
-                label: const Text('Add Member'),
+                label: Text(tr('Add Member')),
               ),
             ],
           ),
@@ -660,9 +661,9 @@ class _FamilyManagerPanelState extends State<_FamilyManagerPanel> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (family.isEmpty) {
-                return const SectionCard(
+                return SectionCard(
                   child: Text(
-                    'No family members listed. Tap "Add Member" to add one.',
+                    tr('No family members listed. Tap "Add Member" to add one.'),
                   ),
                 );
               }
@@ -740,10 +741,10 @@ class _ModerationPanelState extends State<_ModerationPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionTitle(
-            title: 'Guest Media Moderation',
+          SectionTitle(
+            title: tr('Guest Media Moderation'),
             subtitle:
-                'Approve or reject guest photos/videos before they appear on the public feed.',
+                tr('Approve or reject guest photos/videos before they appear on the public feed.'),
           ),
           const SizedBox(height: 12),
 
@@ -752,8 +753,8 @@ class _ModerationPanelState extends State<_ModerationPanel> {
             builder: (context, snapshot) {
               final uploads = snapshot.data ?? const <GuestUpload>[];
               if (uploads.isEmpty) {
-                return const SectionCard(
-                  child: Text('No guest uploads awaiting moderation.'),
+                return SectionCard(
+                  child: Text(tr('No guest uploads awaiting moderation.')),
                 );
               }
               return Column(
@@ -771,7 +772,7 @@ class _ModerationPanelState extends State<_ModerationPanel> {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Text('Uploaded by ${u.guestName} (${u.type})'),
+                          Text(trArgs('Uploaded by {0} ({1})', [u.guestName, u.type])),
                           if (u.hasMedia) ...[
                             const SizedBox(height: 10),
                             GestureDetector(
@@ -813,7 +814,7 @@ class _ModerationPanelState extends State<_ModerationPanel> {
                                   child: OutlinedButton(
                                     onPressed: () =>
                                         _moderate(u, UploadStatus.rejected),
-                                    child: const Text('Reject'),
+                                    child: Text(tr('Reject')),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -821,7 +822,7 @@ class _ModerationPanelState extends State<_ModerationPanel> {
                                   child: ElevatedButton(
                                     onPressed: () =>
                                         _moderate(u, UploadStatus.approved),
-                                    child: const Text('Approve'),
+                                    child: Text(tr('Approve')),
                                   ),
                                 ),
                               ],
@@ -879,22 +880,22 @@ class _AccessCodesPanelState extends State<_AccessCodesPanel> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: const Text('Create Access Code'),
+          title: Text(tr('Create Access Code')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: codeCtrl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: '4-Digit Code (e.g. 5555)',
+                decoration: InputDecoration(
+                  labelText: tr('4-Digit Code (e.g. 5555)'),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: labelCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Label / Note (e.g. Groom Family)',
+                decoration: InputDecoration(
+                  labelText: tr('Label / Note (e.g. Groom Family)'),
                 ),
               ),
             ],
@@ -902,7 +903,7 @@ class _AccessCodesPanelState extends State<_AccessCodesPanel> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -916,7 +917,7 @@ class _AccessCodesPanelState extends State<_AccessCodesPanel> {
                   if (ctx.mounted) Navigator.pop(ctx);
                 }
               },
-              child: const Text('Create'),
+              child: Text(tr('Create')),
             ),
           ],
         );
@@ -933,8 +934,8 @@ class _AccessCodesPanelState extends State<_AccessCodesPanel> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Access Codes',
+              Text(
+                tr('Access Codes'),
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 18,
@@ -944,7 +945,7 @@ class _AccessCodesPanelState extends State<_AccessCodesPanel> {
               ElevatedButton.icon(
                 onPressed: _showAddCodeDialog,
                 icon: const Icon(Icons.add),
-                label: const Text('New Code'),
+                label: Text(tr('New Code')),
               ),
             ],
           ),
@@ -958,9 +959,9 @@ class _AccessCodesPanelState extends State<_AccessCodesPanel> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (codes.isEmpty) {
-                return const SectionCard(
+                return SectionCard(
                   child: Text(
-                    'No custom access codes created yet. Default codes: Guest (1234), Organizer (9001).',
+                    tr('No custom access codes created yet. Default codes: Guest (1234), Organizer (9001).'),
                   ),
                 );
               }
@@ -974,7 +975,7 @@ class _AccessCodesPanelState extends State<_AccessCodesPanel> {
                           color: WeddingColors.rose,
                         ),
                         title: Text(
-                          'Code: ${item.code}',
+                          trArgs('Code: {0}', [item.code]),
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 18,
@@ -1062,16 +1063,16 @@ class _CarouselManagerPanelState extends State<_CarouselManagerPanel> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SectionTitle(
-              title: 'Home Hero Carousel',
-              subtitle: 'Upload and manage home screen slides.',
+            SectionTitle(
+              title: tr('Home Hero Carousel'),
+              subtitle: tr('Upload and manage home screen slides.'),
             ),
             const SizedBox(height: 12),
 
             TextField(
               controller: _captionController,
-              decoration: const InputDecoration(
-                labelText: 'Caption (optional)',
+              decoration: InputDecoration(
+                labelText: tr('Caption (optional)'),
               ),
             ),
             const SizedBox(height: 12),
@@ -1085,7 +1086,7 @@ class _CarouselManagerPanelState extends State<_CarouselManagerPanel> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.add_photo_alternate),
-              label: Text(_busy ? 'Uploading...' : 'Pick & Upload Image'),
+              label: Text(_busy ? tr('Uploading...') : tr('Pick & Upload Image')),
             ),
             const SizedBox(height: 16),
 
@@ -1094,7 +1095,7 @@ class _CarouselManagerPanelState extends State<_CarouselManagerPanel> {
               builder: (context, snapshot) {
                 final slides = snapshot.data ?? const <CarouselSlide>[];
                 if (slides.isEmpty) {
-                  return const Text('No carousel slides yet.');
+                  return Text(tr('No carousel slides yet.'));
                 }
                 return Column(
                   children: [
@@ -1109,7 +1110,7 @@ class _CarouselManagerPanelState extends State<_CarouselManagerPanel> {
                           ),
                         ),
                         title: Text(
-                          slide.caption.isEmpty ? 'Slide' : slide.caption,
+                          slide.caption.isEmpty ? tr('Slide') : slide.caption,
                         ),
                         trailing: IconButton(
                           icon: const Icon(

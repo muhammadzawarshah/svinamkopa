@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../l10n/i18n.dart';
 
 /// The policy pages the app links to. They live on the public website, never
 /// on whichever backend a debug build points at, so a reviewer or guest always
@@ -23,7 +24,7 @@ Future<void> openLegalPage(BuildContext context, LegalPage page) async {
   final opened = await launchUrl(page.uri, mode: LaunchMode.inAppBrowserView);
   if (!opened) {
     messenger?.showSnackBar(
-      SnackBar(content: Text('Could not open the ${page.label}.')),
+      SnackBar(content: Text(trArgs('Could not open the {0}.', [tr(page.label)]))),
     );
   }
 }
@@ -37,7 +38,7 @@ class LegalLinksRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = TextStyle(
-      fontSize: 12,
+      fontSize: 13.5,
       color: color ?? Theme.of(context).hintColor,
       decoration: TextDecoration.underline,
       decorationColor: color ?? Theme.of(context).hintColor,
@@ -52,7 +53,7 @@ class LegalLinksRow extends StatelessWidget {
             onTap: () => openLegalPage(context, page),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(page.label, style: style),
+              child: Text(tr(page.label), style: style),
             ),
           ),
       ],

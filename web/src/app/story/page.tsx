@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { publicPageMetadata } from '@/lib/seo';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { ArrowRight, Heart } from 'lucide-react';
@@ -16,10 +17,9 @@ import '@/styles/landing-sage.css';
 import '@/styles/marketing-typography.css';
 import '@/styles/story-page.css';
 
-export const metadata = {
-  title: 'Our Story • Svinamkopa',
-  description: 'How planning our own wedding in July 2026 inspired Svinamkopa — a modern platform for extraordinary celebrations and timeless keepsakes.',
-};
+export function generateMetadata() {
+  return publicPageMetadata('story');
+}
 
 export default async function OurStoryPage() {
   const cookieStore = await cookies();

@@ -1,3 +1,4 @@
+import '../l10n/i18n.dart';
 /// Navigation is allow-listed; the API remains the authorization boundary.
 const platformWorkspaceRoles = {
   'platform_super_admin',
@@ -8,7 +9,7 @@ const platformWorkspaceRoles = {
   'platform_finance',
   'platform_accounts',
 };
-String workspaceRoleName(String role) =>
+String workspaceRoleName(String role) => tr(
     const {
       'owner': 'Wedding owner',
       'client': 'Wedding client',
@@ -22,7 +23,7 @@ String workspaceRoleName(String role) =>
       'platform_finance': 'Finance',
       'platform_accounts': 'Accounts',
     }[role] ??
-    'Account';
+    'Account');
 List<String> workspaceSections(String role) => switch (role) {
   'platform_super_admin' => [
     'overview',

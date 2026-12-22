@@ -10,6 +10,7 @@ import '../theme/wedding_theme.dart';
 import '../widgets/paper_background.dart';
 import '../widgets/app_components.dart';
 import '../widgets/animated_emoji.dart';
+import '../l10n/i18n.dart';
 
 class ChatbotScreen extends StatefulWidget {
   const ChatbotScreen({super.key});
@@ -20,10 +21,10 @@ class ChatbotScreen extends StatefulWidget {
 
 class _ChatbotScreenState extends State<ChatbotScreen> {
   final _messageController = TextEditingController();
-  final List<ChatMessage> _messages = const [
+  final List<ChatMessage> _messages = [
     ChatMessage(
       text:
-          'Hi! 👋 I am the wedding assistant. Ask me anything about the wedding — venue, timings, events, family, gifts, live stream and more. If I am unsure, I will forward your question to the admin.',
+          tr('Hi! 👋 I am the wedding assistant. Ask me anything about the wedding — venue, timings, events, family, gifts, live stream and more. If I am unsure, I will forward your question to the admin.'),
       isGuest: false,
     ),
   ].toList();
@@ -43,34 +44,34 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       context: context,
       barrierDismissible: false,
       builder: (dialog) => AlertDialog(
-        title: const Text('Use the AI assistant?'),
+        title: Text(tr('Use the AI assistant?')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Your questions are sent to a third-party AI service '
+            Text(
+              tr('Your questions are sent to a third-party AI service '
               '(OpenRouter, with OpenAI as a backup), together with the '
               "wedding's public details, so it can answer you. Don't include "
               'private information such as passwords or card numbers.\n\n'
-              'Questions it cannot answer are passed to the couple.',
+              'Questions it cannot answer are passed to the couple.'),
             ),
             const SizedBox(height: 8),
             TextButton(
               style: TextButton.styleFrom(padding: EdgeInsets.zero),
               onPressed: () => openLegalPage(dialog, LegalPage.privacy),
-              child: const Text('Read the Privacy Policy'),
+              child: Text(tr('Read the Privacy Policy')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Not now'),
+            child: Text(tr('Not now')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('I agree'),
+            child: Text(tr('I agree')),
           ),
         ],
       ),
@@ -110,7 +111,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     }
 
     AppState.addQuestion(question);
-    return 'I do not have a confirmed answer yet. I sent this to the organizer dashboard, and an admin can reply.';
+    return tr('I do not have a confirmed answer yet. I sent this to the organizer dashboard, and an admin can reply.');
   }
 
   @override
@@ -124,7 +125,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     return PaperBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('Wedding assistant')),
+        appBar: AppBar(title: Text(tr('Wedding assistant'))),
         body: SafeArea(
           top: false,
           child: Column(
@@ -135,14 +136,14 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                   itemCount: _messages.length + 1,
                   itemBuilder: (context, index) {
                     if (index == 0) {
-                      return const Padding(
+                      return Padding(
                         padding: EdgeInsets.only(bottom: 24),
                         child: WeddingPageIntro(
-                          title: 'A little help, always. 💬',
+                          title: tr('A little help, always. 💬'),
                           description:
-                              'From ceremony times to finding the venue, ask your wedding assistant.',
+                              tr('From ceremony times to finding the venue, ask your wedding assistant.'),
                           icon: Icons.auto_awesome_rounded,
-                          eyebrow: 'YOUR WEDDING CONCIERGE',
+                          eyebrow: tr('YOUR WEDDING CONCIERGE'),
                         ),
                       );
                     }
@@ -173,7 +174,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                           message.text,
                           style: TextStyle(
                             fontFamily: WeddingType.sans,
-                            fontSize: 13,
+                            fontSize: 14.5,
                             height: 1.5,
                             color: message.isGuest
                                 ? WeddingColors.white
@@ -192,15 +193,15 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                     Expanded(
                       child: TextField(
                         controller: _messageController,
-                        decoration: const InputDecoration(
-                          hintText: 'Ask a question...',
+                        decoration: InputDecoration(
+                          hintText: tr('Ask a question...'),
                         ),
                         onSubmitted: (_) => _send(),
                       ),
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
-                      tooltip: 'Send message',
+                      tooltip: tr('Send message'),
                       onPressed: _sending ? null : _send,
                       icon: _sending
                           ? const SizedBox(

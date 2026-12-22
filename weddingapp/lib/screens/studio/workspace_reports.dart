@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../config/app_config.dart';
 import '../../widgets/workspace_ui.dart';
+import '../../l10n/i18n.dart';
 
 String reportValue(Json metric, String currency) => metric['format'] == 'money'
     ? money(metric['value'], currency)
@@ -44,7 +45,7 @@ class _BusinessReportViewState extends State<BusinessReportView> {
                 if (range != null && context.mounted) {
                   if (range.duration.inDays > 365) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Choose up to 366 days.')),
+                      SnackBar(content: Text(tr('Choose up to 366 days.'))),
                     );
                     return;
                   }
@@ -104,9 +105,9 @@ class _BusinessReportViewState extends State<BusinessReportView> {
                     if (trend.every(
                       (d) => (num.tryParse('${d['value']}') ?? 0) == 0,
                     ))
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.all(24),
-                        child: Text('No activity in this period.'),
+                        child: Text(tr('No activity in this period.')),
                       )
                     else
                       SizedBox(
@@ -159,7 +160,7 @@ class _BusinessReportViewState extends State<BusinessReportView> {
                     const SizedBox(height: 12),
                     Text(
                       '${report['from']} | ${report['to']}',
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: 13.5),
                     ),
                   ],
                 ),
@@ -177,7 +178,7 @@ class _BusinessReportViewState extends State<BusinessReportView> {
                     ),
                     const SizedBox(height: 12),
                     if (rows(report, 'breakdown').isEmpty)
-                      const Text('No records in this period.'),
+                      Text(tr('No records in this period.')),
                     for (final b in rows(report, 'breakdown'))
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 7),
@@ -210,7 +211,7 @@ class _BusinessReportViewState extends State<BusinessReportView> {
                       ),
                       const SizedBox(height: 12),
                       if ((table['rows'] as List? ?? []).isEmpty)
-                        const Text('No records in this period.')
+                        Text(tr('No records in this period.'))
                       else
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
@@ -235,11 +236,11 @@ class _BusinessReportViewState extends State<BusinessReportView> {
                 ),
               OutlinedButton.icon(
                 icon: const Icon(Icons.ios_share),
-                label: const Text('Export report CSV'),
+                label: Text(tr('Export report CSV')),
                 onPressed: () async {
                   String cell(dynamic v) => '"${'$v'.replaceAll('"', '""')}"';
                   final csv = <String>[
-                    'Date,Value',
+                    tr('Date,Value'),
                     for (final r in trend)
                       '${cell(r['date'])},${cell(r['value'])}',
                     for (final t in rows(report, 'tables')) ...[
@@ -258,7 +259,7 @@ class _BusinessReportViewState extends State<BusinessReportView> {
                   );
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Report export opened.')),
+                      SnackBar(content: Text(tr('Report export opened.'))),
                     );
                   }
                 },
@@ -327,9 +328,9 @@ class DeveloperView extends StatelessWidget {
                 pretty(e.key): '${e.value}',
             }),
             WorkspaceRow(
-              title: 'Runtime',
+              title: tr('Runtime'),
               subtitle:
-                  '${object(d['runtime'])['environment']} | ${object(d['runtime'])['nodeVersion']}\nUptime: ${object(d['runtime'])['uptimeSeconds']} seconds\nChecked: ${when(d['checkedAt'])}',
+                  trArgs('{0} | {1}\nUptime: {2} seconds\nChecked: {3}', [object(d['runtime'])['environment'], object(d['runtime'])['nodeVersion'], object(d['runtime'])['uptimeSeconds'], when(d['checkedAt'])]),
             ),
           ],
           if (section == 'services')
@@ -337,8 +338,8 @@ class DeveloperView extends StatelessWidget {
               WorkspaceRow(
                 title: '${s['name']}',
                 subtitle: s['configured'] == true
-                    ? 'Configured'
-                    : 'Not configured',
+                    ? tr('Configured')
+                    : tr('Not configured'),
                 trailing: Icon(
                   s['configured'] == true
                       ? Icons.check_circle_outline
@@ -347,8 +348,8 @@ class DeveloperView extends StatelessWidget {
                 ),
               ),
           if (d['monitoringAvailable'] == false)
-            const WorkspaceEmpty(
-              'Database monitoring is temporarily unavailable.',
+            WorkspaceEmpty(
+              tr('Database monitoring is temporarily unavailable.'),
             ),
           if (section == 'credit-monitoring') ...[
             WorkspaceMetrics({
@@ -366,13 +367,13 @@ class DeveloperView extends StatelessWidget {
             for (final a in rows(d, 'activity'))
               WorkspaceRow(
                 title: a['success'] == true
-                    ? 'Successful sign-in'
-                    : 'Failed sign-in',
+                    ? tr('Successful sign-in')
+                    : tr('Failed sign-in'),
                 subtitle:
                     '${a['role'] ?? 'Unknown role'} | ${when(a['createdAt'])}',
               ),
             if (rows(d, 'activity').isEmpty)
-              const WorkspaceEmpty('No recent sign-ins.'),
+              WorkspaceEmpty(tr('No recent sign-ins.')),
           ],
         ],
       );
@@ -397,7 +398,7 @@ class _AdminDirectoryViewState extends State<AdminDirectoryView> {
     children: [
       TextField(
         decoration: InputDecoration(
-          labelText: 'Search ${widget.kind}',
+          labelText: trArgs('Search {0}', [widget.kind]),
           prefixIcon: const Icon(Icons.search),
         ),
         onSubmitted: (v) => setState(() {
@@ -423,7 +424,7 @@ class _AdminDirectoryViewState extends State<AdminDirectoryView> {
                 style: const TextStyle(color: workspaceGreen),
               ),
               const SizedBox(height: 12),
-              if (list.isEmpty) const WorkspaceEmpty('No matching records.'),
+              if (list.isEmpty) WorkspaceEmpty(tr('No matching records.')),
               for (final row in list)
                 WorkspaceRow(
                   title:
@@ -454,16 +455,16 @@ class _AdminDirectoryViewState extends State<AdminDirectoryView> {
                         ? null
                         : () =>
                               setState(() => offset = math.max(0, offset - 25)),
-                    child: const Text('Previous'),
+                    child: Text(tr('Previous')),
                   ),
-                  Text('Page ${offset ~/ 25 + 1}'),
+                  Text(trArgs('Page {0}', [offset ~/ 25 + 1])),
                   TextButton(
                     onPressed:
                         offset + list.length >=
                             (num.tryParse('${data['total']}') ?? 0)
                         ? null
                         : () => setState(() => offset += 25),
-                    child: const Text('Next'),
+                    child: Text(tr('Next')),
                   ),
                 ],
               ),
@@ -475,10 +476,10 @@ class _AdminDirectoryViewState extends State<AdminDirectoryView> {
   );
   String _description(Json r) {
     if (resource == 'accounts') {
-      return '${object(r['owner'])['email'] ?? 'No owner'}\n${r['status']} | ${object(r['plan'])['key'] ?? 'No package'} | ${r['memories'] ?? 0} memories';
+      return trArgs('{0}\n{1} | {2} | {3} memories', [object(r['owner'])['email'] ?? 'No owner', r['status'], object(r['plan'])['key'] ?? 'No package', r['memories'] ?? 0]);
     }
     if (resource == 'organizations') {
-      return '${r['billingEmail'] ?? object(r['owner'])['email'] ?? ''}\n${r['status']} | ${r['weddings']} weddings ? ${r['teamSize']} members';
+      return trArgs('{0}\n{1} | {2} weddings ? {3} members', [r['billingEmail'] ?? object(r['owner'])['email'] ?? '', r['status'], r['weddings'], r['teamSize']]);
     }
     if (resource == 'payments') {
       return '${money(r['amount'], r['currency'] ?? 'EUR')} | ${r['status']}\n${when(r['createdAt'])}';
@@ -528,8 +529,8 @@ class AdminDetailScreen extends StatelessWidget {
                           : 'active';
                       if (await workspaceConfirm(
                             context,
-                            'Change account status?',
-                            'Set $name to $status?',
+                            tr('Change account status?'),
+                            trArgs('Set {0} to {1}?', [name, status]),
                           ) &&
                           context.mounted) {
                         await workspaceAction(context, () async {
@@ -542,24 +543,24 @@ class AdminDetailScreen extends StatelessWidget {
                       }
                     },
                     child: Text(
-                      entity['status'] == 'active' ? 'Suspend' : 'Activate',
+                      entity['status'] == 'active' ? tr('Suspend') : tr('Activate'),
                     ),
                   ),
                   if (resource == 'accounts')
                     FilledButton(
                       onPressed: () => workspaceForm(
                         context,
-                        title: 'Grant package',
-                        fields: const [
+                        title: tr('Grant package'),
+                        fields: [
                           EntryField(
                             'planKey',
-                            'Package',
+                            tr('Package'),
                             options: ['memories', 'website', 'complete'],
                           ),
                           EntryField(
                             'billingCycle',
-                            'Billing cycle',
-                            value: 'yearly',
+                            tr('Billing cycle'),
+                            value: 'monthly',
                             options: ['monthly', 'yearly'],
                           ),
                         ],
@@ -572,17 +573,17 @@ class AdminDetailScreen extends StatelessWidget {
                           refresh();
                         },
                       ),
-                      child: const Text('Grant package'),
+                      child: Text(tr('Grant package')),
                     ),
                   if (resource == 'organizations')
                     OutlinedButton(
                       onPressed: () => workspaceForm(
                         context,
-                        title: 'Commission',
+                        title: tr('Commission'),
                         fields: [
                           EntryField(
                             'commissionPercent',
-                            'Commission (%)',
+                            tr('Commission (%)'),
                             value: '${object(d['commission'])['percent'] ?? 0}',
                             type: 'number',
                           ),
@@ -592,7 +593,7 @@ class AdminDetailScreen extends StatelessWidget {
                             v['commissionPercent']!,
                           );
                           if (percent == null || percent < 0 || percent > 100) {
-                            throw const FormatException('Choose 0 to 100%.');
+                            throw FormatException(tr('Choose 0 to 100%.'));
                           }
                           await workspaceApiOf(context).workspace(
                             'PATCH',
@@ -602,7 +603,7 @@ class AdminDetailScreen extends StatelessWidget {
                           refresh();
                         },
                       ),
-                      child: const Text('Edit commission'),
+                      child: Text(tr('Edit commission')),
                     ),
                 ],
               ),
@@ -626,20 +627,20 @@ class AdminDetailScreen extends StatelessWidget {
                             final requestId = workspaceRequestId();
                             workspaceForm(
                               context,
-                              title: 'Adjust organizer credits',
-                              fields: const [
+                              title: tr('Adjust organizer credits'),
+                              fields: [
                                 EntryField(
                                   'amount',
-                                  'Credits (positive or negative)',
+                                  tr('Credits (positive or negative)'),
                                   type: 'number',
                                 ),
-                                EntryField('note', 'Reason'),
+                                EntryField('note', tr('Reason')),
                               ],
                               save: (v) async {
                                 final amount = int.tryParse(v['amount']!);
                                 if (amount == null || amount == 0) {
-                                  throw const FormatException(
-                                    'Enter a nonzero whole number.',
+                                  throw FormatException(
+                                    tr('Enter a nonzero whole number.'),
                                   );
                                 }
                                 await workspaceApiOf(context).workspace(
@@ -657,7 +658,7 @@ class AdminDetailScreen extends StatelessWidget {
                             );
                           },
                           icon: const Icon(Icons.edit_outlined),
-                          label: const Text('Adjust credits'),
+                          label: Text(tr('Adjust credits')),
                         ),
                         const SizedBox(height: 14),
                         for (final h in rows(c, 'history'))
@@ -715,29 +716,29 @@ class AnnouncementView extends StatelessWidget {
           FilledButton.icon(
             onPressed: () => workspaceForm(
               context,
-              title: 'Send announcement',
-              fields: const [
-                EntryField('title', 'Title'),
-                EntryField('body', 'Message', type: 'multiline'),
+              title: tr('Send announcement'),
+              fields: [
+                EntryField('title', tr('Title')),
+                EntryField('body', tr('Message'), type: 'multiline'),
                 EntryField(
                   'audience',
-                  'Audience',
+                  tr('Audience'),
                   value: 'all',
                   options: ['all', 'couples', 'organizers', 'email', 'wedding'],
                 ),
-                EntryField('target', 'Email or wedding ID', required: false),
+                EntryField('target', tr('Email or wedding ID'), required: false),
               ],
               save: (v) async {
                 if (['email', 'wedding'].contains(v['audience']) &&
                     v['target']!.isEmpty) {
-                  throw const FormatException(
-                    'Enter the target email or wedding ID.',
+                  throw FormatException(
+                    tr('Enter the target email or wedding ID.'),
                   );
                 }
                 if (!await workspaceConfirm(
                   context,
-                  'Send announcement?',
-                  'This message will be sent to the selected audience.',
+                  tr('Send announcement?'),
+                  tr('This message will be sent to the selected audience.'),
                 )) {
                   return;
                 }
@@ -751,13 +752,13 @@ class AnnouncementView extends StatelessWidget {
               },
             ),
             icon: const Icon(Icons.send_outlined),
-            label: const Text('New announcement'),
+            label: Text(tr('New announcement')),
           ),
           const SizedBox(height: 16),
           if (d['pushConfigured'] == false)
-            const WorkspaceRow(
-              title: 'Push delivery is not configured',
-              subtitle: 'Announcements remain available in the app inbox.',
+            WorkspaceRow(
+              title: tr('Push delivery is not configured'),
+              subtitle: tr('Announcements remain available in the app inbox.'),
             ),
           for (final b in rows(d, 'batches'))
             WorkspaceRow(
@@ -766,7 +767,7 @@ class AnnouncementView extends StatelessWidget {
                   '${b['body']}\n${b['audience']} | ${when(b['createdAt'])}',
             ),
           if (rows(d, 'batches').isEmpty)
-            const WorkspaceEmpty('No announcements yet.'),
+            WorkspaceEmpty(tr('No announcements yet.')),
         ],
       );
     },
@@ -795,8 +796,8 @@ class PackageManagementView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 kind == 'couple'
-                    ? 'Couple packages'
-                    : 'Organizer credit packages',
+                    ? tr('Couple packages')
+                    : tr('Organizer credit packages'),
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
@@ -807,26 +808,26 @@ class PackageManagementView extends StatelessWidget {
               WorkspaceRow(
                 title: '${p['name']}',
                 subtitle: kind == 'couple'
-                    ? '${money(p['priceMonthly'], p['currency'] ?? 'EUR')} monthly ? ${money(p['priceYearly'], p['currency'] ?? 'EUR')} yearly'
-                    : '${p['credits']} credits ? ${p['price'] == null ? 'Not priced' : money(p['price'], p['currency'] ?? 'EUR')}',
+                    ? trArgs('{0} monthly ? {1} yearly', [money(p['priceMonthly'], p['currency'] ?? 'EUR'), money(p['priceYearly'], p['currency'] ?? 'EUR')])
+                    : trArgs('{0} credits ? {1}', [p['credits'], p['price'] == null ? 'Not priced' : money(p['price'], p['currency'] ?? 'EUR')]),
                 trailing: IconButton(
-                  tooltip: 'Edit package',
+                  tooltip: tr('Edit package'),
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: () => workspaceForm(
                     context,
-                    title: 'Edit ${p['name']}',
+                    title: trArgs('Edit {0}', [p['name']]),
                     fields: [
-                      EntryField('name', 'Name', value: '${p['name']}'),
+                      EntryField('name', tr('Name'), value: '${p['name']}'),
                       EntryField(
                         'active',
-                        'Availability',
+                        tr('Availability'),
                         value: p['active'] == true ? 'active' : 'inactive',
                         options: const ['active', 'inactive'],
                       ),
                       if (kind == 'couple') ...[
                         EntryField(
                           'priceMonthly',
-                          'Monthly price (${p['currency']})',
+                          trArgs('Monthly price ({0})', [p['currency']]),
                           value:
                               ((num.tryParse('${p['priceMonthly']}') ?? 0) /
                                       100)
@@ -835,7 +836,7 @@ class PackageManagementView extends StatelessWidget {
                         ),
                         EntryField(
                           'priceYearly',
-                          'Yearly price (${p['currency']})',
+                          trArgs('Yearly price ({0})', [p['currency']]),
                           value:
                               ((num.tryParse('${p['priceYearly']}') ?? 0) / 100)
                                   .toStringAsFixed(2),
@@ -844,7 +845,7 @@ class PackageManagementView extends StatelessWidget {
                       ] else ...[
                         EntryField(
                           'price',
-                          'Price (${p['currency']})',
+                          trArgs('Price ({0})', [p['currency']]),
                           value: p['price'] == null
                               ? ''
                               : ((num.tryParse('${p['price']}') ?? 0) / 100)
@@ -853,7 +854,7 @@ class PackageManagementView extends StatelessWidget {
                         ),
                         EntryField(
                           'credits',
-                          'Credits',
+                          tr('Credits'),
                           value: '${p['credits']}',
                           type: 'number',
                         ),
@@ -870,8 +871,8 @@ class PackageManagementView extends StatelessWidget {
                       } else {
                         final credits = int.tryParse(v['credits']!);
                         if (credits == null || credits < 1) {
-                          throw const FormatException(
-                            'Enter a positive whole credit count.',
+                          throw FormatException(
+                            tr('Enter a positive whole credit count.'),
                           );
                         }
                         body['price'] = euroCents(v['price']!);
@@ -924,7 +925,7 @@ class MarketingImagesView extends StatelessWidget {
                       height: 150,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) =>
-                          const Text('Preview unavailable'),
+                          Text(tr('Preview unavailable')),
                     ),
                   ),
                 Wrap(
@@ -946,15 +947,15 @@ class MarketingImagesView extends StatelessWidget {
                         }
                       }, refresh),
                       icon: const Icon(Icons.add_photo_alternate_outlined),
-                      label: const Text('Replace image'),
+                      label: Text(tr('Replace image')),
                     ),
                     if (slot['url'] != null)
                       TextButton(
                         onPressed: () async {
                           if (await workspaceConfirm(
                                 context,
-                                'Reset image?',
-                                'Restore the default website image.',
+                                tr('Reset image?'),
+                                tr('Restore the default website image.'),
                               ) &&
                               context.mounted) {
                             await workspaceAction(context, () async {
@@ -965,7 +966,7 @@ class MarketingImagesView extends StatelessWidget {
                             }, refresh);
                           }
                         },
-                        child: const Text('Reset'),
+                        child: Text(tr('Reset')),
                       ),
                   ],
                 ),

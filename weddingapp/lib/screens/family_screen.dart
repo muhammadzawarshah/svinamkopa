@@ -6,6 +6,7 @@ import '../theme/wedding_theme.dart';
 import '../widgets/app_components.dart';
 import '../widgets/paper_background.dart';
 import '../widgets/wedding_sections.dart';
+import '../l10n/i18n.dart';
 
 /// Couple & family on its own page.
 ///
@@ -31,7 +32,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
     return PaperBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('Couple & family')),
+        appBar: AppBar(title: Text(tr('Couple & family'))),
         body: SafeArea(
           top: false,
           child: Column(
@@ -50,11 +51,11 @@ class _FamilyScreenState extends State<FamilyScreen> {
                     }
                     final members = snapshot.data ?? const <FamilyMember>[];
                     if (members.isEmpty) {
-                      return const WeddingEmptyState(
-                        title: 'The people we love',
+                      return WeddingEmptyState(
+                        title: tr('The people we love'),
                         emoji: '💞',
                         message:
-                            'The hosts have not added their family yet. Their introductions will appear here.',
+                            tr('The hosts have not added their family yet. Their introductions will appear here.'),
                         icon: Icons.favorite_border_rounded,
                       );
                     }

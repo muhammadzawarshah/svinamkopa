@@ -7,51 +7,65 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'studio_auth_screen.dart';
 import '../guest_entry_screen.dart';
 import 'studio_dashboard_screen.dart';
+import '../../config/app_config.dart';
 import '../../config/studio_session.dart';
 import '../../widgets/studio/studio_widgets.dart';
+import '../../l10n/i18n.dart';
+import '../../widgets/language_toggle.dart';
 
 const _wine = Color(0xFF3E4832);
 const _cherry = Color(0xFF60664F);
 const _ivory = Color(0xFFFCFAF6);
 const _ink = Color(0xFF34463A);
-const _muted = Color(0xFF777E73);
+const _muted = Color(0xFF5C5F55);
 
-const _slides = [
+// A getter, not a field, so the text follows a language switch.
+List<
+  ({
+    String image,
+    Alignment alignment,
+    String label,
+    String title,
+    String accent,
+    String description,
+  })
+>
+get _slides => [
   (
     image: 'assets/marketing/onboarding-day.webp',
     alignment: Alignment(.65, 0),
-    label: 'MADE FOR YOUR DAY',
-    title: 'Your day.',
-    accent: 'Your own space.',
+    label: tr('MADE FOR YOUR DAY'),
+    title: tr('Your day.'),
+    accent: tr('Your own space.'),
     description:
-        'Plan your celebration and keep every detail in one beautiful place.',
+        tr('Plan your celebration and keep every detail in one beautiful place.'),
   ),
   (
     image: 'assets/marketing/onboarding-guests.webp',
     alignment: Alignment.center,
-    label: 'EVERYONE, TOGETHER',
-    title: 'Every guest.',
-    accent: 'Every perspective.',
+    label: tr('EVERYONE, TOGETHER'),
+    title: tr('Every guest.'),
+    accent: tr('Every perspective.'),
     description:
-        'Invite the people you love to share the moments you might otherwise miss.',
+        tr('Invite the people you love to share the moments you might otherwise miss.'),
   ),
   (
     image: 'assets/marketing/onboarding-memories.webp',
     alignment: Alignment.center,
-    label: 'MEMORIES THAT STAY',
-    title: 'Little moments.',
-    accent: 'Lasting memories.',
+    label: tr('MEMORIES THAT STAY'),
+    title: tr('Little moments.'),
+    accent: tr('Lasting memories.'),
     description:
-        'Keep your favourite photos, videos and wishes together, long after the day.',
+        tr('Keep your favourite photos, videos and wishes together, long after the day.'),
   ),
   (
     image: 'assets/marketing/onboarding-day.webp',
     alignment: Alignment(.75, 0),
-    label: 'WELCOME TO SVINAMKOPA',
-    title: 'Your story',
-    accent: 'starts here.',
+    label: tr('WELCOME TO SVINAMKOPA'),
+    title: tr('Your story'),
+    accent: tr('starts here.'),
     description:
-        'A beautiful home for your wedding and everyone celebrating with you.',
+        tr('A beautiful home for your wedding and everyone celebrating with you.'),
   ),
 ];
 
@@ -152,7 +166,7 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
                 child: _page > 0
                     ? IconButton(
                         key: const ValueKey('onboarding-back'),
-                        tooltip: 'Back',
+                        tooltip: tr('Back'),
                         onPressed: () => _go(_page - 1),
                         alignment: Alignment.centerLeft,
                         padding: EdgeInsets.zero,
@@ -163,7 +177,7 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
               ),
               Expanded(
                 child: Semantics(
-                  label: 'Step ${_page + 1} of 3',
+                  label: trArgs('Step {0} of 3', [_page + 1]),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: List.generate(
@@ -194,7 +208,7 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
                   child: Text(
                     '0${_page + 1} / 03',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12.5,
                       letterSpacing: 1.5,
                       color: _muted,
                     ),
@@ -205,14 +219,14 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
           ),
           const SizedBox(height: 8),
           _PrimaryButton(
-            label: _page == 2 ? "Let's begin" : 'Next',
+            label: _page == 2 ? tr("Let's begin") : tr('Next'),
             onPressed: _ready ? () => _go(_page + 1) : null,
           ),
         ] else ...[
           _PrimaryButton(
             label: StudioSession.isSignedIn
-                ? 'Open my home'
-                : 'Create an account',
+                ? tr('Open my home')
+                : tr('Create an account'),
             onPressed: !_ready
                 ? null
                 : StudioSession.isSignedIn
@@ -245,8 +259,8 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
                 ),
               ),
               icon: const Icon(Icons.people_outline_rounded, size: 20),
-              label: const Text(
-                'Guest',
+              label: Text(
+                tr('Guest'),
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
@@ -258,10 +272,10 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
                 : () => _auth(StudioAuthMode.login),
             child: Text(
               StudioSession.isSignedIn
-                  ? 'View introduction'
-                  : 'Already have an account? Sign in',
+                  ? tr('View introduction')
+                  : tr('Already have an account? Sign in'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, height: 1.4),
+              style: const TextStyle(fontSize: 14, height: 1.4),
             ),
           ),
         ],
@@ -333,18 +347,31 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
                                         child: const _Brand(),
                                       ),
                                     ),
+                                    const SizedBox(width: 8),
+                                    // The language switch and Skip/Packages
+                                    // shrink together on a small phone with
+                                    // large text instead of overflowing.
+                                    Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerRight,
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                    const LanguageToggle(light: true),
                                     if (_page < 3) ...[
                                       const SizedBox(width: 14),
                                       TextButton(
                                         key: ValueKey('onboarding-skip-$_page'),
                                         onPressed: _ready ? () => _go(3) : null,
-                                        child: const Text(
-                                          'Skip',
-                                          style: TextStyle(fontSize: 13),
+                                        child: Text(
+                                          tr('Skip'),
+                                          style: TextStyle(fontSize: 14.5),
                                         ),
                                       ),
-                                    ] else
-                                      TextButton(
+                                      ] else if (AppConfig
+                                          .externalPurchasesEnabled)
+                                        TextButton(
                                         key: const ValueKey(
                                           'onboarding-packages',
                                         ),
@@ -357,11 +384,15 @@ class _OnboardingState extends State<SwinamkopaOnboardingScreen> {
                                                 ),
                                           ),
                                         ),
-                                        child: const Text(
-                                          'Packages',
-                                          style: TextStyle(fontSize: 13),
+                                        child: Text(
+                                          tr('Packages'),
+                                          style: TextStyle(fontSize: 14.5),
                                         ),
                                       ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -499,7 +530,7 @@ class _IntroPage extends StatelessWidget {
                             child: Text(
                               slide.label,
                               style: const TextStyle(
-                                fontSize: 9.5,
+                                fontSize: 11,
                                 letterSpacing: 2.1,
                                 fontWeight: FontWeight.w600,
                                 color: Color(0xFF8C7F60),
@@ -560,7 +591,7 @@ class _Brand extends StatelessWidget {
   const _Brand();
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Svinamkopa. Wedding Studio.',
+    label: tr('Svinamkopa. Wedding Studio.'),
     excludeSemantics: true,
     child: Row(
       children: [

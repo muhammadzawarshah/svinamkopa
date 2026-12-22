@@ -9,6 +9,7 @@ import '../widgets/paper_background.dart';
 import '../widgets/wedding_sections.dart';
 import 'media_viewer_screen.dart';
 import '../widgets/animated_emoji.dart';
+import '../l10n/i18n.dart';
 
 /// Browse memories by event — the website's `/gallery` picker.
 ///
@@ -49,7 +50,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     return PaperBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('Gallery')),
+        appBar: AppBar(title: Text(tr('Gallery'))),
         body: SafeArea(
           top: false,
           child: Column(
@@ -102,14 +103,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const SectionHeading(
-                                    eyebrow: 'Event galleries',
-                                    title: 'Choose a moment to explore 📸',
+                                  SectionHeading(
+                                    eyebrow: tr('Event galleries'),
+                                    title: tr('Choose a moment to explore 📸'),
                                   ),
                                   if (withPhotos.isEmpty)
-                                    const Text(
-                                      'No event photos yet — check back after the '
-                                      'celebration.',
+                                    Text(
+                                      tr('No event photos yet — check back after the '
+                                      'celebration.'),
                                       style: WeddingType.body,
                                     )
                                   else
@@ -172,12 +173,12 @@ class _GalleryHero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Eyebrow(
-            'Relive the day',
+            tr('Relive the day'),
             color: WeddingColors.white.withValues(alpha: 0.72),
           ),
           const SizedBox(height: 10),
           Text(
-            'Browse memories by event',
+            tr('Browse memories by event'),
             style: WeddingType.sectionHeading.copyWith(
               fontSize: 40,
               color: WeddingColors.white,
@@ -185,8 +186,8 @@ class _GalleryHero extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Every celebration, every guest and every memory in one beautiful '
-            'collection.',
+            tr('Every celebration, every guest and every memory in one beautiful '
+            'collection.'),
             style: TextStyle(
               fontFamily: WeddingType.sans,
               fontSize: 14,
@@ -197,11 +198,11 @@ class _GalleryHero extends StatelessWidget {
           const SizedBox(height: 22),
           Row(
             children: [
-              _Stat(value: events, label: events == 1 ? 'event' : 'events'),
+              _Stat(value: events, label: trPlural(events, 'event', 'events')),
               const SizedBox(width: 26),
               _Stat(
                 value: memories,
-                label: memories == 1 ? 'memory' : 'memories',
+                label: trPlural(memories, 'memory', 'memories'),
               ),
             ],
           ),
@@ -234,7 +235,7 @@ class _Stat extends StatelessWidget {
           label,
           style: TextStyle(
             fontFamily: WeddingType.sans,
-            fontSize: 13,
+            fontSize: 14.5,
             color: WeddingColors.white.withValues(alpha: 0.72),
           ),
         ),
@@ -288,10 +289,10 @@ class _EventCard extends StatelessWidget {
                       ),
                       color: WeddingColors.white,
                       child: Text(
-                        cover.isVideo ? 'VIDEO COLLECTION' : 'PHOTO COLLECTION',
-                        style: const TextStyle(
+                        cover.isVideo ? tr('VIDEO COLLECTION') : tr('PHOTO COLLECTION'),
+                        style: TextStyle(
                           fontFamily: WeddingType.sans,
-                          fontSize: 9.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.5,
                           color: WeddingColors.rose,
@@ -313,7 +314,7 @@ class _EventCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '$count ${count == 1 ? 'memory' : 'memories'}'
+                    '$count ${trPlural(count, 'memory', 'memories')}'
                     '${event.date.trim().isEmpty ? '' : ' · ${event.date}'}',
                     style: WeddingType.small,
                   ),
@@ -359,11 +360,11 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
               }
               final items = snapshot.data ?? const <GuestUpload>[];
               if (items.isEmpty) {
-                return const Center(
+                return Center(
                   child: Padding(
                     padding: EdgeInsets.all(kGutter),
                     child: EmojiText(
-                      'Approved event memories will appear here. ✨',
+                      tr('Approved event memories will appear here. ✨'),
                       textAlign: TextAlign.center,
                       style: WeddingType.body,
                     ),

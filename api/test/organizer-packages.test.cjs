@@ -82,6 +82,7 @@ test('three organiser packages default to EUR 5, 15 and 30; reseeding preserves 
   const packs = await service.list();
   assert.deepEqual(packs.map(p => p.credits), [10, 25, 50]);
   assert.deepEqual(packs.map(p => p.price), [500, 1500, 3000]);
+  assert.deepEqual(packs.map(p => p.yearlyPrice), [5000, 15000, 30000], 'yearly starts at ten months');
   assert.deepEqual(packs.map(p => p.unlimited), [false, true, true]);
   assert.deepEqual(packs.map(p => p.referralPercent), [0, 0, 20]);
   await service.update(packs[0].id, { price: 3900, credits: 12 });
@@ -90,6 +91,24 @@ test('three organiser packages default to EUR 5, 15 and 30; reseeding preserves 
   assert.equal((await service.list())[0].credits, 12);
   assert.equal((await service.list())[2].referralPercent, 25, 'reseeding keeps the admin\'s referral share');
   await service.update(packs[2].id, { referralPercent: 20 });
+});
+
+test('yearly plan bills once a year at the yearly price and adds twelve months of credits', async () => {
+  const user = await owner(), p = await pack();
+  await service.update(p.id, { yearlyPrice: 39000 });
+  const order = await service.checkout(user, p.id, 'yearly');
+  assert.equal(calls.checkouts.at(-1).interval, 'year');
+  assert.equal(calls.checkouts.at(-1).amount, 39000);
+  const [row] = await db.query('SELECT * FROM organizer_subscriptions WHERE id=$1', [order.subscriptionId]);
+  const sub = 'sub_' + randomUUID(), first = invoice(sub, { billing_reason: 'subscription_create', subtotal: 39000, amount_paid: 39000 });
+  Object.assign(sessions.get(row.providerRef), { status: 'complete', subscription: sub, invoice: first.id });
+  await service.confirm(user, row.id);
+  assert.equal(await balance(user), I + 120);
+  assert.equal((await service.mySubscription(user)).current.cycle, 'yearly');
+  await service.update(p.id, { yearlyPrice: null });
+  await assert.rejects(service.checkout(await owner(), p.id, 'yearly'), /Yearly billing is not available/);
+  assert.equal(calls.checkouts.at(-1).interval, 'year');
+  await service.update(p.id, { yearlyPrice: 39000 });
 });
 
 test('unlimited plans (Studio) add no credits and let the organiser create weddings beyond the balance', async () => {
@@ -108,6 +127,9 @@ test('unlimited plans (Studio) add no credits and let the organiser create weddi
     });
   }
   assert.equal(await balance(user), I, 'weddings on an unlimited plan spend no credits');
+  assert.equal((await credits.summary(user.organizationId)).weddings, I + 3, 'unlimited weddings are still counted');
+  const listed = await service.purchases(user);
+  assert.equal(listed.find(row => row.kind === 'subscription').unlimited, true);
   // A refunded unlimited month has no credits to take back.
   await service.handleWebhook(hook('charge.refunded', { id: 'ch_u', refunded: true, payment_intent: first.payment_intent }), 'verified');
   assert.equal(await balance(user), I);

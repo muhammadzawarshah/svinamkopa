@@ -18,6 +18,7 @@ import 'studio_auth_screen.dart';
 import 'studio_checkout_screen.dart';
 import 'studio_dashboard_screen.dart';
 import '../../widgets/animated_emoji.dart';
+import '../../l10n/i18n.dart';
 
 /// The shop window — the first thing a fresh install opens onto.
 ///
@@ -48,7 +49,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
 
   MarketingPhotos _photos = const MarketingPhotos.bundled();
   List<Plan> _plans = const [];
-  String _cycle = 'yearly';
+  String _cycle = 'monthly';
   String _audience = 'couples';
   String? _plansError;
   bool _loadingPlans = true;
@@ -80,7 +81,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
         _loadingPlans = false;
         _plansError = error is StudioException
             ? error.message
-            : 'Packages could not be loaded. Pull down to try again.';
+            : tr('Packages could not be loaded. Pull down to try again.');
       });
     }
   }
@@ -150,7 +151,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
         MaterialPageRoute(
           builder: (_) => StudioAuthScreen(
             mode: StudioAuthMode.signup,
-            reason: 'Create your account to continue with ${plan.name}.',
+            reason: trArgs('Create your account to continue with {0}.', [plan.name]),
           ),
         ),
       );
@@ -191,7 +192,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
                         _howItWorks(),
                         _gallery(),
                       ],
-                      _packages(),
+                      if (AppConfig.externalPurchasesEnabled) _packages(),
                       if (!widget.pricingOnly) ...[
                         _testimonial(),
                         _faq(),
@@ -217,13 +218,13 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
       children: [
         if (widget.pricingOnly)
           IconButton(
-            tooltip: 'Back',
+            tooltip: tr('Back'),
             onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.arrow_back),
           ),
         Expanded(
           child: Tooltip(
-            message: 'Home',
+            message: tr('Home'),
             child: InkWell(
               key: const ValueKey('pricing-home'),
               onTap: () => widget.pricingOnly
@@ -249,7 +250,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
         ValueListenableBuilder<StudioUser?>(
           valueListenable: StudioSession.account,
           builder: (context, user, _) => IconButton(
-            tooltip: user == null ? 'Sign in' : 'Your dashboard',
+            tooltip: user == null ? tr('Sign in') : tr('Your dashboard'),
             onPressed: user == null ? _openSignIn : _getStarted,
             icon: const Icon(Icons.account_circle_outlined),
           ),
@@ -272,18 +273,18 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const StudioEyebrow('For couples, families and friends'),
+                StudioEyebrow(tr('For couples, families and friends')),
                 const SizedBox(height: 14),
-                const StudioHeading(
-                  'Turn Your\nSpecial Day into\n',
-                  accent: 'Lasting Memories',
+                StudioHeading(
+                  tr('Turn Your\nSpecial Day into\n'),
+                  accent: tr('Lasting Memories'),
                   size: 34,
                 ),
                 const SizedBox(height: 16),
-                const EmojiText(
-                  'A simple and beautiful way to collect all your wedding moments from '
+                EmojiText(
+                  tr('A simple and beautiful way to collect all your wedding moments from '
                   'your guests — photos, videos and messages, all in one private place. '
-                  'No app, no hassle, just a code. ✨',
+                  'No app, no hassle, just a code. ✨'),
                   style: StudioTheme.lede,
                 ),
                 const SizedBox(height: 22),
@@ -295,14 +296,14 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
                       valueListenable: StudioSession.account,
                       builder: (context, account, _) => StudioButton(
                         label: account == null
-                            ? 'Start free trial'
-                            : 'Go to my dashboard',
+                            ? tr('Start free trial')
+                            : tr('Go to my dashboard'),
                         icon: Icons.arrow_forward_rounded,
                         onPressed: _getStarted,
                       ),
                     ),
                     StudioButton(
-                      label: 'See packages',
+                      label: tr('See packages'),
                       ghost: true,
                       onPressed: _scrollToPackages,
                     ),
@@ -347,7 +348,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
                 bottom: 16,
                 right: 18,
                 child: Text(
-                  'Real People\nReal Moments\nForever  ♥',
+                  tr('Real People\nReal Moments\nForever  ♥'),
                   style: TextStyle(
                     fontFamily: StudioTheme.display,
                     fontStyle: FontStyle.italic,
@@ -372,10 +373,10 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
   }
 
   Widget _promises() {
-    const promises = [
-      (Icons.photo_camera_outlined, 'Collect', 'Photos & Videos'),
-      (Icons.verified_user_outlined, 'Private', '& Secure'),
-      (Icons.group_outlined, 'Easy for Guests', 'No App Needed'),
+    final promises = [
+      (Icons.photo_camera_outlined, tr('Collect'), tr('Photos & Videos')),
+      (Icons.verified_user_outlined, tr('Private'), tr('& Secure')),
+      (Icons.group_outlined, tr('Easy for Guests'), tr('No App Needed')),
     ];
     return Column(
       children: promises.map((promise) {
@@ -463,7 +464,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
                 Text(
                   joined
                       ? (name.isNotEmpty ? name : 'Your wedding')
-                      : 'Invited to a wedding?',
+                      : tr('Invited to a wedding?'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -475,8 +476,8 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
                 const SizedBox(height: 2),
                 Text(
                   joined
-                      ? 'You have joined this wedding on this phone.'
-                      : 'Enter the code from your invitation.',
+                      ? tr('You have joined this wedding on this phone.')
+                      : tr('Enter the code from your invitation.'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: StudioTheme.small,
@@ -486,7 +487,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
           ),
           const SizedBox(width: 10),
           StudioButton(
-            label: joined ? 'Open' : 'Enter code',
+            label: joined ? tr('Open') : tr('Enter code'),
             ghost: !joined,
             onPressed: joined ? _openJoinedWedding : _openJoinWedding,
           ),
@@ -520,30 +521,30 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
   // ----------------------------------------------------------- how it works --
 
   Widget _howItWorks() {
-    const steps = [
+    final steps = [
       (
         '01',
         Icons.link_rounded,
-        'Choose a Package',
-        'Pick the plan that fits your celebration.',
+        tr('Choose a Package'),
+        tr('Pick the plan that fits your celebration.'),
       ),
       (
         '02',
         Icons.qr_code_2_rounded,
-        'Get Your Guest Code',
-        'Share the unique code with your guests.',
+        tr('Get Your Guest Code'),
+        tr('Share the unique code with your guests.'),
       ),
       (
         '03',
         Icons.image_outlined,
-        'Guests Share Moments',
-        'They upload photos, videos and messages.',
+        tr('Guests Share Moments'),
+        tr('They upload photos, videos and messages.'),
       ),
       (
         '04',
         Icons.favorite_border_rounded,
-        'Relive Forever',
-        'View, download and cherish all your memories.',
+        tr('Relive Forever'),
+        tr('View, download and cherish all your memories.'),
       ),
     ];
 
@@ -553,9 +554,9 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 44),
       child: Column(
         children: [
-          const StudioRuleTitle(
-            'How It Works',
-            subtitle: 'Get started in just a few simple steps. 👇',
+          StudioRuleTitle(
+            tr('How It Works'),
+            subtitle: tr('Get started in just a few simple steps. 👇'),
           ),
           const SizedBox(height: 30),
           ...steps.map(
@@ -650,21 +651,21 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const StudioHeading('A Gallery\nFull of ', accent: 'Love', size: 32),
+          StudioHeading(tr('A Gallery\nFull of '), accent: tr('Love'), size: 32),
           const SizedBox(height: 14),
-          const EmojiText(
-            'Every smile, every moment, every guest — all in one beautiful place. 📸',
+          EmojiText(
+            tr('Every smile, every moment, every guest — all in one beautiful place. 📸'),
             style: StudioTheme.lede,
           ),
           const SizedBox(height: 14),
           // `.lp-textlink` — it goes where the page's does: to signing up.
           GestureDetector(
             onTap: _getStarted,
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'See example gallery',
+                  tr('See example gallery'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -714,11 +715,11 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const StudioEyebrow('Packages'),
+          StudioEyebrow(tr('Packages')),
           const SizedBox(height: 12),
-          const StudioHeading(
-            'Pick what you need. ',
-            accent: 'Change it whenever.',
+          StudioHeading(
+            tr('Pick what you need. '),
+            accent: tr('Change it whenever.'),
             size: 30,
           ),
           const SizedBox(height: 24),
@@ -728,13 +729,13 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
             children: [
               ChoiceChip(
                 key: const ValueKey('pricing-couples'),
-                label: const Text('For couples'),
+                label: Text(tr('For couples')),
                 selected: _audience == 'couples',
                 onSelected: (_) => setState(() => _audience = 'couples'),
               ),
               ChoiceChip(
                 key: const ValueKey('pricing-organizers'),
-                label: const Text('For organizers'),
+                label: Text(tr('For organizers')),
                 selected: _audience == 'organizers',
                 onSelected: (_) => setState(() => _audience = 'organizers'),
               ),
@@ -768,7 +769,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   StudioButton(
-                    label: 'Try again',
+                    label: tr('Try again'),
                     ghost: true,
                     onPressed: _load,
                   ),
@@ -778,7 +779,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
                   if (kDebugMode) ...[
                     const SizedBox(width: 10),
                     StudioButton(
-                      label: 'Server settings',
+                      label: tr('Server settings'),
                       ghost: true,
                       onPressed: () => showServerSettingsDialog(context),
                     ),
@@ -797,8 +798,8 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
                 ),
               ),
             const SizedBox(height: 6),
-            const EmojiText(
-              'Two days with everything switched on, and no card asked for. 🎁',
+            EmojiText(
+              tr('Two days with everything switched on, and no card asked for. 🎁'),
               textAlign: TextAlign.center,
               style: StudioTheme.small,
             ),
@@ -832,8 +833,8 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
           ),
           const SizedBox(height: 8),
           EmojiText(
-            'It was so easy to use! All our guests shared amazing photos and videos. '
-            'We’ll cherish these memories forever! 🥹💖',
+            tr('It was so easy to use! All our guests shared amazing photos and videos. '
+            'We’ll cherish these memories forever! 🥹💖'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: StudioTheme.display,
@@ -844,23 +845,23 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          const Text.rich(
+          Text.rich(
             TextSpan(
               children: [
                 TextSpan(
-                  text: '— Sara & Ali',
+                  text: tr('— Sara & Ali'),
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: StudioColors.ink,
                   ),
                 ),
                 TextSpan(
-                  text: '  |  Married June 2026',
+                  text: tr('  |  Married June 2026'),
                   style: TextStyle(color: StudioColors.muted),
                 ),
               ],
             ),
-            style: TextStyle(fontSize: 13.5),
+            style: TextStyle(fontSize: 15),
           ),
         ],
       ),
@@ -870,36 +871,36 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
   // ------------------------------------------------------------------- faq --
 
   Widget _faq() {
-    const faqs = [
+    final faqs = [
       (
-        'Do guests need to install anything?',
-        'No. They open the link, type the four-digit code from your invitation, and they '
-            'are in — on any phone, in any browser. This app works the same way.',
+        tr('Do guests need to install anything?'),
+        tr('No. They open the link, type the four-digit code from your invitation, and they '
+            'are in — on any phone, in any browser. This app works the same way.'),
       ),
       (
-        'Who can see our photos?',
-        'Only people with your code. Nothing is public, nothing is indexed by search '
-            'engines, and the code never opens your dashboard.',
+        tr('Who can see our photos?'),
+        tr('Only people with your code. Nothing is public, nothing is indexed by search '
+            'engines, and the code never opens your dashboard.'),
       ),
       (
-        'Can we download everything afterwards?',
-        'Yes — every photo and video at full quality, whenever you like. The memories '
-            'outlast the wedding and they stay yours.',
+        tr('Can we download everything afterwards?'),
+        tr('Yes — every photo and video at full quality, whenever you like. The memories '
+            'outlast the wedding and they stay yours.'),
       ),
       (
-        'What if we change our minds about a package?',
-        'Change or cancel at any time from your dashboard. You are charged the new rate '
-            'from the moment it starts.',
+        tr('What if we change our minds about a package?'),
+        tr('Change or cancel at any time from your dashboard. You are charged the new rate '
+            'from the moment it starts.'),
       ),
       (
-        'We organise weddings for a living — can we run several?',
-        'Yes. An organiser account keeps every client’s wedding in one console, each with '
-            'its own site, code and package.',
+        tr('We organise weddings for a living — can we run several?'),
+        tr('Yes. An organiser account keeps every client’s wedding in one console, each with '
+            'its own site, code and package.'),
       ),
       (
-        'Is there a free trial?',
-        'Two days with everything switched on, and no card asked for. Build the whole '
-            'site before you decide.',
+        tr('Is there a free trial?'),
+        tr('Two days with everything switched on, and no card asked for. Build the whole '
+            'site before you decide.'),
       ),
     ];
 
@@ -908,9 +909,9 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 44),
       child: Column(
         children: [
-          const StudioRuleTitle(
-            'Questions',
-            subtitle: 'The things couples ask us before they start. 💬',
+          StudioRuleTitle(
+            tr('Questions'),
+            subtitle: tr('The things couples ask us before they start. 💬'),
           ),
           const SizedBox(height: 22),
           ...faqs.map(
@@ -958,10 +959,10 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
   // ------------------------------------------------------------------- cta --
 
   Widget _closingCta() {
-    const points = [
-      (Icons.photo_camera_outlined, 'Photos & Videos'),
-      (Icons.lock_outline_rounded, 'Private & Secure'),
-      (Icons.all_inclusive_rounded, 'Yours Forever'),
+    final points = [
+      (Icons.photo_camera_outlined, tr('Photos & Videos')),
+      (Icons.lock_outline_rounded, tr('Private & Secure')),
+      (Icons.all_inclusive_rounded, tr('Yours Forever')),
     ];
 
     return SizedBox(
@@ -987,14 +988,14 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const StudioHeading(
-                  'Ready to Collect Your\nWedding Memories?',
+                StudioHeading(
+                  tr('Ready to Collect Your\nWedding Memories?'),
                   size: 29,
                   color: Colors.white,
                 ),
                 const SizedBox(height: 14),
                 EmojiText(
-                  'Join thousands of couples who are keeping their special day alive forever. 💍',
+                  tr('Join thousands of couples who are keeping their special day alive forever. 💍'),
                   style: StudioTheme.lede.copyWith(
                     color: Colors.white.withValues(alpha: 0.86),
                   ),
@@ -1008,14 +1009,14 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
                       valueListenable: StudioSession.account,
                       builder: (context, account, _) => StudioButton(
                         label: account == null
-                            ? 'Start free trial'
-                            : 'Go to my dashboard',
+                            ? tr('Start free trial')
+                            : tr('Go to my dashboard'),
                         icon: Icons.arrow_forward_rounded,
                         onPressed: _getStarted,
                       ),
                     ),
                     StudioButton(
-                      label: 'View packages',
+                      label: tr('View packages'),
                       ghost: true,
                       onPhoto: true,
                       onPressed: _scrollToPackages,
@@ -1107,10 +1108,10 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
             ],
           ),
           const SizedBox(height: 18),
-          const Text.rich(
+          Text.rich(
             TextSpan(
               children: [
-                TextSpan(text: 'Made with '),
+                TextSpan(text: tr('Made with ')),
                 TextSpan(
                   text: '♥',
                   style: TextStyle(
@@ -1118,7 +1119,7 @@ class _StudioLandingScreenState extends State<StudioLandingScreen> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                TextSpan(text: '\nfor beautiful stories'),
+                TextSpan(text: tr('\nfor beautiful stories')),
               ],
             ),
             textAlign: TextAlign.center,

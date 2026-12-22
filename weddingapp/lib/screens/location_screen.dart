@@ -6,6 +6,7 @@ import '../theme/wedding_theme.dart';
 import '../widgets/app_components.dart';
 import '../widgets/paper_background.dart';
 import '../widgets/wedding_sections.dart';
+import '../l10n/i18n.dart';
 
 /// The venue on its own page.
 ///
@@ -28,7 +29,7 @@ class _LocationScreenState extends State<LocationScreen> {
     return PaperBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('Venue')),
+        appBar: AppBar(title: Text(tr('Venue'))),
         body: SafeArea(
           top: false,
           child: Column(
@@ -48,11 +49,11 @@ class _LocationScreenState extends State<LocationScreen> {
                     final info = snapshot.data ?? WeddingOverview.fallback;
                     if (info.venueName.trim().isEmpty &&
                         info.venueAddress.trim().isEmpty) {
-                      return const WeddingEmptyState(
-                        title: 'A special destination',
+                      return WeddingEmptyState(
+                        title: tr('A special destination'),
                         emoji: '🌍',
                         message:
-                            'The hosts have not added the venue yet. Come back for the address and directions.',
+                            tr('The hosts have not added the venue yet. Come back for the address and directions.'),
                         icon: Icons.place_outlined,
                       );
                     }
@@ -86,6 +87,6 @@ class _LocationScreenState extends State<LocationScreen> {
     if (url.trim().isEmpty) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Open this link: $url')));
+    ).showSnackBar(SnackBar(content: Text(trArgs('Open this link: {0}', [url]))));
   }
 }

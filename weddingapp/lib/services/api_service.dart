@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -8,6 +9,7 @@ import '../config/guest_session.dart';
 import '../data/mock_wedding_data.dart';
 import '../models/feed_models.dart';
 import '../models/wedding_models.dart';
+import '../l10n/i18n.dart';
 
 /// Result of an attempt to reach the backend. When [online] is false the
 /// caller should fall back to bundled mock data so the app keeps working
@@ -59,12 +61,17 @@ class ChatbotReply {
 /// mobile screens. Every read falls back to [MockWeddingData] if the network
 /// is unavailable, so the UI never breaks when the server is down.
 class ApiService {
-  ApiService._();
+  ApiService._({http.Client? client}) : _client = client ?? http.Client();
+
+  /// A separate instance talking through [client], for tests.
+  @visibleForTesting
+  factory ApiService.forTesting(http.Client client) =>
+      ApiService._(client: client);
 
   /// App-wide singleton.
   static final ApiService instance = ApiService._();
 
-  final http.Client _client = http.Client();
+  final http.Client _client;
 
   String? _token;
   AdminUser? _currentUser;
@@ -144,8 +151,8 @@ class ApiService {
   Future<AdminUser> joinGuestWedding(String weddingName, String code) async {
     final input = weddingName.trim();
     if (input.isEmpty || !RegExp(r'^\d{4}$').hasMatch(code)) {
-      throw const GuestJoinException(
-        'Enter the wedding name and your 4-digit guest code.',
+      throw GuestJoinException(
+        tr('Enter the wedding name and your 4-digit guest code.'),
       );
     }
     var wedding = await lookupWedding(input);
@@ -164,8 +171,8 @@ class ApiService {
     if (wedding == null) {
       throw GuestJoinException(
         AppConfig.backendOnline.value
-            ? 'Wedding not found. Check the name or ask your host for the unique wedding ID.'
-            : 'Cannot reach the server. Check your connection and try again.',
+            ? tr('Wedding not found. Check the name or ask your host for the unique wedding ID.')
+            : tr('Cannot reach the server. Check your connection and try again.'),
       );
     }
     try {
@@ -181,13 +188,13 @@ class ApiService {
           .timeout(AppConfig.requestTimeout);
       _setOnline(true);
       if (response.statusCode == 429) {
-        throw const GuestJoinException(
-          'Too many attempts. Please wait and try again later.',
+        throw GuestJoinException(
+          tr('Too many attempts. Please wait and try again later.'),
         );
       }
       if (response.statusCode != 200 && response.statusCode != 201) {
-        throw const GuestJoinException(
-          'That guest code does not match this wedding. Check with your host.',
+        throw GuestJoinException(
+          tr('That guest code does not match this wedding. Check with your host.'),
         );
       }
       final body = jsonDecode(response.body) as Map<String, dynamic>;
@@ -199,8 +206,8 @@ class ApiService {
           token.isEmpty ||
           wedding.id.isEmpty ||
           userData['tenantId'] != wedding.id) {
-        throw const GuestJoinException(
-          'Please use a guest invitation code for this wedding.',
+        throw GuestJoinException(
+          tr('Please use a guest invitation code for this wedding.'),
         );
       }
       final user = AdminUser.fromApi(userData, code: code);
@@ -217,8 +224,8 @@ class ApiService {
       rethrow;
     } catch (_) {
       _setOnline(false);
-      throw const GuestJoinException(
-        'Cannot reach the server. Check your connection and try again.',
+      throw GuestJoinException(
+        tr('Cannot reach the server. Check your connection and try again.'),
       );
     }
   }
@@ -314,6 +321,39 @@ class ApiService {
       // Network/timeout: fall back to offline seeded codes.
       _setOnline(false);
       return _offlineLogin(code);
+    }
+  }
+
+  /// Opens the current wedding for a signed-in organiser or couple without a
+  /// code: their platform session is exchanged for the login this account
+  /// already has on the wedding (`POST /auth/site-session`, as the website
+  /// does). Null when the account has no login there or the server is out of
+  /// reach — the caller then falls back to the code screen.
+  Future<AdminUser?> siteSession(String platformToken) async {
+    try {
+      final response = await _client
+          .post(
+            _uri('/auth/site-session'),
+            headers: {
+              ..._headers(),
+              'Authorization': 'Bearer $platformToken',
+            },
+          )
+          .timeout(AppConfig.requestTimeout);
+      _setOnline(true);
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        return null;
+      }
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final token = body['accessToken'] as String?;
+      if (token == null || token.isEmpty) return null;
+      _token = token;
+      final user = body['user'] as Map<String, dynamic>? ?? const {};
+      _currentUser = AdminUser.fromApi(user, code: '');
+      await GuestSession.save(_currentUser!, token: _token);
+      return _currentUser;
+    } catch (_) {
+      return null;
     }
   }
 

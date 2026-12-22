@@ -7,6 +7,7 @@ import '../../models/team_chat_models.dart';
 import '../../services/platform_api.dart';
 import '../../services/team_chat_api.dart';
 import '../../widgets/studio/studio_home_widgets.dart';
+import '../../l10n/i18n.dart';
 
 /// Chat screens stop polling offscreen and never paint a previous login's data.
 abstract class _ChatState<T extends StatefulWidget> extends State<T>
@@ -60,11 +61,11 @@ abstract class _ChatState<T extends StatefulWidget> extends State<T>
     if (_resumed && mayPoll) unawaited(refreshChat());
   }
 
-  Widget sessionRequired() => const _ChatNotice(
+  Widget sessionRequired() => _ChatNotice(
     icon: Icons.lock_outline_rounded,
-    title: 'Sign in to your team account',
+    title: tr('Sign in to your team account'),
     message:
-        'This chat session has ended. Return to your account and sign in again.',
+        tr('This chat session has ended. Return to your account and sign in again.'),
   );
   @override
   void dispose() {
@@ -171,10 +172,10 @@ class _TeamMessagesScreenState extends _ChatState<TeamMessagesScreen> {
             : AppBar(
                 backgroundColor: HomeColors.surface2,
                 surfaceTintColor: Colors.transparent,
-                title: Text(widget.openTasks ? 'Team tasks' : 'Team messages'),
+                title: Text(widget.openTasks ? tr('Team tasks') : tr('Team messages')),
                 actions: [
                   IconButton(
-                    tooltip: 'Refresh conversations',
+                    tooltip: tr('Refresh conversations'),
                     onPressed: () => _load(force: true),
                     icon: const Icon(Icons.refresh_rounded),
                   ),
@@ -205,8 +206,8 @@ class _TeamMessagesScreenState extends _ChatState<TeamMessagesScreen> {
                                   Expanded(
                                     child: Text(
                                       widget.openTasks
-                                          ? 'Choose a teammate to view their wedding tasks'
-                                          : 'Private conversations with your team',
+                                          ? tr('Choose a teammate to view their wedding tasks')
+                                          : tr('Private conversations with your team'),
                                       style: HomeTheme.small,
                                     ),
                                   ),
@@ -219,7 +220,7 @@ class _TeamMessagesScreenState extends _ChatState<TeamMessagesScreen> {
                                 controller: _search,
                                 onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(
-                                  hintText: 'Search name or role?',
+                                  hintText: tr('Search name or role?'),
                                   prefixIcon: const Icon(Icons.search_rounded),
                                   filled: true,
                                   fillColor: HomeColors.paper,
@@ -270,14 +271,14 @@ class _TeamMessagesScreenState extends _ChatState<TeamMessagesScreen> {
                                         return _ChatNotice(
                                           icon: Icons.forum_outlined,
                                           title: query.isNotEmpty
-                                              ? 'No matching teammates'
-                                              : 'Your conversations start here',
+                                              ? tr('No matching teammates')
+                                              : tr('Your conversations start here'),
                                           message: query.isNotEmpty
-                                              ? 'Try another name or team role.'
+                                              ? tr('Try another name or team role.')
                                               : (StudioSession.user?.role ==
                                                         'organizer_owner'
-                                                    ? 'Your accepted team members appear here. Choose someone to start planning together.'
-                                                    : 'Your organizer will appear here when their account is available.'),
+                                                    ? tr('Your accepted team members appear here. Choose someone to start planning together.')
+                                                    : tr('Your organizer will appear here when their account is available.')),
                                         );
                                       }
                                       final contact = filtered[index],
@@ -334,7 +335,7 @@ class _TeamMessagesScreenState extends _ChatState<TeamMessagesScreen> {
                                                 const SizedBox(height: 5),
                                                 Text(
                                                   preview == null
-                                                      ? 'Start a conversation'
+                                                      ? tr('Start a conversation')
                                                       : '${preview.senderId == accountId ? 'You: ' : ''}${preview.body}',
                                                   maxLines: 1,
                                                   overflow:
@@ -356,7 +357,7 @@ class _TeamMessagesScreenState extends _ChatState<TeamMessagesScreen> {
                                                       preview.createdAt,
                                                     ),
                                                     style: HomeTheme.small
-                                                        .copyWith(fontSize: 10),
+                                                        .copyWith(fontSize: 12),
                                                   ),
                                                 if (contact.unreadCount >
                                                     0) ...[
@@ -496,7 +497,7 @@ class _TeamConversationScreenState extends _ChatState<TeamConversationScreen> {
     final body = _draft.text.trim();
     if (_sending || _unavailable || !sessionActive || body.isEmpty) return;
     if (body.length > 4000) {
-      setState(() => _error = 'Write a message of up to 4,000 characters.');
+      setState(() => _error = tr('Write a message of up to 4,000 characters.'));
       return;
     }
     final attempt = _retry?.body == body
@@ -544,7 +545,7 @@ class _TeamConversationScreenState extends _ChatState<TeamConversationScreen> {
         surfaceTintColor: Colors.transparent,
         titleSpacing: 0,
         title: !sessionActive
-            ? const Text('Team messages')
+            ? Text(tr('Team messages'))
             : Row(
                 children: [
                   SizedBox(
@@ -580,10 +581,10 @@ class _TeamConversationScreenState extends _ChatState<TeamConversationScreen> {
         actions: [
           if (sessionActive && _api is TeamTaskApi)
             Tooltip(
-              message: 'Tasks',
+              message: tr('Tasks'),
               child: TextButton.icon(
                 icon: const Icon(Icons.checklist_rounded, size: 19),
-                label: const Text('Tasks'),
+                label: Text(tr('Tasks')),
                 onPressed: () async {
                   await Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -627,7 +628,7 @@ class _TeamConversationScreenState extends _ChatState<TeamConversationScreen> {
                           child: Text(
                             _unavailable
                                 ? _refreshError!
-                                : '$_refreshError Retrying automatically.',
+                                : trArgs('{0} Retrying automatically.', [_refreshError]),
                             style: HomeTheme.small.copyWith(
                               color: HomeColors.amber,
                             ),
@@ -640,11 +641,11 @@ class _TeamConversationScreenState extends _ChatState<TeamConversationScreen> {
                             ? _ChatNotice(
                                 icon: Icons.chat_bubble_outline_rounded,
                                 title: _unavailable
-                                    ? 'Conversation unavailable'
-                                    : 'Say hello to ${widget.peer.displayName.split(' ').first}',
+                                    ? tr('Conversation unavailable')
+                                    : trArgs('Say hello to {0}', [widget.peer.displayName.split(' ').first]),
                                 message: _unavailable
-                                    ? 'This person is no longer available for team messages.'
-                                    : 'Share a quick update or plan the next wedding detail.',
+                                    ? tr('This person is no longer available for team messages.')
+                                    : tr('Share a quick update or plan the next wedding detail.'),
                               )
                             : ListView.builder(
                                 key: const ValueKey('chat-history'),
@@ -666,8 +667,8 @@ class _TeamConversationScreenState extends _ChatState<TeamConversationScreen> {
                                         onPressed: _olderBusy ? null : _older,
                                         child: Text(
                                           _olderBusy
-                                              ? 'Loading?'
-                                              : 'Load earlier messages',
+                                              ? tr('Loading?')
+                                              : tr('Load earlier messages'),
                                         ),
                                       ),
                                     );
@@ -708,7 +709,7 @@ class _TeamConversationScreenState extends _ChatState<TeamConversationScreen> {
                                                   message.createdAt.toLocal(),
                                                 ),
                                                 style: HomeTheme.small.copyWith(
-                                                  fontSize: 10,
+                                                  fontSize: 12,
                                                 ),
                                               ),
                                             ),
@@ -771,7 +772,7 @@ class _TeamConversationScreenState extends _ChatState<TeamConversationScreen> {
                                             maxLength,
                                           }) => null,
                                       decoration: InputDecoration(
-                                        hintText: 'Write a message?',
+                                        hintText: tr('Write a message?'),
                                         filled: true,
                                         fillColor: HomeColors.surface2,
                                         contentPadding:
@@ -826,10 +827,10 @@ class _TeamConversationScreenState extends _ChatState<TeamConversationScreen> {
                                                 color: Colors.white,
                                               ),
                                             )
-                                          : const Icon(
+                                          : Icon(
                                               Icons.send_rounded,
                                               size: 20,
-                                              semanticLabel: 'Send message',
+                                              semanticLabel: tr('Send message'),
                                             ),
                                     ),
                                   ),
@@ -840,7 +841,7 @@ class _TeamConversationScreenState extends _ChatState<TeamConversationScreen> {
                                 alignment: Alignment.centerRight,
                                 child: Text(
                                   '${_draft.text.length}/4,000',
-                                  style: HomeTheme.small.copyWith(fontSize: 10),
+                                  style: HomeTheme.small.copyWith(fontSize: 12),
                                 ),
                               ),
                             ],
@@ -900,7 +901,7 @@ class _MessageBubble extends StatelessWidget {
               children: [
                 Text(
                   _time(context, message.createdAt),
-                  style: HomeTheme.small.copyWith(fontSize: 9),
+                  style: HomeTheme.small.copyWith(fontSize: 11),
                 ),
                 if (own) ...[
                   const SizedBox(width: 5),
@@ -912,7 +913,7 @@ class _MessageBubble extends StatelessWidget {
                     color: message.readAt == null
                         ? HomeColors.muted
                         : HomeColors.green,
-                    semanticLabel: message.readAt == null ? 'Sent' : 'Read',
+                    semanticLabel: message.readAt == null ? tr('Sent') : tr('Read'),
                   ),
                 ],
               ],
@@ -941,7 +942,7 @@ class _ChatAvatar extends StatelessWidget {
       contact.initials,
       style: const TextStyle(
         color: HomeColors.wine,
-        fontSize: 12,
+        fontSize: 13.5,
         fontWeight: FontWeight.w700,
       ),
     ),
@@ -953,7 +954,7 @@ class _UnreadBadge extends StatelessWidget {
   final int count;
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '$count unread messages',
+    label: trArgs('{0} unread messages', [count]),
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
@@ -964,7 +965,7 @@ class _UnreadBadge extends StatelessWidget {
         count > 99 ? '99+' : '$count',
         style: const TextStyle(
           color: Colors.white,
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -992,7 +993,7 @@ class _ChatNotice extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: HomeTheme.display,
               color: HomeColors.ink,
               fontSize: 24,
@@ -1013,7 +1014,7 @@ String _time(BuildContext context, DateTime date) =>
     );
 String _chatError(Object error) => error is StudioException
     ? error.message
-    : 'Could not reach your team messages. Please try again.';
+    : tr('Could not reach your team messages. Please try again.');
 
 class TeamTasksScreen extends StatefulWidget {
   const TeamTasksScreen({super.key, required this.peer, required this.api});
@@ -1107,7 +1108,7 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
     );
     setState(() {
       if (!deadline.isAfter(DateTime.now())) {
-        _error = 'Choose a deadline in the future.';
+        _error = tr('Choose a deadline in the future.');
       } else {
         _deadline = deadline;
         _error = null;
@@ -1126,7 +1127,7 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
     }
     final dueAt = _deadline!.toUtc().toIso8601String();
     if (_retry?.dueAt != dueAt && !_deadline!.isAfter(DateTime.now())) {
-      setState(() => _error = 'Choose a deadline in the future.');
+      setState(() => _error = tr('Choose a deadline in the future.'));
       return;
     }
     final attempt =
@@ -1195,8 +1196,8 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
             .toList(),
       );
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Task marked done. Your organizer has been notified.'),
+        SnackBar(
+          content: Text(tr('Task marked done. Your organizer has been notified.')),
         ),
       );
     } catch (error) {
@@ -1218,10 +1219,10 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
     child: Scaffold(
       backgroundColor: HomeColors.surface2,
       appBar: AppBar(
-        title: const Text('Tasks'),
+        title: Text(tr('Tasks')),
         actions: [
           IconButton(
-            tooltip: 'Refresh tasks',
+            tooltip: tr('Refresh tasks'),
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => _load(force: true),
           ),
@@ -1256,13 +1257,13 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                             const SizedBox(height: 8),
                             Text(
                               _owner
-                                  ? 'Assign tasks to this member. Only they can tick them when finished.'
-                                  : 'Mark a task Done when finished. Your organizer gets an update.',
+                                  ? tr('Assign tasks to this member. Only they can tick them when finished.')
+                                  : tr('Mark a task Done when finished. Your organizer gets an update.'),
                               style: HomeTheme.small,
                             ),
                             const SizedBox(height: 4),
-                            const Text(
-                              'Tasks stay on record and cannot be deleted.',
+                            Text(
+                              tr('Tasks stay on record and cannot be deleted.'),
                               style: HomeTheme.small,
                             ),
                             if (_owner) ...[
@@ -1270,13 +1271,13 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                               DropdownButtonFormField<String>(
                                 initialValue: _tenantId,
                                 isExpanded: true,
-                                decoration: const InputDecoration(
-                                  labelText: 'Wedding (required)',
+                                decoration: InputDecoration(
+                                  labelText: tr('Wedding (required)'),
                                 ),
                                 hint: Text(
                                   _weddings == null
-                                      ? 'Loading weddings...'
-                                      : 'Select a wedding',
+                                      ? tr('Loading weddings...')
+                                      : tr('Select a wedding'),
                                 ),
                                 items: (_weddings ?? <TaskWedding>[])
                                     .map(
@@ -1298,10 +1299,10 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                                           setState(() => _tenantId = value),
                               ),
                               if (_weddings != null && _weddings!.isEmpty)
-                                const Padding(
+                                Padding(
                                   padding: EdgeInsets.only(top: 10),
                                   child: Text(
-                                    'Create a wedding before assigning tasks.',
+                                    tr('Create a wedding before assigning tasks.'),
                                     style: HomeTheme.small,
                                   ),
                                 ),
@@ -1312,9 +1313,9 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                                 maxLength: 500,
                                 minLines: 1,
                                 maxLines: 3,
-                                decoration: const InputDecoration(
-                                  labelText: 'New task',
-                                  hintText: 'What needs to be done?',
+                                decoration: InputDecoration(
+                                  labelText: tr('New task'),
+                                  hintText: tr('What needs to be done?'),
                                 ),
                               ),
                               OutlinedButton.icon(
@@ -1322,12 +1323,12 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                                 icon: const Icon(Icons.event_rounded),
                                 label: Text(
                                   _deadline == null
-                                      ? 'Choose deadline'
-                                      : 'Deadline: ${_deadlineText(_deadline!)}',
+                                      ? tr('Choose deadline')
+                                      : trArgs('Deadline: {0}', [_deadlineText(_deadline!)]),
                                 ),
                               ),
-                              const Text(
-                                'Choose a date and time in your local time zone.',
+                              Text(
+                                tr('Choose a date and time in your local time zone.'),
                                 style: HomeTheme.small,
                               ),
                               const SizedBox(height: 8),
@@ -1338,7 +1339,7 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                                         _deadline == null
                                     ? null
                                     : _create,
-                                child: const Text('Assign task'),
+                                child: Text(tr('Assign task')),
                               ),
                             ],
                             if (_error != null)
@@ -1352,7 +1353,7 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                       if (_loading)
                         const Center(child: CircularProgressIndicator())
                       else if (_tasks.isEmpty)
-                        const Center(child: Text('No tasks assigned yet.'))
+                        Center(child: Text(tr('No tasks assigned yet.')))
                       else
                         ..._tasks.map(
                           (task) => Padding(
@@ -1380,8 +1381,8 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                                         ),
                                         label: Text(
                                           task.completedAt != null
-                                              ? 'Done'
-                                              : 'Pending',
+                                              ? tr('Done')
+                                              : tr('Pending'),
                                         ),
                                       )
                                     : FilledButton.tonalIcon(
@@ -1394,7 +1395,7 @@ class _TeamTasksScreenState extends _ChatState<TeamTasksScreen> {
                                           Icons.check_rounded,
                                           size: 16,
                                         ),
-                                        label: const Text('Done'),
+                                        label: Text(tr('Done')),
                                       ),
                                 controlAffinity:
                                     ListTileControlAffinity.leading,

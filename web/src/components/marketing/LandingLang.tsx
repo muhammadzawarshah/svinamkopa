@@ -1,15 +1,14 @@
 'use client';
 
-import { createContext, useContext, useMemo, useTransition, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { IPhoneInstallGuide } from '@/components/IPhoneInstallGuide';
 import { AppleIcon } from '@/components/SiteHeader';
 import { useLang, writeSiteLangCookies } from '@/components/LanguageProvider';
 import { LANGS, type Lang } from '@/lib/i18n';
+import { PLAY_STORE_URL } from '@/lib/store-links';
 import { applyLandingOverrides, LANDING_COPY, LANDING_DEFAULT_LANG, type LandingCopy } from '@/lib/landing-i18n';
 
-// Store listings, set per deployment once the apps are published.
-const APP_STORE_URL = process.env.NEXT_PUBLIC_APP_STORE_URL ?? 'https://www.apple.com/app-store/';
-const PLAY_STORE_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL ?? 'https://play.google.com/store/apps';
 
 const Ctx = createContext<{ lang: Lang; copy: LandingCopy }>({ lang: LANDING_DEFAULT_LANG, copy: LANDING_COPY[LANDING_DEFAULT_LANG] });
 
@@ -83,19 +82,22 @@ function PlayMark() {
   );
 }
 
-/** App Store and Google Play links in the landing header, as small round icons. */
+/** iPhone install guide and Google Play link, as small round icons. */
 export function LandingStoreButtons() {
   const { store } = useLandingCopy();
+  const lang = useLandingLang();
+  const [installOpen, setInstallOpen] = useState(false);
   const apple = `${store.downloadOn} ${store.appStore}`;
   const play = `${store.getItOn} ${store.googlePlay}`;
   return (
     <div className="lph-stores">
-      <a className="lph-store" href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label={apple} title={apple}>
+      <button type="button" className="lph-store" aria-label={apple} title={apple} aria-haspopup="dialog" onClick={() => setInstallOpen(true)}>
         <AppleIcon />
-      </a>
+      </button>
       <a className="lph-store" href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label={play} title={play}>
         <PlayMark />
       </a>
+      <IPhoneInstallGuide open={installOpen} onClose={() => setInstallOpen(false)} lang={lang} />
     </div>
   );
 }

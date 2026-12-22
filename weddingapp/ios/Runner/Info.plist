@@ -70,5 +70,18 @@
 	<string>Svinamkopa uses your photo library so you can choose photos and videos to share with the wedding.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>lv.svinamkopa.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>svinamkopa</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

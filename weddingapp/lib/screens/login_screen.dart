@@ -10,6 +10,7 @@ import '../widgets/server_settings_dialog.dart';
 import 'admin_dashboard_screen.dart';
 import 'home_screen.dart';
 import 'join_wedding_screen.dart';
+import '../l10n/i18n.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,7 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final code = _codeController.text.trim();
     if (!RegExp(r'^\d{4}$').hasMatch(code)) {
       setState(
-        () => _errorText = 'Please enter all 4 digits of your access code.',
+        () => _errorText = tr('Please enter all 4 digits of your access code.'),
       );
       return;
     }
@@ -41,7 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (user == null) {
       setState(() {
         _loading = false;
-        _errorText = 'Invalid code. Please check with the wedding host.';
+        _errorText = tr('Invalid code. Please check with the wedding host.');
       });
       return;
     }
@@ -87,10 +88,10 @@ class _LoginScreenState extends State<LoginScreen> {
     },
     child: WeddingAccessShell(
       onBack: _back,
-      title: 'A little code.\n',
-      accent: 'A beautiful day.',
+      title: tr('A little code.\n'),
+      accent: tr('A beautiful day.'),
       description:
-          'Enter the 4-digit access code your hosts shared with you to open their celebration.',
+          tr('Enter the 4-digit access code your hosts shared with you to open their celebration.'),
       weddingName: AppConfig.tenantName,
       busy: _loading,
       child: Column(
@@ -100,11 +101,11 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Your access code',
+                Text(
+                  tr('Your access code'),
                   style: TextStyle(
                     fontFamily: 'Karla',
-                    fontSize: 12,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                     color: HomeColors.ink,
                   ),
@@ -122,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 if (_errorText != null) AccessError(_errorText!),
                 const SizedBox(height: 20),
                 AccessButton(
-                  label: 'Enter the celebration',
+                  label: tr('Enter the celebration'),
                   busy: _loading,
                   onPressed: _login,
                 ),
@@ -130,8 +131,8 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
           const SizedBox(height: 18),
-          const Text(
-            'Need a code? You can find it on your invitation or ask your hosts.',
+          Text(
+            tr('Need a code? You can find it on your invitation or ask your hosts.'),
             textAlign: TextAlign.center,
             style: HomeTheme.small,
           ),
@@ -149,8 +150,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     );
                   },
-            child: const Text(
-              'Join a different wedding',
+            child: Text(
+              tr('Join a different wedding'),
               textAlign: TextAlign.center,
             ),
           ),
@@ -160,7 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ? null
                 : () => showServerSettingsDialog(context),
             icon: const Icon(Icons.tune_rounded, size: 15),
-            label: const Text('Connection settings'),
+            label: Text(tr('Connection settings')),
           ),
         ],
       ),

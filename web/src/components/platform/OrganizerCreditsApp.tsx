@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PlatformShell } from './PlatformShell';
-import { OrganizerPackageCards } from './OrganizerPackageCards';
-import { platformApi, type OrganizerPackage, type OrganizerCreditPurchase, type OrganizerSubscription, type PartnerSummary } from '@/lib/platform-api';
+import { OrganizerPackageCards, type OrganizerCycle } from './OrganizerPackageCards';
+import { platformApi, type DashboardAccess, type OrganizerPackage, type OrganizerCreditPurchase, type OrganizerSubscription, type PartnerSummary } from '@/lib/platform-api';
 import { readPlatformToken } from '@/lib/platform-session';
 import { formatMoney } from '@/lib/money';
 
@@ -29,6 +29,7 @@ export function OrganizerCreditsApp() {
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [owner, setOwner] = useState(false);
+  const [trialAccess, setTrialAccess] = useState<DashboardAccess | null>(null);
 
   useEffect(() => {
     if (!readPlatformToken()) { router.replace('/login?next=%2Forganizer%2Fcredits'); return; }
@@ -37,7 +38,7 @@ export function OrganizerCreditsApp() {
       try {
         const me = await platformApi.me();
         if (me.user.role !== 'organizer_owner') throw new Error('Only organizer account owners can manage the monthly plan.');
-        if (active) setOwner(true);
+        if (active) { setOwner(true); setTrialAccess(me.dashboardAccess ?? null); }
         if (returnId) {
           const result = await platformApi.confirmOrganizerCredits(returnId);
           if (active) setNotice(result.status === 'paid' ? 'Payment confirmed. Your monthly plan is active and this month’s credits are ready.' : result.status === 'pending' ? 'Payment is still pending. Check again after it has completed.' : `Payment ${result.status}.`);
@@ -51,9 +52,9 @@ export function OrganizerCreditsApp() {
     return () => { active = false; };
   }, [router, returnId]);
 
-  async function subscribe(pack: OrganizerPackage) {
+  async function subscribe(pack: OrganizerPackage, cycle: OrganizerCycle) {
     setBusy(pack.id); setError('');
-    try { const checkout = await platformApi.buyOrganizerCredits(pack.id); window.location.assign(checkout.redirectUrl); }
+    try { const checkout = await platformApi.buyOrganizerCredits(pack.id, cycle); window.location.assign(checkout.redirectUrl); }
     catch (err) { setError(err instanceof Error ? err.message : 'Could not open checkout'); setBusy(null); }
   }
   async function toggleRenewal(resume: boolean) {
@@ -70,7 +71,9 @@ export function OrganizerCreditsApp() {
   const discount = plan?.discount;
 
   return <PlatformShell><div>
-    <header className="oc-page-head"><h1 className="pf-title">Monthly plan &amp; credits</h1><p className="pf-hint">Your plan adds wedding credits every month. One wedding uses 1 credit, and every couple who buys a package moves you closer to a bigger discount.</p></header>
+    <header className="oc-page-head"><h1 className="pf-title">Monthly plan &amp; credits</h1><p className="pf-hint">{summary?.unlimited
+      ? 'Your plan includes unlimited weddings: creating a wedding uses no credits. Every couple who buys a package moves you closer to a bigger discount.'
+      : 'Your plan adds wedding credits every month. One wedding uses 1 credit, and every couple who buys a package moves you closer to a bigger discount.'}</p></header>
     {error && <p className="pf-error" role="alert">{error}</p>}
     {notice && <p className="pf-hint" role="status">{notice}</p>}
     {params.get('cancelled') === '1' && <p className="pf-hint" role="status">Checkout cancelled. Nothing was charged.</p>}
@@ -80,7 +83,7 @@ export function OrganizerCreditsApp() {
           <span className="oc-stat-label">Current plan</span>
           {current ? <>
             <strong>{current.packageName}</strong>
-            <span className="pf-hint">{formatMoney(current.amount, current.currency)} / month · {current.unlimited ? 'Unlimited weddings' : `${current.credits} weddings per month`}</span>
+            <span className="pf-hint">{formatMoney(current.amount, current.currency)} / {current.cycle === 'yearly' ? 'year' : 'month'} · {current.unlimited ? 'Unlimited weddings' : current.cycle === 'yearly' ? `${current.credits * 12} weddings per year` : `${current.credits} weddings per month`}</span>
             <span className={`pf-tag ${current.status === 'past_due' ? 'pf-tag-bad' : current.cancelAtPeriodEnd ? '' : 'pf-tag-good'}`}>
               {current.status === 'past_due' ? 'Payment failed — update your card' : current.cancelAtPeriodEnd ? `Ends ${date(current.currentPeriodEnd)}` : `Renews ${date(current.currentPeriodEnd)}`}
             </span>
@@ -89,12 +92,23 @@ export function OrganizerCreditsApp() {
                 ? <button type="button" className="pf-btn pf-btn-sm pf-btn-primary" disabled={busy !== null} onClick={() => void toggleRenewal(true)}>{busy === 'renewal' ? 'Saving…' : 'Keep renewing'}</button>
                 : <button type="button" className="pf-btn pf-btn-sm" disabled={busy !== null} onClick={() => void toggleRenewal(false)}>{busy === 'renewal' ? 'Saving…' : 'Cancel renewal'}</button>}
             </div>
+          </> : trialAccess?.locked ? <>
+            <strong>Free trial ended</strong>
+            <span className="pf-hint">Your {trialAccess.trialDays}-day free trial has ended. Choose a package below to unlock your dashboard.</span>
+            <span className="pf-tag pf-tag-bad">Package required</span>
+          </> : trialAccess?.isTrial ? <>
+            <strong>{trialAccess.trialDays}-day free trial</strong>
+            <span className="pf-hint">
+              {trialAccess.daysRemaining ?? trialAccess.trialDays} {(trialAccess.daysRemaining ?? trialAccess.trialDays) === 1 ? 'day' : 'days'} left
+              {trialAccess.expiresAt ? ` · ends ${date(trialAccess.expiresAt)}` : ''}. Choose a package below to continue after your trial.
+            </span>
+            <span className="pf-tag pf-tag-accent">Trial active</span>
           </> : <><strong>Free</strong><span className="pf-hint">Your account includes 2 free weddings. Choose a monthly plan below for more weddings every month.</span></>}
         </div>
         {summary && <div className="pf-card oc-stat">
-          <span className="oc-stat-label">Available credits</span>
+          <span className="oc-stat-label">{summary.unlimited ? 'Weddings' : 'Available credits'}</span>
           {summary.unlimited
-            ? <><strong>Unlimited</strong><span className="pf-hint">Your plan includes unlimited weddings. {summary.balance} saved credits stay for later.</span></>
+            ? <><strong>Unlimited</strong><span className="pf-hint">{summary.weddings ?? 0} weddings created · no credits needed</span></>
             : <><strong>{summary.balance}</strong><span className="pf-hint">{summary.creditsUsed} used · {summary.referrals} referral credits</span></>}
         </div>}
         {!!plan?.referral?.percent && <div className="pf-card oc-stat">
@@ -119,14 +133,14 @@ export function OrganizerCreditsApp() {
       {!available && <p className="pf-hint">Monthly plans are not available yet. Please contact support.</p>}
       <h2 className="pf-card-title oc-section">{current ? 'Plans' : 'Choose a monthly plan'}</h2>
       <OrganizerPackageCards packages={packages} choose={subscribe} busy={busy} paymentsAvailable={available}
-        currentPackageId={current?.packageId ?? null} locked={!!current} discountPercent={discount?.percent ?? 0} onFreePlan={!current} />
+        currentPackageId={current?.packageId ?? null} locked={!!current} discountPercent={discount?.percent ?? 0} onFreePlan={!current} initialCycle={params.get('cycle') === 'yearly' ? 'yearly' : 'monthly'} />
       {!packages.length && <p className="pf-empty">No organizer plans are available yet.</p>}
 
       {!!plan?.invoices.length && <section className="oc-section"><h2 className="pf-card-title">Monthly payments</h2><div className="pf-card oc-history"><table><thead><tr><th>Date</th><th>Credits</th><th>Paid</th><th>Discount</th><th>Referral share</th><th>Covers until</th><th>Status</th></tr></thead><tbody>
         {plan.invoices.map(inv => <tr key={inv.id}><td>{date(inv.createdAt)}</td><td>{inv.credits > 0 ? `+${inv.credits}` : 'Unlimited'}</td><td>{formatMoney(inv.amountPaid, inv.currency)}</td><td>{inv.discountPercent > 0 ? `${inv.discountPercent}%` : '—'}</td><td>{inv.referralCredit ? `−${formatMoney(inv.referralCredit, inv.currency)}` : '—'}</td><td>{date(inv.periodEnd)}</td><td>{inv.status}</td></tr>)}
       </tbody></table></div></section>}
       {purchases.length > 0 && <section className="oc-section"><h2 className="pf-card-title">Earlier one-off purchases</h2><div className="pf-card oc-history"><table><thead><tr><th>Date</th><th>Package</th><th>Credits</th><th>Amount</th><th>Status</th></tr></thead><tbody>{purchases.map(p => <tr key={p.id}><td>{date(p.createdAt)}</td><td>{p.packageName}</td><td>{p.credits}</td><td>{formatMoney(p.amount, p.currency)}</td><td>{p.status}</td></tr>)}</tbody></table></div></section>}
-      {summary && <section className="oc-section"><h2 className="pf-card-title">Credit history</h2><div className="pf-card oc-history"><table><thead><tr><th>Date</th><th>Activity</th><th>Credits</th></tr></thead><tbody>{summary.history.map(entry => <tr key={entry.id}><td>{date(entry.createdAt)}</td><td>{REASONS[entry.reason] ?? entry.reason}{entry.note && <small style={{ display: 'block' }}>{entry.note}</small>}</td><td>{entry.amount > 0 ? '+' : ''}{entry.amount}</td></tr>)}</tbody></table></div></section>}
+      {summary && !summary.unlimited && <section className="oc-section"><h2 className="pf-card-title">Credit history</h2><div className="pf-card oc-history"><table><thead><tr><th>Date</th><th>Activity</th><th>Credits</th></tr></thead><tbody>{summary.history.map(entry => <tr key={entry.id}><td>{date(entry.createdAt)}</td><td>{REASONS[entry.reason] ?? entry.reason}{entry.note && <small style={{ display: 'block' }}>{entry.note}</small>}</td><td>{entry.amount > 0 ? '+' : ''}{entry.amount}</td></tr>)}</tbody></table></div></section>}
     </>}
   </div></PlatformShell>;
 }

@@ -5,6 +5,7 @@ import '../config/app_config.dart';
 import '../theme/wedding_theme.dart';
 import 'server_settings_dialog.dart';
 import 'animated_emoji.dart';
+import '../l10n/i18n.dart';
 
 class AppScaffold extends StatelessWidget {
   const AppScaffold({
@@ -73,15 +74,15 @@ class OfflineBanner extends StatelessWidget {
                     size: 18,
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       kDebugMode
-                          ? 'Offline — showing demo data. Tap to set the server address.'
-                          : 'Can\'t reach Svinamkopa. Check your internet connection.',
+                          ? tr('Offline — showing demo data. Tap to set the server address.')
+                          : tr('Can\'t reach Svinamkopa. Check your internet connection.'),
                       style: TextStyle(
                         fontFamily: WeddingType.sans,
                         color: WeddingColors.white,
-                        fontSize: 12.5,
+                        fontSize: 14,
                       ),
                     ),
                   ),
@@ -210,10 +211,10 @@ class LinkPanel extends StatelessWidget {
             onPressed: () {
               ScaffoldMessenger.of(
                 context,
-              ).showSnackBar(SnackBar(content: Text('Open this link: $url')));
+              ).showSnackBar(SnackBar(content: Text(trArgs('Open this link: {0}', [url]))));
             },
             icon: const Icon(Icons.open_in_new),
-            label: const Text('Open Link'),
+            label: Text(tr('Open Link')),
           ),
         ],
       ),
@@ -242,7 +243,7 @@ class StatusChip extends StatelessWidget {
           fontFamily: WeddingType.sans,
           color: color,
           fontWeight: FontWeight.w700,
-          fontSize: 10,
+          fontSize: 12,
           letterSpacing: 1.2,
         ),
       ),
@@ -280,8 +281,8 @@ class WeddingPageIntro extends StatelessWidget {
         Icon(icon, color: WeddingColors.rose, size: 28),
         const SizedBox(height: 18),
         Text(
-          eyebrow,
-          style: WeddingType.eyebrow.copyWith(fontSize: 10, letterSpacing: 1.8),
+          tr(eyebrow),
+          style: WeddingType.eyebrow.copyWith(fontSize: 12, letterSpacing: 1.8),
         ),
         const SizedBox(height: 10),
         EmojiText(title, style: WeddingType.sectionHeading),

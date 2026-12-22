@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
+import { publicPageMetadata } from '@/lib/seo';
 import Link from 'next/link';
-import { Mail, ArrowLeft } from 'lucide-react';
+import { Mail, MessageCircle, ArrowLeft } from 'lucide-react';
 
-export const metadata: Metadata = {
-  title: 'Support | Svinamkopa',
-  description: 'Get help with the Svinamkopa wedding planning website and iOS app, your account, wedding access, uploads and privacy requests.',
-};
+export function generateMetadata(): Promise<Metadata> {
+  return publicPageMetadata('help');
+}
 
 const questions = [
   ['Signing in', 'Use the email address you registered with. If a sign-in code is requested, check your inbox and spam folder. You can request a fresh code from the sign-in screen. Use “Forgot password?” to reset your password.'],
@@ -26,7 +26,10 @@ export default function HelpPage() {
         </header>
         <section aria-labelledby="contact-title" style={{ background: '#edf0e5', padding: 28, borderRadius: 20, marginBottom: 32 }}>
           <h2 id="contact-title">Contact our team</h2>
-          <a href="mailto:abbz@gmx.co.uk?subject=Svinamkopa%20Support" style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 20, margin: '12px 0' }}><Mail size={22} /> abbz@gmx.co.uk</a>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'center', margin: '12px 0' }}>
+            <a href="mailto:abbz@gmx.co.uk?subject=Svinamkopa%20Support" style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 19 }}><Mail size={21} /> abbz@gmx.co.uk</a>
+            <a href="https://wa.me/37126418961?text=Hi%20Svinamkopa%20Support%2C%20I%20need%20help." target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, fontSize: 16, fontWeight: 600, background: '#25d366', color: '#ffffff', padding: '10px 18px', borderRadius: 999, textDecoration: 'none' }}><MessageCircle size={19} /> WhatsApp: +371 26418961</a>
+          </div>
           <p>Please include your account email, a description of the issue, and your device and app version. A screenshot can help us understand the problem. Never send your password or sign-in code.</p>
           <p>You do not need to sign in to contact us.</p>
         </section>

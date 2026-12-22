@@ -284,3 +284,59 @@ export function meetingEmailHtml(input: {
     preheader: `${input.title} — ${day}, ${time} (${input.timeZone}).`,
   });
 }
+
+/** Confirmation sent right after a user deletes their Svinamkopa account. */
+export function accountDeletedEmail(input: {
+  to: string;
+  fullName: string;
+}): MailMessage {
+  const firstName = input.fullName.trim().split(/\s+/)[0] || 'there';
+  return {
+    to: input.to,
+    sender: 'security',
+    subject: 'Your Svinamkopa account has been deleted',
+    text:
+      `Hi ${firstName},\n\n` +
+      `This email confirms that your Svinamkopa account (${input.to}) has been permanently deleted.\n\n` +
+      `If you ever decide to come back, you are always welcome to create a new account anytime at ${SITE_URL}/signup.`,
+    html: layout({
+      heading: 'Your account has been deleted',
+      body:
+        `<p style="margin:0 0 10px;">Hi ${escape(firstName)},</p>` +
+        `<p style="margin:0 0 10px;">This email confirms that your Svinamkopa account (<strong>${escape(input.to)}</strong>) has been deleted.</p>` +
+        `<p style="margin:0;">We are sorry to see you go. If you ever want to plan or celebrate with us again, you are always welcome back.</p>`,
+      ctaLabel: 'Visit Svinamkopa',
+      ctaUrl: SITE_URL,
+      footer: 'You are receiving this email to confirm the deletion of your Svinamkopa account.',
+      preheader: 'Confirmation that your Svinamkopa account has been deleted.',
+    }),
+  };
+}
+
+/** Sent when a previously deleted account signs up again. */
+export function welcomeBackRejoinedEmail(input: {
+  to: string;
+  fullName: string;
+}): MailMessage {
+  const firstName = input.fullName.trim().split(/\s+/)[0] || 'there';
+  return {
+    to: input.to,
+    sender: 'security',
+    subject: 'Welcome back! Thanks for rejoining Svinamkopa',
+    text:
+      `Hi ${firstName},\n\n` +
+      `Welcome back — thanks for rejoining Svinamkopa! Your new account is ready with a fresh 2-day free trial.\n\n` +
+      `Open your dashboard at ${SITE_URL}/dashboard.`,
+    html: layout({
+      heading: 'Welcome back! Thanks for rejoining',
+      body:
+        `<p style="margin:0 0 10px;">Hi ${escape(firstName)},</p>` +
+        `<p style="margin:0 0 10px;">We are so glad to have you back on Svinamkopa. Thank you for rejoining us!</p>` +
+        `<p style="margin:0;">Your new workspace is ready with a fresh 2-day free trial so you can pick up right where you left off.</p>`,
+      ctaLabel: 'Open Svinamkopa',
+      ctaUrl: `${SITE_URL}/dashboard`,
+      footer: 'You are receiving this because you rejoined Svinamkopa.',
+      preheader: 'Welcome back! Thanks for rejoining Svinamkopa.',
+    }),
+  };
+}

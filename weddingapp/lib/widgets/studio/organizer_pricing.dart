@@ -6,6 +6,7 @@ import '../../screens/studio/workspace_screen.dart';
 import '../../services/platform_api.dart';
 import '../../theme/studio_theme.dart';
 import '../workspace_ui.dart';
+import '../../l10n/i18n.dart';
 
 /// Public organizer catalogue uses the same prices as the website and console.
 class OrganizerPricing extends StatefulWidget {
@@ -35,7 +36,7 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
               mode: StudioAuthMode.signup,
               initialAccountType: 'organizer',
               reason:
-                  'Create an organizer account to choose ${package['name']}.',
+                  trArgs('Create an organizer account to choose {0}.', [package['name']]),
             ),
           ),
         );
@@ -43,8 +44,8 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
       }
       final account = await _api.me();
       if (account.user.role != 'organizer_owner') {
-        throw const StudioException(
-          'Sign in with the main organizer account to subscribe to a monthly plan.',
+        throw StudioException(
+          tr('Sign in with the main organizer account to subscribe to a monthly plan.'),
         );
       }
       final checkout = object(
@@ -58,7 +59,7 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
       if (uri == null ||
           uri.scheme != 'https' ||
           !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        throw const StudioException('Could not open secure checkout.');
+        throw StudioException(tr('Could not open secure checkout.'));
       }
       if (mounted) {
         await Navigator.push(
@@ -96,7 +97,7 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
                 });
               },
               icon: const Icon(Icons.refresh),
-              label: const Text('Retry organizer packages'),
+              label: Text(tr('Retry organizer packages')),
             ),
           ],
         );
@@ -105,8 +106,8 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Monthly plans for your business',
+          Text(
+            tr('Monthly plans for your business'),
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w600,
@@ -114,14 +115,14 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Start with 5 credits. Creating one wedding uses 1 credit.',
+          Text(
+            tr('Start with 5 credits. Creating one wedding uses 1 credit.'),
             style: StudioTheme.small,
           ),
           const SizedBox(height: 18),
           if (packages.isEmpty)
-            const WorkspaceEmpty(
-              'No organizer packages are available right now.',
+            WorkspaceEmpty(
+              tr('No organizer packages are available right now.'),
             ),
           for (final package in packages)
             Container(
@@ -141,10 +142,10 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (package['featured'] == true) ...[
-                    const Align(
+                    Align(
                       alignment: Alignment.centerLeft,
                       child: Chip(
-                        label: Text('Popular'),
+                        label: Text(tr('Popular')),
                         visualDensity: VisualDensity.compact,
                       ),
                     ),
@@ -165,7 +166,7 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
                   const SizedBox(height: 20),
                   Text(
                     package['price'] == null
-                        ? 'Not available'
+                        ? tr('Not available')
                         : money(package['price'], package['currency'] ?? 'EUR'),
                     style: const TextStyle(
                       fontSize: 32,
@@ -176,15 +177,15 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
                   const SizedBox(height: 5),
                   Text(
                     package['unlimited'] == true
-                        ? 'Unlimited weddings'
-                        : '${package['credits']} weddings every month',
+                        ? tr('Unlimited weddings')
+                        : trArgs('{0} weddings every month', [package['credits']]),
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 5),
-                  const Text('Billed monthly · cancel any time', style: StudioTheme.small),
+                  Text(tr('Billed monthly · cancel any time'), style: StudioTheme.small),
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: _buying || package['price'] == null
@@ -195,7 +196,7 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
                       foregroundColor: Colors.white,
                       minimumSize: const Size(double.infinity, 50),
                     ),
-                    child: Text(_buying ? 'Please wait...' : 'Subscribe monthly'),
+                    child: Text(_buying ? tr('Please wait...') : tr('Subscribe monthly')),
                   ),
                 ],
               ),
@@ -208,8 +209,8 @@ class _OrganizerPricingState extends State<OrganizerPricing> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ),
-          const Text(
-            'Each month adds your plan\'s wedding credits. A wedding\'s first qualifying package purchase returns 1 credit.',
+          Text(
+            tr('Each month adds your plan\'s wedding credits. A wedding\'s first qualifying package purchase returns 1 credit.'),
             style: StudioTheme.small,
           ),
         ],

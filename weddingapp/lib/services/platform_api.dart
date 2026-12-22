@@ -9,6 +9,7 @@ import 'team_chat_api.dart';
 
 import '../config/app_config.dart';
 import '../config/studio_session.dart';
+import '../l10n/i18n.dart';
 
 /// The Wedding Studio storefront's client: packages, accounts and payments.
 ///
@@ -66,13 +67,13 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
       }.timeout(AppConfig.requestTimeout);
     } on TimeoutException {
       AppConfig.backendOnline.value = false;
-      throw const StudioException(
-        'The server is taking too long to answer. Check your connection.',
+      throw StudioException(
+        tr('The server is taking too long to answer. Check your connection.'),
       );
     } catch (_) {
       AppConfig.backendOnline.value = false;
-      throw const StudioException(
-        'Cannot reach the server. Check your connection and try again.',
+      throw StudioException(
+        tr('Cannot reach the server. Check your connection and try again.'),
       );
     }
 
@@ -117,7 +118,7 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
     String filename,
   ) async {
     if (bytes.length > 5 * 1024 * 1024) {
-      throw const StudioException('Choose an image under 5 MB.');
+      throw StudioException(tr('Choose an image under 5 MB.'));
     }
     final extension = filename.split('.').last.toLowerCase();
     final mime = extension == 'png'
@@ -158,7 +159,7 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
     Map<String, String> metadata,
   ) async {
     if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
-      throw const StudioException('Choose a PDF, PNG or JPEG under 10 MB.');
+      throw StudioException(tr('Choose a PDF, PNG or JPEG under 10 MB.'));
     }
     final mime =
         bytes.length >= 5 &&
@@ -169,7 +170,7 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
         : bytes.length >= 3 && bytes[0] == 255 && bytes[1] == 216
         ? 'image/jpeg'
         : null;
-    if (mime == null) throw const StudioException('Choose a PDF, PNG or JPEG.');
+    if (mime == null) throw StudioException(tr('Choose a PDF, PNG or JPEG.'));
     final request = http.MultipartRequest(
       'POST',
       _uri('/platform/planning/files/upload'),
@@ -244,7 +245,7 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
     } catch (_) {
       // Not JSON — fall through to the generic wording.
     }
-    return 'Something went wrong. Please try again.';
+    return tr('Something went wrong. Please try again.');
   }
 
   Future<Map<String, dynamic>> storage(String tenantId) async =>
@@ -456,21 +457,33 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
   Future<StudioUser> _adopt(Map<String, dynamic> data) async {
     final token = (data['accessToken'] ?? '').toString();
     if (token.isEmpty) {
-      throw const StudioException('The server did not return a session.');
+      throw StudioException(tr('The server did not return a session.'));
     }
     final user = data['user'] as Map<String, dynamic>? ?? const {};
     final tenant = data['tenant'] as Map<String, dynamic>?;
     final organization = data['organization'] as Map<String, dynamic>?;
 
+    // A password change answers with the user alone. Keep the workspace this
+    // device already knows rather than signing the couple out of their wedding.
+    final previous = StudioSession.user;
+    final keepWorkspace = tenant == null &&
+        organization == null &&
+        previous != null &&
+        previous.id == (user['id'] ?? '').toString();
     final account = StudioUser(
       id: (user['id'] ?? '').toString(),
       email: (user['email'] ?? '').toString(),
       fullName: (user['fullName'] ?? '').toString(),
       role: (user['role'] ?? 'owner').toString(),
-      tenantId: tenant?['id']?.toString(),
-      tenantName: tenant?['name']?.toString(),
-      tenantSlug: tenant?['slug']?.toString(),
-      organizationName: organization?['name']?.toString(),
+      tenantId: keepWorkspace ? previous.tenantId : tenant?['id']?.toString(),
+      tenantName:
+          keepWorkspace ? previous.tenantName : tenant?['name']?.toString(),
+      tenantSlug:
+          keepWorkspace ? previous.tenantSlug : tenant?['slug']?.toString(),
+      organizationName: keepWorkspace
+          ? previous.organizationName
+          : organization?['name']?.toString(),
+      jobRole: user['jobRole']?.toString(),
     );
     await StudioSession.save(token, account);
     return account;
@@ -490,6 +503,7 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
     final tenant = data['tenant'] as Map<String, dynamic>?;
     final organization = data['organization'] as Map<String, dynamic>?;
     final entitlement = data['entitlement'] as Map<String, dynamic>?;
+    final dashboardAccess = data['dashboardAccess'] as Map<String, dynamic>?;
 
     final account = StudioUser(
       id: (user['id'] ?? '').toString(),
@@ -500,6 +514,7 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
       tenantName: tenant?['name']?.toString(),
       tenantSlug: tenant?['slug']?.toString(),
       organizationName: organization?['name']?.toString(),
+      jobRole: user['jobRole']?.toString(),
     );
     await StudioSession.updateUser(account);
 
@@ -509,8 +524,16 @@ class PlatformApi implements TeamChatApi, TeamTaskApi {
       entitlement: entitlement == null
           ? null
           : Entitlement.fromJson(entitlement),
+      dashboardAccess: dashboardAccess == null
+          ? null
+          : DashboardAccess.fromJson(dashboardAccess),
       weddingCount: (data['weddingCount'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  /// Marks the first-visit 2-day free trial welcome popup as seen.
+  Future<void> markTrialWelcomeSeen() async {
+    await _send('POST', '/platform/auth/trial-welcome-seen');
   }
 
   // --- buying ---------------------------------------------------------------
@@ -808,13 +831,15 @@ class CodeChallenge {
     required this.email,
     required this.expiresInMinutes,
     required this.resendInSeconds,
+    this.rejoined = false,
+    this.welcomeBackMessage,
   });
 
   factory CodeChallenge.fromJson(Map<String, dynamic> json) {
     final challenge = (json['challenge'] ?? '').toString();
     if (challenge.isEmpty) {
-      throw const StudioException(
-        'The server did not send a verification code.',
+      throw StudioException(
+        tr('The server did not send a verification code.'),
       );
     }
     return CodeChallenge(
@@ -823,6 +848,8 @@ class CodeChallenge {
       email: (json['email'] ?? '').toString(),
       expiresInMinutes: (json['expiresInMinutes'] as num?)?.toInt() ?? 10,
       resendInSeconds: (json['resendInSeconds'] as num?)?.toInt() ?? 60,
+      rejoined: json['rejoined'] == true,
+      welcomeBackMessage: json['welcomeBackMessage']?.toString(),
     );
   }
 
@@ -834,6 +861,8 @@ class CodeChallenge {
   final String email;
   final int expiresInMinutes;
   final int resendInSeconds;
+  final bool rejoined;
+  final String? welcomeBackMessage;
 }
 
 class StudioException implements Exception {
@@ -881,8 +910,8 @@ class Plan {
   final int? storageLimitBytes;
   final int? trialStorageLimitBytes;
   String get storageLabel => storageLimitBytes == null
-      ? 'Storage allowance to be confirmed'
-      : '${storageLimitBytes! / 1000000000} GB storage per wedding';
+      ? tr('Storage allowance to be confirmed')
+      : trArgs('{0} GB storage per wedding', [storageLimitBytes! / 1000000000]);
 
   /// Prices are minor units (cents), as the server stores and the providers
   /// settle them. Formatting to a decimal is a display concern only.
@@ -907,7 +936,7 @@ class Plan {
     if (priceMonthly <= 0 || priceYearly <= 0) return null;
     final fullYear = priceMonthly * 12;
     if (priceYearly >= fullYear) return null;
-    return 'Save ${(((fullYear - priceYearly) / fullYear) * 100).round()}% vs monthly';
+    return trArgs('Save {0}% vs monthly', [(((fullYear - priceYearly) / fullYear) * 100).round()]);
   }
 
   factory Plan.fromJson(Map<String, dynamic> json) => Plan(
@@ -1140,12 +1169,54 @@ class Wedding {
   }
 }
 
+/// Server-driven 2-day free trial welcome & expiry lock state for dashboards.
+class DashboardAccess {
+  const DashboardAccess({
+    required this.locked,
+    required this.showWelcome,
+    required this.isTrial,
+    required this.hasPaidPackage,
+    required this.trialDays,
+    required this.expiresAt,
+    required this.daysRemaining,
+    required this.hoursRemaining,
+    required this.canPurchase,
+  });
+
+  final bool locked;
+  final bool showWelcome;
+  final bool isTrial;
+  final bool hasPaidPackage;
+  final int trialDays;
+  final DateTime? expiresAt;
+  final int? daysRemaining;
+  final int? hoursRemaining;
+  final bool canPurchase;
+
+  factory DashboardAccess.fromJson(Map<String, dynamic> json) {
+    return DashboardAccess(
+      locked: json['locked'] == true,
+      showWelcome: json['showWelcome'] == true,
+      isTrial: json['isTrial'] == true,
+      hasPaidPackage: json['hasPaidPackage'] == true,
+      trialDays: (json['trialDays'] as num?)?.toInt() ?? 2,
+      expiresAt: json['expiresAt'] == null
+          ? null
+          : DateTime.tryParse(json['expiresAt'].toString()),
+      daysRemaining: (json['daysRemaining'] as num?)?.toInt(),
+      hoursRemaining: (json['hoursRemaining'] as num?)?.toInt(),
+      canPurchase: json['canPurchase'] == true,
+    );
+  }
+}
+
 /// The bootstrap read: the account, its workspace and what it has paid for.
 class StudioAccount {
   const StudioAccount({
     required this.user,
     required this.guestCode,
     required this.entitlement,
+    this.dashboardAccess,
     required this.weddingCount,
   });
 
@@ -1155,6 +1226,7 @@ class StudioAccount {
   /// who has no workspace of their own.
   final String? guestCode;
   final Entitlement? entitlement;
+  final DashboardAccess? dashboardAccess;
   final int weddingCount;
 }
 

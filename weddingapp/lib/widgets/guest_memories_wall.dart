@@ -7,6 +7,7 @@ import '../services/api_service.dart';
 import '../services/my_uploads.dart';
 import 'app_components.dart';
 import 'media_image.dart';
+import '../l10n/i18n.dart';
 
 class _Memory {
   _Memory({
@@ -112,10 +113,10 @@ class _GuestMemoriesWallState extends State<GuestMemoriesWall> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SectionTitle(
-              title: 'Guest Memories',
+            SectionTitle(
+              title: tr('Guest Memories'),
               subtitle:
-                  'Approved photos & videos shared by guests. Aapki apni upload "Pending" dikhegi jab tak admin approve na kare.',
+                  tr('Approved photos & videos shared by guests. Aapki apni upload "Pending" dikhegi jab tak admin approve na kare.'),
             ),
             const SizedBox(height: 12),
             GridView.builder(
@@ -176,9 +177,9 @@ class _MemoryTile extends StatelessWidget {
                     color: const Color(0xFFFBBF24),
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Text(
-                    'Pending',
-                    style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFF3A2D05)),
+                  child: Text(
+                    tr('Pending'),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF3A2D05)),
                   ),
                 ),
               ),

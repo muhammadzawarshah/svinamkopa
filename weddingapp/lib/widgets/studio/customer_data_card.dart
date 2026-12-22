@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/platform_api.dart';
+import '../../l10n/i18n.dart';
 
 String storageSize(num bytes) => bytes >= 1000000000
     ? '${(bytes / 1000000000).toStringAsFixed(2)} GB'
@@ -51,15 +52,15 @@ class _CustomerDataCardState extends State<CustomerDataCard> {
     try {
       final uri = await PlatformApi.instance.weddingDownload(widget.tenantId);
       if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        throw const StudioException(
-          'Could not open the download. Please try again.',
+        throw StudioException(
+          tr('Could not open the download. Please try again.'),
         );
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'ZIP download opened in your browser. Your wedding data stays unchanged.',
+              tr('ZIP download opened in your browser. Your wedding data stays unchanged.'),
             ),
           ),
         );
@@ -83,19 +84,19 @@ class _CustomerDataCardState extends State<CustomerDataCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Your wedding data',
+            Text(
+              tr('Your wedding data'),
               style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Unlimited events. Download your photos, videos and wedding records.',
+            Text(
+              tr('Unlimited events. Download your photos, videos and wedding records.'),
             ),
             const SizedBox(height: 12),
             if (data != null) ...[
               if (limit == null)
                 Text(
-                  '${storageSize(used)} stored - storage allowance not set yet.',
+                  trArgs('{0} stored - storage allowance not set yet.', [storageSize(used)]),
                 )
               else
                 _StorageMeter(
@@ -106,7 +107,7 @@ class _CustomerDataCardState extends State<CustomerDataCard> {
                 ),
               if (reserved > 0)
                 Text(
-                  '${storageSize(reserved)} reserved for uploads in progress.',
+                  trArgs('{0} reserved for uploads in progress.', [storageSize(reserved)]),
                 ),
               const SizedBox(height: 12),
               if (data['canDownload'] == true)
@@ -114,12 +115,12 @@ class _CustomerDataCardState extends State<CustomerDataCard> {
                   onPressed: _busy ? null : _download,
                   icon: const Icon(Icons.folder_zip_outlined),
                   label: Text(
-                    _busy ? 'Preparing...' : 'Download my wedding data',
+                    _busy ? tr('Preparing...') : tr('Download my wedding data'),
                   ),
                 )
               else
-                const Text(
-                  'Ask the wedding owner for full access to download all wedding data.',
+                Text(
+                  tr('Ask the wedding owner for full access to download all wedding data.'),
                 ),
             ] else if (_error == null)
               const LinearProgressIndicator(),
@@ -128,7 +129,7 @@ class _CustomerDataCardState extends State<CustomerDataCard> {
                 _error!,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-              TextButton(onPressed: _load, child: const Text('Retry')),
+              TextButton(onPressed: _load, child: Text(tr('Retry'))),
             ],
           ],
         ),
@@ -162,17 +163,17 @@ class _StorageMeter extends StatelessWidget {
         ? const Color(0xFF956721)
         : const Color(0xFF4E8A6B);
     final message = percent >= 100
-        ? 'Your storage is full. Existing photos are safe, but new uploads are paused — upgrade your package for more space.'
+        ? tr('Your storage is full. Existing photos are safe, but new uploads are paused — upgrade your package for more space.')
         : percent >= 80
-        ? 'Storage is filling up — ${storageSize(remaining)} left. Upgrade your package before guests run out of room.'
-        : '${storageSize(remaining)} left on your package.';
+        ? trArgs('Storage is filling up — {0} left. Upgrade your package before guests run out of room.', [storageSize(remaining)])
+        : trArgs('{0} left on your package.', [storageSize(remaining)]);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             Expanded(
-              child: Text('${storageSize(used)} of ${storageSize(limit)} used'),
+              child: Text(trArgs('{0} of {1} used', [storageSize(used), storageSize(limit)])),
             ),
             Text(
               '$percent%',
@@ -197,8 +198,8 @@ class _StorageMeter extends StatelessWidget {
         Text(
           message,
           style: TextStyle(
-            fontSize: 13,
-            color: percent >= 80 ? color : const Color(0xFF797B73),
+            fontSize: 14.5,
+            color: percent >= 80 ? color : const Color(0xFF5C5F55),
           ),
         ),
         const SizedBox(height: 4),

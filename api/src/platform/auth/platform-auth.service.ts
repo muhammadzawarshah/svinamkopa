@@ -1,5 +1,5 @@
 import { PartnerCreditsService } from '../partners/partner-credits.service';
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, Optional, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -15,7 +15,7 @@ import {
   PlatformUserEntity,
   TenantEntity,
 } from '../entities';
-import { AccountType, PlatformRole, TenantStatus } from '../platform.enums';
+import { AccountType, PlatformRole, SubscriptionStatus, TenantStatus, TRIAL_DAYS } from '../platform.enums';
 import { createHash } from 'crypto';
 import { MembershipService } from '../tenancy/membership.service';
 import { SiteProvisioningService } from '../tenancy/site-provisioning.service';
@@ -23,6 +23,8 @@ import { TenantService } from '../tenancy/tenant.service';
 import { AuthCodeService } from './auth-code.service';
 import { ChangePasswordDto, DeleteAccountDto, LoginDto, SignupDto } from './platform-auth.dto';
 import { deleteTenantData } from '../admin/delete-tenant';
+import { MailService } from '../mail/mail.service';
+import { accountDeletedEmail, welcomeBackRejoinedEmail } from '../mail/mail.templates';
 import { PLATFORM_TOKEN_TYPE } from './platform-auth.guard';
 
 const BCRYPT_COST = 12;
@@ -31,6 +33,23 @@ const RESET_TTL_MINUTES = 60;
 /** Long enough that customers are not signed out mid-setup, short enough to
  *  bound the damage of a stolen token — password change revokes it anyway. */
 const TOKEN_TTL = '7d';
+
+export type DashboardAccess = {
+  /** True when the 2-day free trial has ended and no paid package is active. */
+  locked: boolean;
+  /** True on the user's first visit to the dashboard while their 2-day free trial is active. */
+  showWelcome: boolean;
+  isTrial: boolean;
+  hasPaidPackage: boolean;
+  trialDays: number;
+  expiresAt: string | null;
+  daysRemaining: number | null;
+  hoursRemaining: number | null;
+  /** Route where this account buys a package to unlock the dashboard. */
+  packageHref: string;
+  /** Whether this user can purchase a package (owners can; staff/sub-clients cannot). */
+  canPurchase: boolean;
+};
 
 @Injectable()
 export class PlatformAuthService {
@@ -53,6 +72,7 @@ export class PlatformAuthService {
     private readonly config: ConfigService,
     private readonly dataSource: DataSource,
     private readonly partnerCredits: PartnerCreditsService,
+    @Optional() private readonly mail?: MailService,
   ) {}
 
   /** Explicitly configured business accounts never overwrite an existing account. */
@@ -191,10 +211,14 @@ export class PlatformAuthService {
     if (await this.users.findOne({ where: { email } })) {
       throw new ConflictException('An account with that email already exists');
     }
+    const rejoined = await this.checkAndMarkRejoined(email, dto.fullName.trim());
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_COST);
 
     if (dto.accountType === AccountType.Organizer) {
-      return this.signupOrganizer(dto, email, passwordHash, context);
+      const challenge = await this.signupOrganizer(dto, email, passwordHash, context);
+      return rejoined
+        ? { ...challenge, rejoined: true, welcomeBackMessage: 'Welcome back! Thanks for rejoining Svinamkopa.' }
+        : challenge;
     }
 
     const workspaceName = dto.workspaceName?.trim() || dto.fullName.trim();
@@ -219,7 +243,26 @@ export class PlatformAuthService {
 
     // The account exists, but no session until the code emailed to it is
     // entered — that is what proves the address belongs to whoever signed up.
-    return this.codes.start(user, 'signup');
+    const challenge = await this.codes.start(user, 'signup');
+    return rejoined
+      ? { ...challenge, rejoined: true, welcomeBackMessage: 'Welcome back! Thanks for rejoining Svinamkopa.' }
+      : challenge;
+  }
+
+  /** Checks if a previously deleted account is signing up again, updates newsletter record & sends welcome-back mail. */
+  private async checkAndMarkRejoined(email: string, fullName: string): Promise<boolean> {
+    const rows = await this.dataSource
+      .query('SELECT email FROM newsletter_contacts WHERE email = $1 AND "deletedAt" IS NOT NULL LIMIT 1', [email])
+      .catch(() => []);
+    if (!rows.length) return false;
+    await this.dataSource
+      .query(
+        'UPDATE newsletter_contacts SET "fullName" = $2, "rejoinedAt" = now(), "updatedAt" = now() WHERE email = $1',
+        [email, fullName.slice(0, 120)],
+      )
+      .catch(() => null);
+    void this.mail?.send(welcomeBackRejoinedEmail({ to: email, fullName }));
+    return true;
   }
 
   /**
@@ -271,6 +314,7 @@ export class PlatformAuthService {
           active: true,
         }),
       );
+      const now = new Date();
       const business = await manager.save(
         manager.create(OrganizationEntity, {
           name: businessName,
@@ -278,6 +322,8 @@ export class PlatformAuthService {
           ownerUserId: created.id,
           billingEmail: email,
           status: TenantStatus.Active,
+          trialStartedAt: now,
+          trialExpiresAt: new Date(now.getTime() + TRIAL_DAYS * 86_400_000),
         }),
       );
       await this.partnerCredits.initialize(manager, business.id);
@@ -291,10 +337,12 @@ export class PlatformAuthService {
   async login(dto: LoginDto, context: { ip?: string; userAgent?: string }) {
     const email = dto.email.trim().toLowerCase();
     const user = await this.users.findOne({ where: { email } });
-    // Same message and roughly the same work either way — a fast "no such
-    // account" reply is a free account-enumeration oracle.
-    if (!user || !user.active || !(await bcrypt.compare(dto.password, user.passwordHash))) {
-      await this.recordLogin({ user: user ?? null, email, success: false, ...context });
+    if (!user) {
+      await this.recordLogin({ user: null, email, success: false, ...context });
+      throw new UnauthorizedException('No account found with this email.');
+    }
+    if (!user.active || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+      await this.recordLogin({ user, email, success: false, ...context });
       throw new UnauthorizedException('Email or password is incorrect');
     }
     // A dedicated review workspace can use password sign-in. Pin both immutable
@@ -307,6 +355,11 @@ export class PlatformAuthService {
     // Platform operations use password sign-in; other wedding/customer roles retain OTP.
     if ([PlatformRole.SuperAdmin, PlatformRole.Support, PlatformRole.Developer,
       PlatformRole.Sales, PlatformRole.Marketing, PlatformRole.Finance, PlatformRole.Accounts].includes(user.role)) {
+      return this.completeSignIn(user, context);
+    }
+    // Local development only: AUTH_SKIP_OTP=true signs in with the password
+    // alone. Never honoured in production.
+    if (this.config.get<string>('AUTH_SKIP_OTP') === 'true' && process.env.NODE_ENV !== 'production') {
       return this.completeSignIn(user, context);
     }
     return this.codes.start(user, 'login');
@@ -374,11 +427,13 @@ export class PlatformAuthService {
     const entitlement = tenant ? await this.subscriptions.entitlement(tenant.id) : null;
     const guestCode = tenant ? await this.provisioning.guestCodeFor(tenant) : null;
     const membership = tenant ? memberships.find((row) => row.tenantId === tenant.id) ?? null : null;
+    const dashboardAccess = await this.resolveDashboardAccess(user, tenant, organization, entitlement, membership);
 
     return {
       user: this.publicUser(user),
       tenant: tenant ? this.publicTenant(tenant) : null,
       entitlement,
+      dashboardAccess,
       guestCode,
       organization: organization ? this.publicOrganization(organization) : null,
       /** How this account reaches `tenant`, and what it may edit there. */
@@ -388,6 +443,172 @@ export class PlatformAuthService {
           ? { role: 'owner', permissions: null }
           : null,
       weddingCount: memberships.length,
+    };
+  }
+
+  /** Persists that this account has seen the first-visit free-trial welcome dialog. */
+  async markTrialWelcomeSeen(userId: string) {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException('Account not found');
+    if (!user.trialWelcomeSeenAt) {
+      user.trialWelcomeSeenAt = new Date();
+      await this.users.save(user);
+    }
+    return { seen: true, trialWelcomeSeenAt: user.trialWelcomeSeenAt.toISOString() };
+  }
+
+  private async resolveDashboardAccess(
+    user: PlatformUserEntity,
+    tenant: TenantEntity | null,
+    organization: OrganizationEntity | null,
+    entitlement: Awaited<ReturnType<SubscriptionsService['entitlement']>> | null,
+    membership: { role: string } | null,
+  ): Promise<DashboardAccess> {
+    const unlockedPaid: DashboardAccess = {
+      locked: false,
+      showWelcome: false,
+      isTrial: false,
+      hasPaidPackage: true,
+      trialDays: TRIAL_DAYS,
+      expiresAt: null,
+      daysRemaining: null,
+      hoursRemaining: null,
+      packageHref: '/dashboard/package',
+      canPurchase: false,
+    };
+
+    if (
+      [
+        PlatformRole.SuperAdmin,
+        PlatformRole.Support,
+        PlatformRole.Developer,
+        PlatformRole.Sales,
+        PlatformRole.Marketing,
+        PlatformRole.Finance,
+        PlatformRole.Accounts,
+      ].includes(user.role)
+    ) {
+      return unlockedPaid;
+    }
+
+    if (user.role === PlatformRole.OrganizerOwner || user.role === PlatformRole.OrganizerStaff) {
+      const canPurchase = user.role === PlatformRole.OrganizerOwner;
+      if (!organization) {
+        return { ...unlockedPaid, packageHref: '/organizer/credits', canPurchase };
+      }
+
+      const paidRows = await this.dataSource
+        .query(
+          `SELECT "currentPeriodEnd" FROM organizer_subscriptions
+           WHERE "organizationId" = $1
+             AND (status IN ('active', 'past_due')
+               OR (status = 'cancelled' AND "currentPeriodEnd" IS NOT NULL AND "currentPeriodEnd" > now()))
+           LIMIT 1`,
+          [organization.id],
+        )
+        .catch(() => []);
+
+      if (paidRows.length > 0) {
+        return {
+          locked: false,
+          showWelcome: false,
+          isTrial: false,
+          hasPaidPackage: true,
+          trialDays: TRIAL_DAYS,
+          expiresAt: paidRows[0].currentPeriodEnd ? new Date(paidRows[0].currentPeriodEnd).toISOString() : null,
+          daysRemaining: null,
+          hoursRemaining: null,
+          packageHref: '/organizer/credits',
+          canPurchase,
+        };
+      }
+
+      // Existing organisations created before trial tracking get a fresh 2-day
+      // evaluation window on their first visit rather than an abrupt lockout.
+      if (!organization.trialExpiresAt) {
+        const now = new Date();
+        organization.trialStartedAt = now;
+        organization.trialExpiresAt = new Date(now.getTime() + TRIAL_DAYS * 86_400_000);
+        await this.organizations.save(organization).catch(() => null);
+      }
+
+      const expiresMs = organization.trialExpiresAt.getTime();
+      const remainingMs = Math.max(0, expiresMs - Date.now());
+      const activeTrial = remainingMs > 0;
+
+      return {
+        locked: !activeTrial,
+        showWelcome: activeTrial && !user.trialWelcomeSeenAt && user.role === PlatformRole.OrganizerOwner,
+        isTrial: true,
+        hasPaidPackage: false,
+        trialDays: TRIAL_DAYS,
+        expiresAt: organization.trialExpiresAt.toISOString(),
+        daysRemaining: activeTrial ? Math.max(1, Math.ceil(remainingMs / 86_400_000)) : 0,
+        hoursRemaining: activeTrial ? Math.max(1, Math.ceil(remainingMs / 3_600_000)) : 0,
+        packageHref: '/organizer/credits',
+        canPurchase,
+      };
+    }
+
+    // Couple (Owner) or Client
+    const canPurchase = user.role !== PlatformRole.Client || membership?.role === 'client_owner';
+    if (!tenant) {
+      return { ...unlockedPaid, packageHref: '/dashboard/package', canPurchase };
+    }
+    const defaultTenantId = await this.tenants.defaultTenantId().catch(() => null);
+    if (defaultTenantId && tenant.id === defaultTenantId) {
+      return { ...unlockedPaid, packageHref: '/dashboard/package', canPurchase };
+    }
+
+    const expiresMs = entitlement?.expiresAt ? new Date(entitlement.expiresAt).getTime() : null;
+    const notExpired = expiresMs === null || expiresMs > Date.now();
+    const usable =
+      !!entitlement &&
+      (entitlement.status === SubscriptionStatus.Active || entitlement.status === SubscriptionStatus.Cancelled) &&
+      notExpired;
+
+    if (usable && !entitlement.isTrial) {
+      return {
+        locked: false,
+        showWelcome: false,
+        isTrial: false,
+        hasPaidPackage: true,
+        trialDays: TRIAL_DAYS,
+        expiresAt: entitlement.expiresAt,
+        daysRemaining: entitlement.daysRemaining,
+        hoursRemaining: expiresMs !== null ? Math.max(0, Math.ceil((expiresMs - Date.now()) / 3_600_000)) : null,
+        packageHref: '/dashboard/package',
+        canPurchase,
+      };
+    }
+
+    if (usable && entitlement.isTrial) {
+      const remainingMs = expiresMs !== null ? Math.max(0, expiresMs - Date.now()) : TRIAL_DAYS * 86_400_000;
+      return {
+        locked: false,
+        showWelcome: !user.trialWelcomeSeenAt,
+        isTrial: true,
+        hasPaidPackage: false,
+        trialDays: TRIAL_DAYS,
+        expiresAt: entitlement.expiresAt,
+        daysRemaining: Math.max(1, Math.ceil(remainingMs / 86_400_000)),
+        hoursRemaining: Math.max(1, Math.ceil(remainingMs / 3_600_000)),
+        packageHref: '/dashboard/package',
+        canPurchase,
+      };
+    }
+
+    return {
+      locked: true,
+      showWelcome: false,
+      isTrial: !!entitlement?.isTrial,
+      hasPaidPackage: false,
+      trialDays: TRIAL_DAYS,
+      expiresAt: entitlement?.expiresAt ?? null,
+      daysRemaining: 0,
+      hoursRemaining: 0,
+      packageHref: '/dashboard/package',
+      canPurchase,
     };
   }
 
@@ -408,6 +629,15 @@ export class PlatformAuthService {
       throw new BadRequestException('Platform staff accounts are removed by a super admin');
     }
     await this.dataSource.transaction(async (manager) => {
+      // Keep the email in our newsletter list for email news and so we can show
+      // "No account found" on login and "Thanks for rejoining" if they sign up again.
+      await manager.query(
+        `INSERT INTO newsletter_contacts (email, "fullName", source, subscribed, "deletedAt", "updatedAt")
+         VALUES ($1, $2, 'deleted_account', true, now(), now())
+         ON CONFLICT (email) DO UPDATE
+         SET "fullName" = EXCLUDED."fullName", "deletedAt" = now(), "updatedAt" = now()`,
+        [user.email.trim().toLowerCase(), user.fullName.slice(0, 120)],
+      );
       if (user.role === PlatformRole.Owner && user.tenantId) {
         await deleteTenantData(manager, user.tenantId);
       }
@@ -418,6 +648,7 @@ export class PlatformAuthService {
       await manager.query('DELETE FROM platform_login_events WHERE "userId" = $1', [user.id]);
       await manager.query('DELETE FROM platform_users WHERE id = $1', [user.id]);
     });
+    await this.mail?.send(accountDeletedEmail({ to: user.email, fullName: user.fullName })).catch(() => null);
     this.logger.log(`Account ${user.id} (${user.role}) deleted by its owner`);
     return { deleted: true };
   }

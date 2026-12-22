@@ -17,7 +17,7 @@ class StudioColors {
 
   static const ink = Color(0xFF555C4C);
   static const ink2 = Color(0xFF606853);
-  static const muted = Color(0xFF797B73);
+  static const muted = Color(0xFF5C5F55);
 
   static const line = Color(0xFFE5E1D8);
   static const lineSoft = Color(0xFFEFECE4);
@@ -44,7 +44,7 @@ class StudioTheme {
   ];
 
   static TextStyle get eyebrow => const TextStyle(
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: FontWeight.w700,
     letterSpacing: 2.6,
     color: StudioColors.rose,
@@ -76,7 +76,7 @@ class StudioTheme {
   );
 
   static const TextStyle small = TextStyle(
-    fontSize: 13,
+    fontSize: 14.5,
     height: 1.55,
     color: StudioColors.muted,
   );

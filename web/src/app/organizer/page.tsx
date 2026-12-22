@@ -206,9 +206,12 @@ export default function OrganizerPage() {
               <details className="ow-credits">
                 <summary>{partner.unlimited ? 'Unlimited weddings' : `${partner.balance} wedding ${partner.balance === 1 ? 'credit' : 'credits'}`}</summary>
                 <div className="ow-credit-panel">
-                  <h2>Credit history</h2>
+                  <h2>{partner.unlimited ? 'Your plan' : 'Credit history'}</h2>
                   <Link href="/organizer/credits" className="ow-linkbtn">Monthly plan</Link>
-                  <p>{partner.creditsUsed} used &middot; {partner.referrals} referrals</p>
+                  {partner.unlimited
+                    ? <p>Your monthly plan includes unlimited weddings, so creating a wedding uses no credits. {partner.weddings ?? partner.creditsUsed} weddings created.</p>
+                    : <p>{partner.creditsUsed} used &middot; {partner.referrals} referrals</p>}
+                  {!partner.unlimited && <>
                   <div className="ow-credit-table">
                     <table>
                       <thead><tr><th>Date</th><th>Activity</th><th>Credits</th></tr></thead>
@@ -221,6 +224,7 @@ export default function OrganizerPage() {
                       ))}</tbody>
                     </table>
                   </div>
+                  </>}
                 </div>
               </details>
             )}

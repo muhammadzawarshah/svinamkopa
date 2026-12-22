@@ -4,6 +4,7 @@ import 'studio/studio_home_widgets.dart';
 
 import '../config/app_config.dart';
 import '../services/api_service.dart';
+import '../l10n/i18n.dart';
 
 /// Lets the user point the app at the wedding backend (`apps/api`) at runtime.
 ///
@@ -48,8 +49,8 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
       _testing = false;
       _ok = ok;
       _status = ok
-          ? 'Connected. Your wedding server is ready.'
-          : 'Could not reach the server. Check the address, that the API is running, and that the phone is on the same network.';
+          ? tr('Connected. Your wedding server is ready.')
+          : tr('Could not reach the server. Check the address, that the API is running, and that the phone is on the same network.');
     });
   }
 
@@ -112,19 +113,19 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
                         ),
                       ),
                       const SizedBox(width: 14),
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'STAY CONNECTED',
+                          tr('STAY CONNECTED'),
                           style: TextStyle(
                             color: HomeColors.roseSoft,
-                            fontSize: 10,
+                            fontSize: 12,
                             letterSpacing: 1.5,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Close',
+                        tooltip: tr('Close'),
                         onPressed: _testing
                             ? null
                             : () => Navigator.pop(context),
@@ -142,22 +143,22 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const HomeHeading(
-                        'Connection ',
+                      HomeHeading(
+                        tr('Connection '),
                         accent: 'settings',
                         size: 28,
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Connect to the server that keeps your wedding moments together.',
+                      Text(
+                        tr('Connect to the server that keeps your wedding moments together.'),
                         style: HomeTheme.body,
                       ),
                       const SizedBox(height: 24),
-                      const Text(
-                        'Server address',
+                      Text(
+                        tr('Server address'),
                         style: TextStyle(
                           color: HomeColors.ink,
-                          fontSize: 12,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -170,7 +171,7 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
                         autocorrect: false,
                         enableSuggestions: false,
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14.5,
                           color: HomeColors.ink,
                         ),
                         onChanged: (_) {
@@ -192,7 +193,7 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
                           color: HomeColors.blush,
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Row(
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Icon(
@@ -203,7 +204,7 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
                             SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Use the address shared by your host. For a local server, keep your phone and computer on the same Wi-Fi.',
+                                tr('Use the address shared by your host. For a local server, keep your phone and computer on the same Wi-Fi.'),
                                 style: HomeTheme.small,
                               ),
                             ),
@@ -267,8 +268,8 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
                             : const Icon(Icons.network_check_rounded, size: 19),
                         label: Text(
                           _testing
-                              ? 'Checking connection...'
-                              : 'Test connection',
+                              ? tr('Checking connection...')
+                              : tr('Test connection'),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -281,12 +282,12 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
                           ),
                         ),
                         icon: const Icon(Icons.check_rounded, size: 19),
-                        label: const Text('Save connection'),
+                        label: Text(tr('Save connection')),
                       ),
                       const SizedBox(height: 8),
                       TextButton(
                         onPressed: _testing ? null : _reset,
-                        child: const Text('Restore default address'),
+                        child: Text(tr('Restore default address')),
                       ),
                     ],
                   ),

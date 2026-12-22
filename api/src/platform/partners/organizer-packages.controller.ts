@@ -22,7 +22,7 @@ export class OrganizerPackagesController {
   @Post('checkout') @UseGuards(PlatformAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   checkout(@CurrentUser() user: PlatformPrincipal, @Body() dto: BuyOrganizerPackageDto) {
-    return this.packages.checkout(user, dto.packageId);
+    return this.packages.checkout(user, dto.packageId, dto.cycle ?? 'monthly');
   }
   @Post('confirm') @UseGuards(PlatformAuthGuard)
   confirm(@CurrentUser() user: PlatformPrincipal, @Body() dto: ConfirmOrganizerPurchaseDto) {

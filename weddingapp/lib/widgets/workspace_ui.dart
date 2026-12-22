@@ -3,6 +3,7 @@ import 'package:share_plus/share_plus.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../services/platform_api.dart';
+import '../l10n/i18n.dart';
 
 const workspaceGreen = Color(0xFF455C48);
 const workspaceCream = Color(0xFFFAF8F3);
@@ -17,9 +18,11 @@ List<Json> rows(dynamic v, [String key = 'rows']) {
 
 String money(dynamic v, [String currency = 'EUR']) =>
     '$currency ${(num.tryParse('$v') ?? 0) / 100 < 0 ? '-' : ''}${((num.tryParse('$v') ?? 0).abs() / 100).toStringAsFixed(2)}';
-String pretty(String s) => s
+/// A readable label for an API key or value (`dueAt` -> `due At`), in the
+/// chosen language when the dictionary knows it.
+String pretty(String s) => tr(s
     .replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}')
-    .replaceAll('_', ' ');
+    .replaceAll('_', ' '));
 String day(DateTime value) => value.toIso8601String().substring(0, 10);
 String when(dynamic value) {
   final date = DateTime.tryParse('$value')?.toLocal();
@@ -29,15 +32,15 @@ String when(dynamic value) {
 
 int euroCents(String text) {
   if (!RegExp(r'^\d+(?:[.,]\d{1,2})?$').hasMatch(text.trim())) {
-    throw const FormatException(
-      'Enter a positive amount with up to two decimals.',
+    throw FormatException(
+      tr('Enter a positive amount with up to two decimals.'),
     );
   }
   final parts = text.trim().replaceAll(',', '.').split('.');
   final value =
       int.parse(parts[0]) * 100 +
       (parts.length > 1 ? int.parse(parts[1].padRight(2, '0')) : 0);
-  if (value > 100000000000) throw const FormatException('Amount is too large.');
+  if (value > 100000000000) throw FormatException(tr('Amount is too large.'));
   return value;
 }
 
@@ -109,8 +112,8 @@ class _WorkspaceRemoteState extends State<WorkspaceRemote> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Unable to load',
+              Text(
+                tr('Unable to load'),
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
@@ -118,7 +121,7 @@ class _WorkspaceRemoteState extends State<WorkspaceRemote> {
               TextButton.icon(
                 onPressed: refresh,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
+                label: Text(tr('Retry')),
               ),
             ],
           ),
@@ -130,7 +133,7 @@ class _WorkspaceRemoteState extends State<WorkspaceRemote> {
           Align(
             alignment: Alignment.centerRight,
             child: IconButton(
-              tooltip: 'Refresh',
+              tooltip: tr('Refresh'),
               onPressed: refresh,
               icon: const Icon(Icons.refresh),
             ),
@@ -159,15 +162,15 @@ class WorkspaceMetrics extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      entry.key,
+                      tr(entry.key),
                       style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF777E73),
+                        fontSize: 13.5,
+                        color: Color(0xFF5C5F55),
                       ),
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      entry.value,
+                      tr(entry.value),
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w600,
@@ -219,8 +222,8 @@ class WorkspaceRow extends StatelessWidget {
                   Text(
                     subtitle!,
                     style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF737A70),
+                      fontSize: 14.5,
+                      color: Color(0xFF5C5F55),
                       height: 1.5,
                     ),
                   ),
@@ -338,7 +341,7 @@ class _EntryDialogState extends State<_EntryDialog> {
                               .map(
                                 (v) => DropdownMenuItem(
                                   value: v,
-                                  child: Text(f.labels?[v] ?? pretty(v)),
+                                  child: Text(f.labels?[v] != null ? tr(f.labels![v]!) : pretty(v)),
                                 ),
                               )
                               .toList(),
@@ -347,7 +350,7 @@ class _EntryDialogState extends State<_EntryDialog> {
                               : (v) => values[f.key]!.text = v ?? '',
                           validator: (v) =>
                               f.required && (v == null || v.isEmpty)
-                              ? 'Choose ${f.label.toLowerCase()}'
+                              ? trArgs('Choose {0}', [f.label.toLowerCase()])
                               : null,
                         )
                       : TextFormField(
@@ -406,20 +409,20 @@ class _EntryDialogState extends State<_EntryDialog> {
                           decoration: InputDecoration(labelText: f.label),
                           validator: (v) {
                             if (f.required && (v ?? '').trim().isEmpty) {
-                              return 'Required';
+                              return tr('Required');
                             }
                             if ((v ?? '').isNotEmpty &&
                                 f.type == 'email' &&
                                 !RegExp(
                                   r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
                                 ).hasMatch(v!)) {
-                              return 'Enter a valid email';
+                              return tr('Enter a valid email');
                             }
                             if ((v ?? '').isNotEmpty && f.type == 'money') {
                               try {
                                 euroCents(v!);
                               } catch (_) {
-                                return 'Enter a valid amount';
+                                return tr('Enter a valid amount');
                               }
                             }
                             return null;
@@ -439,11 +442,11 @@ class _EntryDialogState extends State<_EntryDialog> {
     actions: [
       TextButton(
         onPressed: busy ? null : () => Navigator.pop(context, false),
-        child: const Text('Cancel'),
+        child: Text(tr('Cancel')),
       ),
       FilledButton(
         onPressed: busy ? null : submit,
-        child: Text(busy ? 'Saving?' : 'Save'),
+        child: Text(busy ? tr('Saving?') : tr('Save')),
       ),
     ],
   );
@@ -462,11 +465,11 @@ Future<bool> workspaceConfirm(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirm'),
+            child: Text(tr('Confirm')),
           ),
         ],
       ),

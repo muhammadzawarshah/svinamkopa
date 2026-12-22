@@ -45,7 +45,9 @@ export class PartnerCreditsService {
       const [totals] = await manager.query(`SELECT COUNT(*) FILTER (WHERE reason='referral')::int AS referrals,
         COUNT(*) FILTER (WHERE reason='wedding')::int AS "creditsUsed" FROM organizer_credit_history WHERE "organizationId"=$1`, [organizationId]);
       const unlimited = await this.unlimited(manager, organizationId);
-      return { balance, unlimited, initialCredits: INITIAL_WEDDING_CREDITS, ...totals, canCreateWedding: (unlimited || balance > 0) && status === TenantStatus.Active, history };
+      // Weddings on an unlimited plan spend no credit, so count the weddings themselves.
+      const [{ weddings }] = await manager.query('SELECT COUNT(*)::int AS weddings FROM tenants WHERE "organizationId"=$1', [organizationId]);
+      return { balance, unlimited, weddings, initialCredits: INITIAL_WEDDING_CREDITS, ...totals, canCreateWedding: (unlimited || balance > 0) && status === TenantStatus.Active, history };
     });
   }
 

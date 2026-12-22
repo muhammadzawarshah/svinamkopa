@@ -420,6 +420,55 @@ export class BillingService implements OnModuleInit {
     };
   }
 
+  /**
+   * Public return-page confirmation for mobile buyers (iOS Safari / Android Chrome)
+   * who paid from the mobile app and have no web session in their phone browser.
+   * Always verifies directly with Stripe/PayPal using the server-side providerRef
+   * and returns only the non-sensitive payment status + plan key.
+   */
+  async confirmSubscriptionPublic(subscriptionId: string, orderId?: string) {
+    const payment = await this.payments.findOne({ where: { subscriptionId } });
+    if (!payment) throw new NotFoundException('That checkout could not be found');
+
+    if (payment.status !== PaymentStatus.Paid && payment.provider === PaymentProvider.PayPal) {
+      const ref = orderId || payment.providerRef;
+      if (ref === payment.providerRef) {
+        try {
+          const result = await this.paypal.captureOrder(ref);
+          if (result.completed && result.subscriptionId === subscriptionId) {
+            await this.confirm(payment.providerRef, {
+              payerEmail: result.payerEmail,
+              providerPaymentRef: result.captureId,
+            });
+          }
+        } catch (error) {
+          this.logger.warn(`Public PayPal capture for ${payment.providerRef}: ${String(error)}`);
+        }
+      }
+    }
+
+    if (payment.status !== PaymentStatus.Paid && payment.provider === PaymentProvider.Stripe) {
+      try {
+        const session = await this.stripe.retrieveCheckoutSession(payment.providerRef);
+        if (session?.paymentStatus === 'paid' && session.reference === subscriptionId) {
+          await this.confirm(payment.providerRef, {
+            payerEmail: session.payerEmail ?? null,
+            providerPaymentRef: session.paymentIntent,
+          });
+        }
+      } catch (error) {
+        this.logger.warn(`Public Stripe lookup for ${payment.providerRef}: ${String(error)}`);
+      }
+    }
+
+    const current = await this.payments.findOne({ where: { id: payment.id } });
+    return {
+      status: current?.status ?? PaymentStatus.Pending,
+      planKey: payment.planKey,
+      billingCycle: payment.billingCycle,
+    };
+  }
+
   /** Payment history for one workspace, newest first. */
   listForTenant(tenantId: string) {
     return this.payments.find({ where: { tenantId }, order: { createdAt: 'DESC' }, take: 100 });

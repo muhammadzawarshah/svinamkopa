@@ -46,6 +46,11 @@ export async function ensurePartnerSchema(db: Pick<DataSource, 'query'>) {
     WHERE table_schema=current_schema() AND table_name='organizer_packages' AND column_name='unlimited') AS present`);
   await db.query('ALTER TABLE organizer_packages ADD COLUMN IF NOT EXISTS unlimited boolean NOT NULL DEFAULT false');
   await db.query('ALTER TABLE organizer_packages ADD COLUMN IF NOT EXISTS "referralRate" integer NOT NULL DEFAULT 0 CHECK ("referralRate" BETWEEN 0 AND 10000)');
+  // Yearly billing: its own price (first run: ten months, i.e. two months free) and a cycle per subscription.
+  const [{ yearly }] = await db.query(`SELECT EXISTS (SELECT 1 FROM information_schema.columns
+    WHERE table_schema=current_schema() AND table_name='organizer_packages' AND column_name='yearlyPrice') AS yearly`);
+  await db.query('ALTER TABLE organizer_packages ADD COLUMN IF NOT EXISTS "yearlyPrice" integer CHECK ("yearlyPrice">=50)');
+  if (!yearly) await db.query('UPDATE organizer_packages SET "yearlyPrice"=price*10 WHERE price IS NOT NULL');
   if (!present) {
     // First run only, so later super-admin edits are kept: Studio and Agency are unlimited, Agency earns 20%.
     await db.query(`UPDATE organizer_packages SET unlimited=true WHERE key IN ('studio','agency')`);
@@ -63,6 +68,7 @@ export async function ensurePartnerSchema(db: Pick<DataSource, 'query'>) {
     "providerRef" varchar UNIQUE, "stripeSubscriptionId" varchar UNIQUE,
     "createdAt" timestamptz NOT NULL DEFAULT now(), "updatedAt" timestamptz NOT NULL DEFAULT now()
   )`);
+  await db.query(`ALTER TABLE organizer_subscriptions ADD COLUMN IF NOT EXISTS cycle varchar(8) NOT NULL DEFAULT 'monthly' CHECK (cycle IN ('monthly','yearly'))`);
   await db.query('CREATE INDEX IF NOT EXISTS organizer_subscriptions_org_idx ON organizer_subscriptions ("organizationId", "createdAt")');
   // Only one subscription may be live or awaiting payment per organiser.
   await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS organizer_subscriptions_live_idx ON organizer_subscriptions ("organizationId")

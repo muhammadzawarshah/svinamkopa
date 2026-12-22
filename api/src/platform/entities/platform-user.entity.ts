@@ -36,6 +36,8 @@ export class PlatformUserEntity {
    */
   @Column({ type: 'int', default: 0 }) tokenVersion!: number;
   @Column({ type: 'timestamptz', nullable: true }) lastLoginAt?: Date | null;
+  /** Set once the user dismisses the first-visit free-trial welcome banner/modal. */
+  @Column({ type: 'timestamptz', nullable: true }) trialWelcomeSeenAt?: Date | null;
   @CreateDateColumn() createdAt!: Date;
   @UpdateDateColumn() updatedAt!: Date;
 }

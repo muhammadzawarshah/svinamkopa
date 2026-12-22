@@ -1,3 +1,4 @@
+import { publicPageMetadata } from '@/lib/seo';
 import { LegalDocument } from '@/components/legal/LegalDocument';
 
 const guidelines = [
@@ -116,7 +117,9 @@ const guidelines = [
   },
 ];
 
-export const metadata = { title: "Community Guidelines and Acceptable Use Policy | Svinamkopa" };
+export function generateMetadata() {
+  return publicPageMetadata('community');
+}
 
 export default function CommunityGuidelinesPage() {
   return <LegalDocument kind="community" title="Community Guidelines and Acceptable Use Policy" accent="and Acceptable Use Policy" intro="Guidance for a respectful, welcoming community." sections={guidelines} />;

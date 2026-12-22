@@ -88,7 +88,7 @@ export function LegalDocument({
               </div>
               <div className="policy-meta">
                 <span className="policy-meta-icon"><CalendarDays aria-hidden="true" /></span>
-                <div><span>Last updated</span><time dateTime="2026-06">June 2026</time></div>
+                <div><span>Last updated</span><time dateTime="2026-11">November 2026</time></div>
                 <p>{sections.length} sections<span aria-hidden="true"> &middot; </span>Easy to navigate</p>
               </div>
             </div>

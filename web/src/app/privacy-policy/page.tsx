@@ -1,3 +1,4 @@
+import { publicPageMetadata } from '@/lib/seo';
 import { LegalDocument } from '@/components/legal/LegalDocument';
 
 const sections = [
@@ -93,6 +94,7 @@ const sections = [
     title: '12. Security',
     body: [
       'Passwords are stored only as secure hashes, connections are encrypted with HTTPS, and wedding content is separated so each wedding sees only its own data.',
+      'You are responsible for keeping your password, access codes and wedding links confidential. We are not responsible for access that results from them being shared or leaked from your side, unless it was caused by a failure of our own security.',
     ],
   },
   {
@@ -105,7 +107,9 @@ const sections = [
   },
 ];
 
-export const metadata = { title: 'Privacy Policy | Svinamkopa' };
+export function generateMetadata() {
+  return publicPageMetadata('privacy');
+}
 
 export default function PrivacyPolicyPage() {
   return <LegalDocument kind="privacy" title="Privacy Policy" accent="Policy" intro="How Svinamkopa collects, uses and protects your personal data." sections={sections} />;

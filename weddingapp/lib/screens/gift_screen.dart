@@ -8,6 +8,7 @@ import '../widgets/app_components.dart';
 import '../widgets/media_image.dart';
 import '../widgets/paper_background.dart';
 import '../widgets/wedding_sections.dart';
+import '../l10n/i18n.dart';
 
 /// Send a gift.
 ///
@@ -35,14 +36,14 @@ class _GiftScreenState extends State<GiftScreen> {
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('$label copied ✓')));
+    ).showSnackBar(SnackBar(content: Text(trArgs('{0} copied ✓', [label]))));
   }
 
   void _showLink(String url) {
     if (url.trim().isEmpty) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Open this link: $url')));
+    ).showSnackBar(SnackBar(content: Text(trArgs('Open this link: {0}', [url]))));
   }
 
   @override
@@ -50,7 +51,7 @@ class _GiftScreenState extends State<GiftScreen> {
     return PaperBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('Send a gift')),
+        appBar: AppBar(title: Text(tr('Send a gift'))),
         body: SafeArea(
           top: false,
           child: Column(
@@ -60,11 +61,11 @@ class _GiftScreenState extends State<GiftScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(kGutter, 8, kGutter, 40),
                   children: [
-                    const WeddingPageIntro(
-                      eyebrow: 'WITH OUR THANKS',
-                      title: 'A little love, a lasting wish. 🎁',
+                    WeddingPageIntro(
+                      eyebrow: tr('WITH OUR THANKS'),
+                      title: tr('A little love, a lasting wish. 🎁'),
                       description:
-                          'Your presence means the most. If you would like to send a gift, explore the options chosen by your hosts below.',
+                          tr('Your presence means the most. If you would like to send a gift, explore the options chosen by your hosts below.'),
                       icon: Icons.card_giftcard_rounded,
                     ),
                     const SizedBox(height: 20),
@@ -79,9 +80,9 @@ class _GiftScreenState extends State<GiftScreen> {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 26),
                           child: LinkPanel(
-                            title: 'Gift registry',
+                            title: tr('Gift registry'),
                             description:
-                                'The couple’s registry or wishlist page.',
+                                tr('The couple’s registry or wishlist page.'),
                             url: url,
                             icon: Icons.card_giftcard,
                           ),
@@ -109,11 +110,11 @@ class _GiftScreenState extends State<GiftScreen> {
                                 .where((method) => method.active)
                                 .toList();
                         if (active.isEmpty) {
-                          return const WeddingEmptyState(
-                            title: 'Your presence is a gift',
+                          return WeddingEmptyState(
+                            title: tr('Your presence is a gift'),
                             emoji: '💝',
                             message:
-                                'The hosts have not added any gift options yet.',
+                                tr('The hosts have not added any gift options yet.'),
                             icon: Icons.card_giftcard_outlined,
                           );
                         }
@@ -136,7 +137,7 @@ class _GiftScreenState extends State<GiftScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             if (currencies.length > 1) ...[
-                              const Eyebrow('Choose a currency'),
+                              Eyebrow(tr('Choose a currency')),
                               const SizedBox(height: 10),
                               Wrap(
                                 spacing: 8,
@@ -270,7 +271,7 @@ class _GiftMethodCard extends StatelessWidget {
             ElevatedButton.icon(
               onPressed: () => onOpenLink(method.link),
               icon: const Icon(Icons.open_in_new, size: 18),
-              label: Text('Pay with ${method.currency}'),
+              label: Text(trArgs('Pay with {0}', [method.currency])),
             ),
             const SizedBox(height: 10),
             SelectableText(method.link, style: WeddingType.small),
@@ -291,9 +292,9 @@ class _GiftMethodCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            const Center(
+            Center(
               child: Text(
-                'Scan with your banking app',
+                tr('Scan with your banking app'),
                 style: WeddingType.small,
               ),
             ),
@@ -307,9 +308,9 @@ class _GiftMethodCard extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               child: SelectableText(
                 method.accountDetails,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: WeddingType.sans,
-                  fontSize: 13.5,
+                  fontSize: 15,
                   height: 1.6,
                   color: WeddingColors.ink,
                 ),
@@ -317,9 +318,9 @@ class _GiftMethodCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
-              onPressed: () => onCopy('Account details', method.accountDetails),
+              onPressed: () => onCopy(tr('Account details'), method.accountDetails),
               icon: const Icon(Icons.copy, size: 16),
-              label: const Text('Copy details'),
+              label: Text(tr('Copy details')),
             ),
           ],
         ],

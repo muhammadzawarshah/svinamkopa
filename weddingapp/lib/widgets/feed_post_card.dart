@@ -4,6 +4,7 @@ import '../models/feed_models.dart';
 import '../theme/wedding_theme.dart';
 import 'media_image.dart';
 import 'animated_emoji.dart';
+import '../l10n/i18n.dart';
 
 /// One post in the memories feed — the website's `.card`.
 ///
@@ -66,7 +67,7 @@ class FeedPostCard extends StatelessWidget {
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: FeedTokens.body,
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -77,9 +78,9 @@ class FeedPostCard extends StatelessWidget {
                         children: [
                           Text(
                             postAge(post.createdAt),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: FeedTokens.body,
-                              fontSize: 13,
+                              fontSize: 14.5,
                               color: FeedTokens.txt2,
                             ),
                           ),
@@ -97,9 +98,9 @@ class FeedPostCard extends StatelessWidget {
                                 '· ${eventTitle!}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: FeedTokens.body,
-                                  fontSize: 13,
+                                  fontSize: 14.5,
                                   color: FeedTokens.txt2,
                                 ),
                               ),
@@ -112,7 +113,7 @@ class FeedPostCard extends StatelessWidget {
                 ),
                 if (onMore != null)
                   IconButton(
-                    tooltip: 'More options',
+                    tooltip: tr('More options'),
                     onPressed: onMore,
                     icon: const Icon(
                       Icons.more_horiz_rounded,
@@ -129,7 +130,7 @@ class FeedPostCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Text(
                 caption,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: FeedTokens.body,
                   fontSize: 15,
                   height: 1.4,
@@ -151,7 +152,7 @@ class FeedPostCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text(
                       '${post.reactionCount}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: FeedTokens.body,
                         fontSize: 15,
                         color: FeedTokens.txt2,
@@ -162,9 +163,9 @@ class FeedPostCard extends StatelessWidget {
                   if (post.commentCount > 0)
                     Text(
                       post.commentCount == 1
-                          ? '1 comment'
+                          ? tr('1 comment')
                           : '${post.commentCount} comments',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: FeedTokens.body,
                         fontSize: 15,
                         color: FeedTokens.txt2,
@@ -186,7 +187,7 @@ class FeedPostCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _Action(
-                      label: post.myReaction ?? 'Like',
+                      label: post.myReaction ?? tr('Like'),
                       icon: Icons.favorite_border,
                       emoji: post.myReaction,
                       active: post.myReaction != null,
@@ -196,14 +197,14 @@ class FeedPostCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: _Action(
-                      label: 'Comment',
+                      label: tr('Comment'),
                       icon: Icons.mode_comment_outlined,
                       onTap: onComment,
                     ),
                   ),
                   Expanded(
                     child: _Action(
-                      label: 'Open',
+                      label: tr('Open'),
                       icon: Icons.open_in_full,
                       onTap: () => onOpen(0),
                     ),
@@ -234,8 +235,8 @@ class FeedPostCard extends StatelessWidget {
                     GestureDetector(
                       onTap: onComment,
                       child: Text(
-                        'View all ${post.commentCount} comments',
-                        style: const TextStyle(
+                        trArgs('View all {0} comments', [post.commentCount]),
+                        style: TextStyle(
                           fontFamily: FeedTokens.body,
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -317,7 +318,7 @@ class FeedAvatar extends StatelessWidget {
     Color(0xFF8A6812),
     Color(0xFF9C5B34),
     Color(0xFF5C6B4A),
-    Color(0xFF707366),
+    Color(0xFF5C5F55),
     Color(0xFF4E6470),
     Color(0xFF7A5C2E),
   ];
@@ -388,7 +389,7 @@ class _ReactionBubbles extends StatelessWidget {
                 ),
                 child: Text(
                   shown[index].key,
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: 13.5),
                 ),
               ),
             ),
@@ -482,16 +483,16 @@ class _Comment extends StatelessWidget {
               children: [
                 Text(
                   name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: FeedTokens.body,
-                    fontSize: 13,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w600,
                     color: FeedTokens.txt,
                   ),
                 ),
                 Text(
                   comment.body,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: FeedTokens.body,
                     fontSize: 14,
                     height: 1.4,
@@ -634,7 +635,7 @@ class _Tile extends StatelessWidget {
               child: Center(
                 child: Text(
                   '+$extra',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: FeedTokens.body,
                     fontSize: 38,
                     fontWeight: FontWeight.w600,

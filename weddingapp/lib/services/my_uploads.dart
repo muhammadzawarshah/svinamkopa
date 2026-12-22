@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/i18n.dart';
 
 /// A memory this device uploaded. Stored locally so the uploader can see their
 /// own pending memory before an admin approves it for everyone.
@@ -34,7 +35,7 @@ class MyUpload {
         guestName: j['guestName'] as String? ?? '',
         caption: j['caption'] as String? ?? '',
         fileUrl: j['fileUrl'] as String? ?? '',
-        mediaType: j['mediaType'] as String? ?? 'Photo',
+        mediaType: j['mediaType'] as String? ?? tr('Photo'),
       );
 }
 

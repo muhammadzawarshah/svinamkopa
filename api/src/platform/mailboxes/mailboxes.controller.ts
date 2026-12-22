@@ -4,7 +4,7 @@ import type { Response } from 'express';
 import { PlatformSuperAdminGuard } from '../auth/platform-super-admin.guard';
 import { CurrentUser, type PlatformPrincipal } from '../auth/platform-user.decorator';
 import { MailboxesService } from './mailboxes.service';
-import { MailboxDto, MessageActionDto, SendDto } from './mailboxes.dto';
+import { BulkMessageActionDto, MailboxDto, MessageActionDto, SendDto } from './mailboxes.dto';
 @Controller('platform/admin/mailboxes')
 @UseGuards(PlatformSuperAdminGuard)
 export class MailboxesController {
@@ -31,14 +31,22 @@ export class MailboxesController {
   @Header('Cache-Control', 'no-store')
   @Get(':id/messages/:uid') message(@Param('id', ParseUUIDPipe) id: string, @Param('uid', ParseIntPipe) uid: number, @Query('folder') folder: string, @Query('validity') validity: string, @CurrentUser() user: PlatformPrincipal) { return this.mail.message(id,this.folder(folder),uid,this.validity(validity),user.id); }
   @Header('Cache-Control', 'no-store')
+  @Post(':id/messages/bulk') bulkAction(@Param('id', ParseUUIDPipe) id: string, @Query('folder') folder: string, @Query('validity') validity: string, @Body() dto: BulkMessageActionDto, @CurrentUser() user: PlatformPrincipal) { return this.mail.bulkAction(id, this.folder(folder), this.validity(validity), dto, user.id); }
+  @Header('Cache-Control', 'no-store')
   @Patch(':id/messages/:uid') action(@Param('id', ParseUUIDPipe) id: string, @Param('uid', ParseIntPipe) uid: number, @Query('folder') folder: string, @Query('validity') validity: string, @Body() dto: MessageActionDto, @CurrentUser() user: PlatformPrincipal) { return this.mail.action(id,this.folder(folder),uid,this.validity(validity),dto,user.id); }
   @Header('Cache-Control', 'no-store')
+  @Get(':id/messages/:uid/attachments/:index/preview')
+  attachmentPreview(@Param('id', ParseUUIDPipe) id: string, @Param('uid', ParseIntPipe) uid: number, @Param('index', ParseIntPipe) index: number, @Query('folder') folder: string, @Query('validity') validity: string, @CurrentUser() user: PlatformPrincipal) {
+    return this.mail.attachmentPreview(id, this.folder(folder), uid, this.validity(validity), index, user.id);
+  }
+  @Header('Cache-Control', 'no-store')
   @Get(':id/messages/:uid/attachments/:index')
-  async attachment(@Param('id', ParseUUIDPipe) id: string, @Param('uid', ParseIntPipe) uid: number, @Param('index', ParseIntPipe) index: number, @Query('folder') folder: string, @Query('validity') validity: string, @CurrentUser() user: PlatformPrincipal, @Res() res: Response) {
+  async attachment(@Param('id', ParseUUIDPipe) id: string, @Param('uid', ParseIntPipe) uid: number, @Param('index', ParseIntPipe) index: number, @Query('folder') folder: string, @Query('validity') validity: string, @Query('inline') inline: string | undefined, @CurrentUser() user: PlatformPrincipal, @Res() res: Response) {
     const a = await this.mail.attachment(id,this.folder(folder),uid,this.validity(validity),index,user.id);
+    const safeInline = inline === '1' && /^(application\/pdf|image\/(png|jpeg|gif|webp)|video\/(mp4|webm)|audio\/(mpeg|wav|ogg|mp4)|text\/(plain|csv))$/.test((a.contentType || '').toLowerCase());
     res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
-    res.setHeader('Content-Type','application/octet-stream');
-    res.setHeader('Content-Disposition',`attachment; filename*=UTF-8''${encodeURIComponent(a.filename || 'attachment').replace(/'/g,'%27')}`);
+    res.setHeader('Content-Type', safeInline ? a.contentType : 'application/octet-stream');
+    res.setHeader('Content-Disposition',`${safeInline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(a.filename || 'attachment').replace(/'/g,'%27')}`);
     res.send(a.content);
   }
   private files(files?: Express.Multer.File[]) {

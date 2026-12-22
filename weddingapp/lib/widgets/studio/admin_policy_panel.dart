@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../services/platform_api.dart';
+import '../../l10n/i18n.dart';
 
 class AdminPolicyPanel extends StatefulWidget {
   const AdminPolicyPanel({super.key});
@@ -72,7 +73,7 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
           !gb.isFinite ||
           gb < 0 ||
           gb * 1000000000 > 9007199254740991) {
-        return 'Enter a valid GB allowance';
+        return tr('Enter a valid GB allowance');
       }
       return null;
     }
@@ -90,8 +91,8 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'Unlimited events share one wedding allowance. Blank means undecided; 0 blocks new uploads. Existing data is preserved.',
+                Text(
+                  tr('Unlimited events share one wedding allowance. Blank means undecided; 0 blocks new uploads. Existing data is preserved.'),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -100,8 +101,8 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
                     decimal: true,
                   ),
                   validator: validate,
-                  decoration: const InputDecoration(
-                    labelText: 'Storage per wedding (GB)',
+                  decoration: InputDecoration(
+                    labelText: tr('Storage per wedding (GB)'),
                   ),
                 ),
                 if (plan.key == 'complete')
@@ -111,8 +112,8 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
                       decimal: true,
                     ),
                     validator: validate,
-                    decoration: const InputDecoration(
-                      labelText: 'Free 2-day trial storage (GB)',
+                    decoration: InputDecoration(
+                      labelText: tr('Free 2-day trial storage (GB)'),
                     ),
                   ),
               ],
@@ -122,7 +123,7 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () {
@@ -133,7 +134,7 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
                 });
               }
             },
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -202,27 +203,27 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Send a notification',
+                Text(
+                  tr('Send a notification'),
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
                   initialValue: audience,
-                  decoration: const InputDecoration(labelText: 'Send to'),
-                  items: const [
-                    DropdownMenuItem(value: 'all', child: Text('Everyone')),
+                  decoration: InputDecoration(labelText: tr('Send to')),
+                  items: [
+                    DropdownMenuItem(value: 'all', child: Text(tr('Everyone'))),
                     DropdownMenuItem(
                       value: 'couples',
-                      child: Text('Couples only'),
+                      child: Text(tr('Couples only')),
                     ),
                     DropdownMenuItem(
                       value: 'organizers',
-                      child: Text('Wedding organisers only'),
+                      child: Text(tr('Wedding organisers only')),
                     ),
                     DropdownMenuItem(
                       value: 'email',
-                      child: Text('One account (by email)'),
+                      child: Text(tr('One account (by email)')),
                     ),
                   ],
                   onChanged: (value) =>
@@ -232,21 +233,21 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
                   TextField(
                     controller: email,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Account email',
+                    decoration: InputDecoration(
+                      labelText: tr('Account email'),
                     ),
                   ),
                 TextField(
                   controller: title,
                   maxLength: 80,
-                  decoration: const InputDecoration(labelText: 'Title'),
+                  decoration: InputDecoration(labelText: tr('Title')),
                 ),
                 TextField(
                   controller: body,
                   maxLength: 500,
                   minLines: 3,
                   maxLines: 6,
-                  decoration: const InputDecoration(labelText: 'Message'),
+                  decoration: InputDecoration(labelText: tr('Message')),
                 ),
                 if (error != null)
                   Text(
@@ -259,7 +260,7 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
                 FilledButton.icon(
                   onPressed: busy ? null : send,
                   icon: const Icon(Icons.send_rounded),
-                  label: Text(busy ? 'Sending...' : 'Send now'),
+                  label: Text(busy ? tr('Sending...') : tr('Send now')),
                 ),
               ],
             ),
@@ -273,7 +274,7 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
     if (sent != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Sent to $sent ${sent == 1 ? 'person' : 'people'}.'),
+          content: Text(trArgs('Sent to {0} {1}.', [sent, trPlural(sent, 'person', 'people')])),
         ),
       );
     }
@@ -286,21 +287,21 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
       FilledButton.icon(
         onPressed: _compose,
         icon: const Icon(Icons.campaign_outlined),
-        label: const Text('Send a notification'),
+        label: Text(tr('Send a notification')),
       ),
       const SizedBox(height: 20),
       Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
-              'Wedding date alerts',
+              tr('Wedding date alerts'),
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
           ),
           Text('$_unread unread'),
           IconButton(
             onPressed: _load,
-            tooltip: 'Refresh',
+            tooltip: tr('Refresh'),
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -311,9 +312,9 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
       if (_alerts.isEmpty)
-        const Padding(
+        Padding(
           padding: EdgeInsets.all(12),
-          child: Text('No wedding date changes.'),
+          child: Text(tr('No wedding date changes.')),
         ),
       ..._alerts.map((raw) {
         final alert = raw as Map<String, dynamic>;
@@ -321,11 +322,11 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
           child: ListTile(
             title: Text('${alert['weddingName']}'),
             subtitle: Text(
-              '${alert['oldDate']} to ${alert['newDate'] == '' ? 'Date cleared' : alert['newDate']}\nWedding data preserved.',
+              trArgs('{0} to {1}\nWedding data preserved.', [alert['oldDate'], alert['newDate'] == '' ? 'Date cleared' : alert['newDate']]),
             ),
             trailing: alert['readAt'] == null
                 ? IconButton(
-                    tooltip: 'Mark as read',
+                    tooltip: tr('Mark as read'),
                     onPressed: () => _read(alert['id'] as String),
                     icon: const Icon(Icons.done),
                   )
@@ -334,12 +335,12 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
         );
       }),
       const SizedBox(height: 24),
-      const Text(
-        'Package storage limits',
+      Text(
+        tr('Package storage limits'),
         style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
       ),
-      const Text(
-        'New free trials last 2 days. Set GB limits when the allowances are decided.',
+      Text(
+        tr('New free trials last 2 days. Set GB limits when the allowances are decided.'),
       ),
       ..._plans.map(
         (plan) => Card(
@@ -347,7 +348,7 @@ class _AdminPolicyPanelState extends State<AdminPolicyPanel> {
             title: Text(plan.name),
             subtitle: Text(plan.storageLabel),
             trailing: IconButton(
-              tooltip: 'Edit storage allowance',
+              tooltip: tr('Edit storage allowance'),
               onPressed: () => _edit(plan),
               icon: const Icon(Icons.edit_outlined),
             ),

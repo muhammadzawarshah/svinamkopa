@@ -17,13 +17,36 @@ import { LandingLangProvider, LandingLangToggle, LandingStoreButtons } from '@/c
 import { isLang, LANG_COOKIE, type Lang } from '@/lib/i18n';
 import { applyLandingOverrides, LANDING_COPY, LANDING_DEFAULT_LANG, LANDING_LANG_COOKIE } from '@/lib/landing-i18n';
 import { loadLandingOverrides } from '@/lib/landing-copy-server';
+import { publicPageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
 import '@/styles/landing.css';
 import '@/styles/landing-sage.css';
 import '@/styles/marketing-typography.css';
 
-export const metadata = {
-  title: 'Svinamkopa',
-  description: 'A wedding website and a shared guest memories feed, in one private space.',
+export function generateMetadata() {
+  return publicPageMetadata('home');
+}
+
+/** Tells search engines who runs the site, for the brand panel and sitelinks. */
+const STRUCTURED_DATA = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: `${SITE_URL}/brand/logo.png`,
+      email: 'support@svinamkopa.lv',
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      inLanguage: ['lv', 'en'],
+      publisher: { '@id': `${SITE_URL}/#organization` },
+    },
+  ],
 };
 /** Handwritten face for the "Real Moments" note beside the hero phones. */
 const script = Parisienne({ subsets: ['latin'], weight: '400' });
@@ -75,6 +98,7 @@ export default async function PricingPage() {
   const c = applyLandingOverrides(LANDING_COPY[lang], overrides[lang]);
   return (
     <LandingLangProvider lang={lang} overrides={overrides[lang]}>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
     <SiteLoader label={lang === 'lv' ? 'Ielādē…' : 'Loading…'} />
     {/* The landing page carries its own LV/EN copy, so the site-wide AI translator leaves it alone. */}
     <div className="lp sage-home" id="top" lang={lang} data-no-translate="true">

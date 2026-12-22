@@ -1,4 +1,5 @@
 import '../config/app_config.dart';
+import '../l10n/i18n.dart';
 
 /// The memories feed, as the API assembles it.
 ///
@@ -181,7 +182,7 @@ class FeedResponse {
 /// `displayName` missing → "A guest". Never render an empty string.
 String displayNameOrFallback(String? displayName) {
   final trimmed = (displayName ?? '').trim();
-  return trimmed.isEmpty ? 'A guest' : trimmed;
+  return trimmed.isEmpty ? tr('A guest') : trimmed;
 }
 
 /// A caption that is missing, whitespace-only, or under three characters
@@ -197,13 +198,13 @@ String postAge(String iso, [DateTime? now]) {
   final then = DateTime.tryParse(iso);
   if (then == null) return '';
   final seconds = (now ?? DateTime.now()).difference(then).inSeconds;
-  if (seconds < 60) return 'just now';
+  if (seconds < 60) return tr('just now');
   if (seconds < 3600) return '${seconds ~/ 60}m';
   if (seconds < 86400) return '${seconds ~/ 3600}h';
   if (seconds < 7 * 86400) return '${seconds ~/ 86400}d';
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  final months = [
+    tr('Jan'), tr('Feb'), tr('Mar'), tr('Apr'), tr('May'), tr('Jun'),
+    tr('Jul'), tr('Aug'), tr('Sep'), tr('Oct'), tr('Nov'), tr('Dec'),
   ];
   final utc = then.toUtc();
   return '${utc.day} ${months[utc.month - 1]}';

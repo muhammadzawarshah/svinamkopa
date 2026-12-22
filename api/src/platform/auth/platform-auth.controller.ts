@@ -97,6 +97,13 @@ export class PlatformAuthController {
     return this.auth.me(user.id);
   }
 
+  /** Marks the first-visit free-trial welcome dialog as acknowledged for this account. */
+  @UseGuards(PlatformAuthGuard)
+  @Post('trial-welcome-seen')
+  trialWelcomeSeen(@CurrentUser() user: PlatformPrincipal) {
+    return this.auth.markTrialWelcomeSeen(user.id);
+  }
+
   @UseGuards(PlatformAuthGuard)
   @Throttle({ default: { limit: 5, ttl: 900_000 } })
   @Post('change-password')

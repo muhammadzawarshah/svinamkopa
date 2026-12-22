@@ -48,6 +48,10 @@ export class OrganizationEntity {
   @Column({ type: 'int', nullable: true }) coupleDiscountRate?: number | null;
   /** Suspending an organisation takes every wedding it owns dark with it. */
   @Column({ type: 'varchar', default: TenantStatus.Active }) status!: TenantStatus;
+  /** Start of the organiser's 2-day free evaluation window. */
+  @Column({ type: 'timestamptz', nullable: true }) trialStartedAt?: Date | null;
+  /** End of the organiser's 2-day free evaluation window. */
+  @Column({ type: 'timestamptz', nullable: true }) trialExpiresAt?: Date | null;
   @CreateDateColumn() createdAt!: Date;
   @UpdateDateColumn() updatedAt!: Date;
 }

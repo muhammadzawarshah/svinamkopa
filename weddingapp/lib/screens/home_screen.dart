@@ -27,6 +27,7 @@ import 'studio/studio_landing_screen.dart';
 import 'upload_memories_screen.dart';
 import '../widgets/animated_emoji.dart';
 import '../config/legal_links.dart';
+import '../l10n/i18n.dart';
 
 /// The wedding's front page, as a guest meets it after joining.
 ///
@@ -113,17 +114,17 @@ class _HomeScreenState extends State<HomeScreen> {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(20)),
         ),
-        title: const Text('Transport', style: WeddingType.cardTitle),
+        title: Text(tr('Transport'), style: WeddingType.cardTitle),
         content: Text(
           note.isNotEmpty
               ? note
-              : 'The hosts have not added transport details yet.',
+              : tr('The hosts have not added transport details yet.'),
           style: WeddingType.body,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(tr('Close')),
           ),
         ],
       ),
@@ -158,6 +159,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         overview,
                         _openDestination,
                       ),
+                      onOpenFeeds: AppConfig.canShowTile('Memories')
+                          ? () => _open(const MemoriesScreen())
+                          : null,
                       onBeginJourney: () => _open(const ItineraryScreen()),
                       onTransport: () => _showTransport(overview),
                       onGift: () => _open(const GiftScreen()),
@@ -171,6 +175,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     _SaveTheDateCard(
                       overview: overview,
+                      onOpenFeeds: AppConfig.canShowTile('Memories')
+                          ? () => _open(const MemoriesScreen())
+                          : null,
                       audioPlayer: overview.audioUrl.isEmpty
                           ? null
                           : WeddingAudioPlayer(
@@ -275,38 +282,38 @@ class _HomeScreenState extends State<HomeScreen> {
         _QuickAction(
           icon: Icons.sensors,
           emoji: '🎬',
-          title: 'Live ceremony',
-          text: 'Join from anywhere when the broadcast room opens.',
-          action: 'Open live room',
+          title: tr('Live ceremony'),
+          text: tr('Join from anywhere when the broadcast room opens.'),
+          action: tr('Open live room'),
           onTap: () => _open(const StreamScreen()),
         ),
       if (AppConfig.canShowTile('Send Gift'))
         _QuickAction(
           icon: Icons.card_giftcard,
           emoji: '🎁',
-          title: 'Send a gift',
-          text: 'Send your blessings by link, QR code or bank transfer.',
-          action: 'Gift options',
+          title: tr('Send a gift'),
+          text: tr('Send your blessings by link, QR code or bank transfer.'),
+          action: tr('Gift options'),
           onTap: () => _open(const GiftScreen()),
         ),
       if (AppConfig.canShowTile('Social Feed & Reels'))
         _QuickAction(
           icon: Icons.photo_camera_outlined,
           emoji: '📸',
-          title: 'Share moments',
-          text: 'Upload your photos and videos and be part of our story.',
-          action: 'Open memories',
+          title: tr('Share moments'),
+          text: tr('Upload your photos and videos and be part of our story.'),
+          action: tr('Open memories'),
           onTap: () => _open(const MemoriesScreen()),
         ),
       if (AppConfig.canShowTile('Location'))
         _QuickAction(
           icon: Icons.place_outlined,
           emoji: '🌍',
-          title: 'Find the venue',
+          title: tr('Find the venue'),
           text: venue.isNotEmpty
               ? venue
-              : 'Directions and the address, whenever you need them.',
-          action: 'Open map',
+              : tr('Directions and the address, whenever you need them.'),
+          action: tr('Open map'),
           onTap: () => _open(const LocationScreen()),
         ),
     ];
@@ -376,22 +383,23 @@ String _initials(WeddingOverview overview) {
       .map((name) => name.trim().isEmpty ? '' : name.trim()[0].toUpperCase())
       .where((initial) => initial.isNotEmpty)
       .join(' & ');
-  return initials.isNotEmpty ? initials : 'A & A';
+  return initials.isNotEmpty ? initials : tr('A & A');
 }
 
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
+// A getter, not a field, so the text follows a language switch.
+List<String> get _months => [
+  tr('January'),
+  tr('February'),
+  tr('March'),
+  tr('April'),
+  tr('May'),
+  tr('June'),
+  tr('July'),
+  tr('August'),
+  tr('September'),
+  tr('October'),
+  tr('November'),
+  tr('December'),
 ];
 
 /// "2026-07-18" -> "18 July 2026"; anything unparseable is shown as written.
@@ -412,6 +420,18 @@ int? _daysUntil(String raw) {
     target.day,
   ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
   return left > 0 ? left : null;
+}
+
+bool _isWeddingDatePassed(String raw) {
+  final target = DateTime.tryParse(raw.trim());
+  if (target == null) return false;
+  final today = DateTime.now();
+  final left = DateTime.utc(
+    target.year,
+    target.month,
+    target.day,
+  ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+  return left <= 0;
 }
 
 /// A frosted, translucent surface for controls that sit on the photograph.
@@ -452,6 +472,7 @@ class _CinematicHero extends StatelessWidget {
     required this.onBeginJourney,
     required this.onTransport,
     required this.onGift,
+    this.onOpenFeeds,
     this.liveBanner,
   });
 
@@ -460,11 +481,13 @@ class _CinematicHero extends StatelessWidget {
   final VoidCallback onBeginJourney;
   final VoidCallback onTransport;
   final VoidCallback onGift;
+  final VoidCallback? onOpenFeeds;
   final Widget? liveBanner;
 
-  static const _defaultTagline =
-      'A celebration of two families, one journey, and every guest joining us '
-      'from near and far. 💕';
+  // A getter, not a field, so the text follows a language switch.
+  static String get _defaultTagline =>
+      tr('A celebration of two families, one journey, and every guest joining us '
+      'from near and far. 💕');
 
   static double heightFor(BuildContext context) =>
       math.max(MediaQuery.sizeOf(context).height * 0.86, 620.0);
@@ -477,19 +500,19 @@ class _CinematicHero extends StatelessWidget {
 
     final bride = overview.brideName.trim().isNotEmpty
         ? _titleCase(overview.brideName)
-        : 'Aija';
+        : tr('Aija');
     final groom = overview.groomName.trim().isNotEmpty
         ? _titleCase(overview.groomName)
-        : 'Abhi';
+        : tr('Abhi');
     final eyebrow = overview.heroEyebrow.trim().isNotEmpty
         ? overview.heroEyebrow.trim()
-        : 'Passport Invitation';
+        : tr('Passport Invitation');
     final tagline = overview.heroTagline.trim().isNotEmpty
         ? overview.heroTagline.trim()
         : _defaultTagline;
     final cta = overview.heroCtaLabel.trim().isNotEmpty
         ? overview.heroCtaLabel.trim()
-        : 'Begin the journey';
+        : tr('Begin the journey');
 
     final nameSize = (size.width * 0.15).clamp(46.0, 66.0);
     final nameStyle = TextStyle(
@@ -539,7 +562,7 @@ class _CinematicHero extends StatelessWidget {
                 Expanded(
                   child: Text(
                     _initials(overview),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: WeddingType.serif,
                       fontSize: 21,
                       fontWeight: FontWeight.w600,
@@ -548,11 +571,46 @@ class _CinematicHero extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (onOpenFeeds != null) ...[
+                  _Glass(
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: onOpenFeeds,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.dynamic_feed_rounded,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                tr('Feeds'),
+                                style: WeddingType.button.copyWith(
+                                  fontSize: 13.5,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 _Glass(
                   child: IconButton(
                     onPressed: onMenu,
                     icon: const Icon(Icons.menu, color: Colors.white),
-                    tooltip: 'Menu',
+                    tooltip: tr('Menu'),
                   ),
                 ),
               ],
@@ -589,7 +647,7 @@ class _CinematicHero extends StatelessWidget {
                         eyebrow.toUpperCase(),
                         style: WeddingType.eyebrow.copyWith(
                           color: Colors.white,
-                          fontSize: 10.5,
+                          fontSize: 12,
                         ),
                       ),
                     ],
@@ -632,7 +690,7 @@ class _CinematicHero extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _GlassPill(
-                        label: 'Transport',
+                        label: tr('Transport'),
                         icon: Icons.directions_bus_outlined,
                         onTap: onTransport,
                       ),
@@ -640,7 +698,7 @@ class _CinematicHero extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _GlassPill(
-                        label: 'Send a gift',
+                        label: tr('Send a gift'),
                         icon: Icons.card_giftcard,
                         onTap: onGift,
                       ),
@@ -772,12 +830,12 @@ class _LivePill extends StatelessWidget {
               Flexible(
                 child: Text(
                   title.trim().isNotEmpty
-                      ? 'LIVE · ${title.trim()}'
-                      : 'LIVE NOW · Watch the ceremony',
+                      ? trArgs('LIVE · {0}', [title.trim()])
+                      : tr('LIVE NOW · Watch the ceremony'),
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: WeddingType.sans,
-                    fontSize: 12,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.8,
                     color: Colors.white,
@@ -799,10 +857,15 @@ class _LivePill extends StatelessWidget {
 /// White card pulled up over the photograph's foot: the date, the venue and,
 /// while the day is still ahead, how many days are left.
 class _SaveTheDateCard extends StatelessWidget {
-  const _SaveTheDateCard({required this.overview, this.audioPlayer});
+  const _SaveTheDateCard({
+    required this.overview,
+    this.audioPlayer,
+    this.onOpenFeeds,
+  });
 
   final WeddingOverview overview;
   final Widget? audioPlayer;
+  final VoidCallback? onOpenFeeds;
 
   @override
   Widget build(BuildContext context) {
@@ -811,6 +874,7 @@ class _SaveTheDateCard extends StatelessWidget {
         ? ''
         : overview.venueName.trim();
     final days = rawDate.isEmpty ? null : _daysUntil(rawDate);
+    final datePassed = rawDate.isNotEmpty && _isWeddingDatePassed(rawDate);
 
     return Transform.translate(
       offset: const Offset(0, -44),
@@ -835,17 +899,19 @@ class _SaveTheDateCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   EmojiText(
-                    rawDate.isNotEmpty
-                        ? 'SAVE THE DATE ⏰'
-                        : 'YOU ARE INVITED 💌',
-                    style: WeddingType.eyebrow.copyWith(fontSize: 10),
+                    datePassed && onOpenFeeds != null
+                        ? tr('MEMORIES FEED ✨')
+                        : rawDate.isNotEmpty
+                        ? tr('SAVE THE DATE ⏰')
+                        : tr('YOU ARE INVITED 💌'),
+                    style: WeddingType.eyebrow.copyWith(fontSize: 12),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     rawDate.isNotEmpty
                         ? _prettyDate(rawDate)
-                        : 'Date to be announced',
-                    style: const TextStyle(
+                        : tr('Date to be announced'),
+                    style: TextStyle(
                       fontFamily: WeddingType.serif,
                       fontSize: 22,
                       fontWeight: FontWeight.w600,
@@ -898,7 +964,7 @@ class _SaveTheDateCard extends StatelessWidget {
                   children: [
                     Text(
                       '$days',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: WeddingType.serif,
                         fontSize: 26,
                         fontWeight: FontWeight.w600,
@@ -908,16 +974,59 @@ class _SaveTheDateCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      days == 1 ? 'DAY TO GO' : 'DAYS TO GO',
-                      style: const TextStyle(
+                      days == 1 ? tr('DAY TO GO') : tr('DAYS TO GO'),
+                      style: TextStyle(
                         fontFamily: WeddingType.sans,
-                        fontSize: 7.5,
+                        fontSize: 9,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.1,
                         color: Colors.white,
                       ),
                     ),
                   ],
+                ),
+              ),
+            ] else if (datePassed && onOpenFeeds != null) ...[
+              const SizedBox(width: 8),
+              Material(
+                color: Colors.transparent,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onOpenFeeds,
+                  child: Ink(
+                    width: 78,
+                    height: 78,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [WeddingColors.rose, WeddingColors.roseDeep],
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.dynamic_feed_rounded,
+                          size: 24,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          tr('FEEDS'),
+                          style: TextStyle(
+                            fontFamily: WeddingType.sans,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.1,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ] else
@@ -994,14 +1103,14 @@ class _QuickActions extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Eyebrow('Your wedding passport'),
+          Eyebrow(tr('Your wedding passport')),
           const SizedBox(height: 10),
           Text.rich(
             TextSpan(
               children: [
-                const TextSpan(text: 'Everything you need, '),
+                TextSpan(text: tr('Everything you need, ')),
                 TextSpan(
-                  text: 'in one place. ',
+                  text: tr('in one place. '),
                   style: WeddingType.sectionHeading.copyWith(
                     fontSize: 30,
                     fontStyle: FontStyle.italic,
@@ -1062,7 +1171,7 @@ class _QuickActionCard extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 action.title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: WeddingType.sans,
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -1087,9 +1196,9 @@ class _QuickActionCard extends StatelessWidget {
                     child: Text(
                       action.action,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: WeddingType.sans,
-                        fontSize: 12.5,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: WeddingColors.rose,
                       ),
@@ -1145,8 +1254,8 @@ class _StoryCard extends StatelessWidget {
             color: _blush.withValues(alpha: 0.55),
           ),
           const SizedBox(height: 6),
-          const EmojiText(
-            'The best journeys lead to forever 💍',
+          EmojiText(
+            tr('The best journeys lead to forever 💍'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: WeddingType.serif,
@@ -1156,9 +1265,9 @@ class _StoryCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Your digital passport to the ceremony, celebration, stream, and '
-            'shared memories.',
+          Text(
+            tr('Your digital passport to the ceremony, celebration, stream, and '
+            'shared memories.'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: WeddingType.serif,
@@ -1188,11 +1297,11 @@ class _StoryCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           EmojiText(
-            'Thank you for being part of our story! 💖',
+            tr('Thank you for being part of our story! 💖'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: WeddingType.sans,
-              fontSize: 13,
+              fontSize: 14.5,
               color: Colors.white.withValues(alpha: 0.78),
             ),
           ),
@@ -1243,12 +1352,12 @@ class _UploadCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'YOUR MEMORIES',
+                    tr('YOUR MEMORIES'),
                     style: WeddingType.eyebrow.copyWith(color: _blush),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
-                    'Share your\nperspective',
+                  Text(
+                    tr('Share your\nperspective'),
                     style: TextStyle(
                       fontFamily: WeddingType.serif,
                       fontSize: 32,
@@ -1259,8 +1368,8 @@ class _UploadCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   EmojiText(
-                    'Anything you upload goes to the couple for approval, then '
-                    'joins the gallery and the memories feed. ✨',
+                    tr('Anything you upload goes to the couple for approval, then '
+                    'joins the gallery and the memories feed. ✨'),
                     style: TextStyle(
                       fontFamily: WeddingType.sans,
                       fontSize: 14,
@@ -1290,7 +1399,7 @@ class _UploadCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 10),
                             Text(
-                              'Upload memories',
+                              tr('Upload memories'),
                               style: WeddingType.button.copyWith(
                                 fontSize: 14,
                                 color: WeddingColors.rose,
@@ -1319,38 +1428,38 @@ void _showDestinationsMenu(
   void Function(String destination) onDestination,
 ) {
   // What a guest comes here to do, as a grid.
-  const primary = <({String key, String label, IconData icon})>[
-    (key: 'itinerary', label: 'Itinerary', icon: Icons.event_outlined),
-    (key: 'gallery', label: 'Gallery', icon: Icons.photo_library_outlined),
-    (key: 'memories', label: 'Memories', icon: Icons.dynamic_feed_outlined),
-    (key: 'upload', label: 'Upload', icon: Icons.file_upload_outlined),
-    (key: 'family', label: 'Family', icon: Icons.groups_outlined),
-    (key: 'stream', label: 'Live stream', icon: Icons.sensors),
-    (key: 'gift', label: 'Send a gift', icon: Icons.card_giftcard),
-    (key: 'location', label: 'Venue & map', icon: Icons.place_outlined),
-    (key: 'assistant', label: 'Assistant', icon: Icons.chat_bubble_outline),
+  final primary = <({String key, String label, IconData icon})>[
+    (key: 'itinerary', label: tr('Itinerary'), icon: Icons.event_outlined),
+    (key: 'gallery', label: tr('Gallery'), icon: Icons.photo_library_outlined),
+    (key: 'memories', label: tr('Memories'), icon: Icons.dynamic_feed_outlined),
+    (key: 'upload', label: tr('Upload'), icon: Icons.file_upload_outlined),
+    (key: 'family', label: tr('Family'), icon: Icons.groups_outlined),
+    (key: 'stream', label: tr('Live stream'), icon: Icons.sensors),
+    (key: 'gift', label: tr('Send a gift'), icon: Icons.card_giftcard),
+    (key: 'location', label: tr('Venue & map'), icon: Icons.place_outlined),
+    (key: 'assistant', label: tr('Assistant'), icon: Icons.chat_bubble_outline),
   ];
   // Everything else, quieter, under the grid.
-  const secondary = <({String key, String label, IconData icon})>[
+  final secondary = <({String key, String label, IconData icon})>[
     // The way back out to the product, for a guest who wants one of their own.
     (
       key: 'studio',
-      label: 'About Svinamkopa',
+      label: tr('About Svinamkopa'),
       icon: Icons.storefront_outlined,
     ),
     (
       key: 'admin',
-      label: 'Admin dashboard',
+      label: tr('Admin dashboard'),
       icon: Icons.admin_panel_settings_outlined,
     ),
   ];
 
   final bride = overview.brideName.trim().isNotEmpty
       ? _titleCase(overview.brideName)
-      : 'Aija';
+      : tr('Aija');
   final groom = overview.groomName.trim().isNotEmpty
       ? _titleCase(overview.groomName)
-      : 'Abhi';
+      : tr('Abhi');
 
   showModalBottomSheet<void>(
     context: context,
@@ -1422,7 +1531,7 @@ void _showDestinationsMenu(
                         child: Text(
                           'MORE',
                           style: WeddingType.eyebrow.copyWith(
-                            fontSize: 10,
+                            fontSize: 12,
                             color: WeddingColors.muted,
                           ),
                         ),
@@ -1512,7 +1621,7 @@ class _MenuHeader extends StatelessWidget {
                 ),
                 child: Text(
                   initials.replaceAll(' ', ''),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: WeddingType.serif,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -1526,9 +1635,9 @@ class _MenuHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     EmojiText(
-                      'YOUR WEDDING PASSPORT ✈️',
+                      tr('YOUR WEDDING PASSPORT ✈️'),
                       style: WeddingType.eyebrow.copyWith(
-                        fontSize: 9.5,
+                        fontSize: 11,
                         color: _blush,
                       ),
                     ),
@@ -1549,7 +1658,7 @@ class _MenuHeader extends StatelessWidget {
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: WeddingType.serif,
                         fontSize: 24,
                         fontWeight: FontWeight.w500,
@@ -1561,7 +1670,7 @@ class _MenuHeader extends StatelessWidget {
               ),
               IconButton(
                 onPressed: onClose,
-                tooltip: 'Close',
+                tooltip: tr('Close'),
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.white.withValues(alpha: 0.12),
                 ),
@@ -1628,9 +1737,9 @@ class _MenuTile extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: WeddingType.sans,
-                  fontSize: 12.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   height: 1.25,
                   color: WeddingColors.ink,
@@ -1677,9 +1786,9 @@ class _MenuRow extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: WeddingType.sans,
-                  fontSize: 13.5,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: WeddingColors.ink,
                 ),

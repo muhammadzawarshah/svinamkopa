@@ -1,10 +1,12 @@
-import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 
 export class UpdateOrganizerPackageDto {
   @IsOptional() @IsString() @Length(1, 80) name?: string;
   @IsOptional() @IsString() @Length(0, 160) tagline?: string;
   @IsOptional() @IsInt() @Min(1) @Max(100000) credits?: number;
   @IsOptional() @IsInt() @Min(50) @Max(100000000) price?: number | null;
+  /** Price for a year, billed yearly; null hides the yearly option. */
+  @IsOptional() @IsInt() @Min(50) @Max(1000000000) yearlyPrice?: number | null;
   @IsOptional() @IsString() @Length(3, 3) currency?: string;
   @IsOptional() @IsBoolean() active?: boolean;
   @IsOptional() @IsBoolean() featured?: boolean;
@@ -15,6 +17,7 @@ export class UpdateOrganizerPackageDto {
 }
 export class BuyOrganizerPackageDto {
   @IsUUID() packageId!: string;
+  @IsOptional() @IsIn(['monthly', 'yearly']) cycle?: 'monthly' | 'yearly';
 }
 export class ConfirmOrganizerPurchaseDto {
   @IsUUID() purchaseId!: string;

@@ -14,6 +14,7 @@ import '../widgets/paper_background.dart';
 import 'media_viewer_screen.dart';
 import 'upload_memories_screen.dart';
 import '../widgets/animated_emoji.dart';
+import '../l10n/i18n.dart';
 
 class MemoriesScreen extends StatefulWidget {
   const MemoriesScreen({this.initialTab = 0, super.key});
@@ -61,18 +62,18 @@ class _MemoriesScreenState extends State<MemoriesScreen>
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          title: const Text('Memories & Feed'),
+          title: Text(tr('Memories & Feed')),
           bottom: TabBar(
             controller: _tabController,
             isScrollable: true,
             indicatorColor: WeddingColors.roseSoft,
             labelColor: WeddingColors.roseSoft,
             unselectedLabelColor: Colors.white70,
-            tabs: const [
-              Tab(icon: Icon(Icons.dynamic_feed), text: 'Feed'),
-              Tab(icon: Icon(Icons.video_library), text: 'Reels'),
-              Tab(icon: Icon(Icons.collections), text: 'Chapters'),
-              Tab(icon: Icon(Icons.person_pin), text: 'My Uploads'),
+            tabs: [
+              Tab(icon: Icon(Icons.dynamic_feed), text: tr('Feed')),
+              Tab(icon: Icon(Icons.video_library), text: tr('Reels')),
+              Tab(icon: Icon(Icons.collections), text: tr('Chapters')),
+              Tab(icon: Icon(Icons.person_pin), text: tr('My Uploads')),
             ],
           ),
         ),
@@ -87,8 +88,8 @@ class _MemoriesScreenState extends State<MemoriesScreen>
           backgroundColor: WeddingColors.rose,
           foregroundColor: WeddingColors.white,
           icon: const Icon(Icons.add_a_photo),
-          label: const Text(
-            'Add Memory',
+          label: Text(
+            tr('Add Memory'),
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
         ),
@@ -192,12 +193,12 @@ class _FeedTabState extends State<_FeedTab> {
           children: [
             ListTile(
               leading: const Icon(Icons.flag_outlined),
-              title: Text('Report $what'),
+              title: Text(trArgs('Report {0}', [what])),
               onTap: () => Navigator.pop(sheet, 'report'),
             ),
             ListTile(
               leading: const Icon(Icons.block),
-              title: Text('Block $author'),
+              title: Text(trArgs('Block {0}', [author])),
               onTap: () => Navigator.pop(sheet, 'block'),
             ),
             const SizedBox(height: 8),
@@ -281,8 +282,8 @@ class _FeedTabState extends State<_FeedTab> {
     if (!mounted) return;
     if (comment == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Your comment could not be posted. Please try again.'),
+        SnackBar(
+          content: Text(tr('Your comment could not be posted. Please try again.')),
         ),
       );
       return;
@@ -303,7 +304,7 @@ class _FeedTabState extends State<_FeedTab> {
     for (final upload in mine) {
       if (upload.guestName.trim().isNotEmpty) return upload.guestName.trim();
     }
-    return ApiService.instance.currentUser?.name ?? 'A guest';
+    return ApiService.instance.currentUser?.name ?? tr('A guest');
   }
 
   Future<void> _addStory(BuildContext context) async {
@@ -337,14 +338,14 @@ class _FeedTabState extends State<_FeedTab> {
           else if (_failed)
             _FeedNotice(
               icon: Icons.cloud_off,
-              title: 'The feed could not be loaded',
-              body: 'Check your connection and pull down to try again.',
+              title: tr('The feed could not be loaded'),
+              body: tr('Check your connection and pull down to try again.'),
             )
           else if (_posts.isEmpty)
             _FeedNotice(
               icon: Icons.photo_library_outlined,
-              title: 'No guest memories yet',
-              body: 'Be the first to share a moment from the wedding. 📸',
+              title: tr('No guest memories yet'),
+              body: tr('Be the first to share a moment from the wedding. 📸'),
             )
           else
             for (final post in _posts)
@@ -404,7 +405,7 @@ class _FeedNotice extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: FeedTokens.display,
               fontSize: 22,
               fontWeight: FontWeight.w600,
@@ -415,9 +416,9 @@ class _FeedNotice extends StatelessWidget {
           EmojiText(
             body,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: FeedTokens.body,
-              fontSize: 13,
+              fontSize: 14.5,
               height: 1.45,
               color: FeedTokens.txt2,
             ),
@@ -463,9 +464,9 @@ class _CommentSheetState extends State<_CommentSheet> {
         children: [
           Text(
             widget.post.commentCount == 1
-                ? '1 comment'
+                ? tr('1 comment')
                 : '${widget.post.commentCount} comments',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: FeedTokens.body,
               fontSize: 15,
               fontWeight: FontWeight.w600,
@@ -495,16 +496,16 @@ class _CommentSheetState extends State<_CommentSheet> {
                             children: [
                               Text(
                                 displayNameOrFallback(comment.displayName),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: FeedTokens.body,
-                                  fontSize: 13,
+                                  fontSize: 14.5,
                                   fontWeight: FontWeight.w600,
                                   color: FeedTokens.txt,
                                 ),
                               ),
                               Text(
                                 comment.body,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: FeedTokens.body,
                                   fontSize: 14,
                                   height: 1.4,
@@ -532,7 +533,7 @@ class _CommentSheetState extends State<_CommentSheet> {
                   minLines: 1,
                   maxLines: 4,
                   decoration: InputDecoration(
-                    hintText: 'Comment as ${widget.guestName}…',
+                    hintText: trArgs('Comment as {0}…', [widget.guestName]),
                     filled: true,
                     fillColor: FeedTokens.hover,
                     border: OutlineInputBorder(
@@ -643,9 +644,9 @@ class _StoryCard extends StatelessWidget {
                     displayNameOrFallback(
                       story.guestName,
                     ).trim().substring(0, 1).toUpperCase(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: FeedTokens.body,
-                      fontSize: 13,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w600,
                       color: FeedTokens.txt,
                     ),
@@ -674,9 +675,9 @@ class _StoryCard extends StatelessWidget {
                   displayNameOrFallback(story.guestName),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: FeedTokens.body,
-                    fontSize: 12.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     height: 1.25,
                     color: FeedTokens.card,
@@ -722,11 +723,11 @@ class _AddStoryCard extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: Text(
-                    'Add story',
+                    tr('Add story'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: FeedTokens.body,
-                      fontSize: 12.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: FeedTokens.txt,
                     ),
@@ -777,8 +778,8 @@ class _ReelsTab extends StatelessWidget {
                     color: WeddingColors.rose,
                   ),
                   const SizedBox(height: 16),
-                  const EmojiText(
-                    'No Wedding Video Reels Yet 🎬',
+                  EmojiText(
+                    tr('No Wedding Video Reels Yet 🎬'),
                     style: TextStyle(
                       fontFamily: FeedTokens.display,
                       fontSize: 22,
@@ -787,12 +788,12 @@ class _ReelsTab extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Guest video uploads will appear here in TikTok/Reels full screen style.',
+                  Text(
+                    tr('Guest video uploads will appear here in TikTok/Reels full screen style.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: FeedTokens.body,
-                      fontSize: 13,
+                      fontSize: 14.5,
                       height: 1.45,
                       color: FeedTokens.txt2,
                     ),
@@ -936,22 +937,22 @@ class _ReelPlayerCardState extends State<_ReelPlayerCard> {
                 ),
                 onPressed: () => setState(() => _liked = !_liked),
               ),
-              const Text(
-                'Like',
-                style: TextStyle(color: Colors.white, fontSize: 12),
+              Text(
+                tr('Like'),
+                style: TextStyle(color: Colors.white, fontSize: 13.5),
               ),
               const SizedBox(height: 16),
               IconButton(
                 icon: const Icon(Icons.share, color: Colors.white, size: 30),
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: EmojiText('Reel link copied! ✅')),
+                    SnackBar(content: EmojiText(tr('Reel link copied! ✅'))),
                   );
                 },
               ),
-              const Text(
-                'Share',
-                style: TextStyle(color: Colors.white, fontSize: 12),
+              Text(
+                tr('Share'),
+                style: TextStyle(color: Colors.white, fontSize: 13.5),
               ),
             ],
           ),
@@ -979,6 +980,8 @@ class _ChaptersTab extends StatefulWidget {
 }
 
 class _ChaptersTabState extends State<_ChaptersTab> {
+  // English values: they filter by the words in each photo's own title and
+  // caption, so only the chip label is translated.
   String _selectedCategory = 'All';
   final List<String> _categories = const [
     'All',
@@ -1002,7 +1005,7 @@ class _ChaptersTabState extends State<_ChaptersTab> {
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(cat),
+                    label: Text(tr(cat)),
                     selected: _selectedCategory == cat,
                     selectedColor: WeddingColors.rose,
                     labelStyle: TextStyle(
@@ -1047,8 +1050,8 @@ class _ChaptersTabState extends State<_ChaptersTab> {
               if (filtered.isEmpty) {
                 return Center(
                   child: Text(
-                    'No photos for $_selectedCategory chapter yet.',
-                    style: const TextStyle(
+                    trArgs('No photos for {0} chapter yet.', [tr(_selectedCategory)]),
+                    style: TextStyle(
                       fontFamily: FeedTokens.body,
                       color: FeedTokens.txt2,
                     ),
@@ -1126,8 +1129,8 @@ class _MyUploadsTab extends StatelessWidget {
                     color: WeddingColors.rose,
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'No Uploads Tracked',
+                  Text(
+                    tr('No Uploads Tracked'),
                     style: TextStyle(
                       fontFamily: FeedTokens.display,
                       fontSize: 22,
@@ -1136,12 +1139,12 @@ class _MyUploadsTab extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Your uploaded wedding photos and videos will appear here along with their moderation status.',
+                  Text(
+                    tr('Your uploaded wedding photos and videos will appear here along with their moderation status.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: FeedTokens.body,
-                      fontSize: 13,
+                      fontSize: 14.5,
                       height: 1.45,
                       color: FeedTokens.txt2,
                     ),
@@ -1168,7 +1171,7 @@ class _MyUploadsTab extends StatelessWidget {
                     ),
                   ),
                   title: Text(item.caption),
-                  subtitle: Text('By ${item.guestName} • ${item.mediaType}'),
+                  subtitle: Text(trArgs('By {0} • {1}', [item.guestName, item.mediaType])),
                   trailing: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -1178,10 +1181,10 @@ class _MyUploadsTab extends StatelessWidget {
                       color: WeddingColors.rose.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Text(
-                      'Pending Approval',
+                    child: Text(
+                      tr('Pending Approval'),
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.bold,
                       ),
                     ),

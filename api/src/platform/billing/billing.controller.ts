@@ -97,6 +97,20 @@ export class BillingController {
   }
 
   /**
+   * Unauthenticated return-page confirmation for mobile browsers (iOS Safari /
+   * Android Chrome) redirected back from Stripe/PayPal after paying from the
+   * native app — avoids the "Sign in to continue" error on the return page.
+   */
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Post('confirm-return')
+  async confirmReturn(@Body() body: { subscriptionId?: string; orderId?: string }) {
+    if (!body?.subscriptionId || !/^[0-9a-f-]{36}$/i.test(body.subscriptionId)) {
+      throw new BadRequestException('Invalid subscription reference');
+    }
+    return this.billing.confirmSubscriptionPublic(body.subscriptionId, body.orderId);
+  }
+
+  /**
    * Stripe's confirmation endpoint. Intentionally unauthenticated — Stripe
    * cannot hold a session — and instead verified by HMAC over the raw body,
    * which is why this handler reads `request.rawBody` rather than a DTO.

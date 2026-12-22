@@ -6,6 +6,7 @@ import '../models/wedding_models.dart';
 import '../services/api_service.dart';
 import '../widgets/app_components.dart';
 import '../widgets/paper_background.dart';
+import '../l10n/i18n.dart';
 
 /// Live stream screen. When the couple is broadcasting (admin toggles "LIVE"
 /// in Wedding settings) and the source is a playable video (HLS .m3u8 / MP4),
@@ -34,7 +35,7 @@ class _StreamScreenState extends State<StreamScreen> {
   Widget build(BuildContext context) {
     return PaperBackground(
       child: AppScaffold(
-        title: 'Live Stream',
+        title: tr('Live Stream'),
         child: FutureBuilder<WeddingOverview>(
           future: _overview,
           builder: (context, snapshot) {
@@ -49,7 +50,7 @@ class _StreamScreenState extends State<StreamScreen> {
             final isLive = info.liveIsActive && url.isNotEmpty;
             final title = info.liveTitle.trim().isNotEmpty
                 ? info.liveTitle.trim()
-                : 'Watch the ceremony live';
+                : tr('Watch the ceremony live');
 
             if (isLive && _isPlayable(url)) {
               return _LivePlayer(url: url, title: title);
@@ -58,25 +59,25 @@ class _StreamScreenState extends State<StreamScreen> {
               return LinkPanel(
                 title: title,
                 description:
-                    'We are live now — tap to open the live stream. 🚨',
+                    tr('We are live now — tap to open the live stream. 🚨'),
                 url: url,
                 icon: Icons.live_tv,
               );
             }
             if (url.isNotEmpty) {
               return LinkPanel(
-                title: 'Live stream',
+                title: tr('Live stream'),
                 description:
-                    'The live stream is not active yet. It will start at ceremony time — check back then.',
+                    tr('The live stream is not active yet. It will start at ceremony time — check back then.'),
                 url: url,
                 icon: Icons.live_tv,
               );
             }
-            return const WeddingEmptyState(
-              title: 'A front-row seat',
+            return WeddingEmptyState(
+              title: tr('A front-row seat'),
               emoji: '🎬',
               message:
-                  'The live stream will appear here once the couple sets it up. Join the celebration from wherever you are.',
+                  tr('The live stream will appear here once the couple sets it up. Join the celebration from wherever you are.'),
               icon: Icons.live_tv_rounded,
             );
           },
@@ -118,7 +119,7 @@ class _LivePlayerState extends State<_LivePlayer> {
           if (!mounted) return;
           setState(
             () => _error =
-                'The live stream could not be loaded. Please try again in a moment.',
+                tr('The live stream could not be loaded. Please try again in a moment.'),
           );
         });
   }
@@ -162,7 +163,7 @@ class _LivePlayerState extends State<_LivePlayer> {
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
-                        fontSize: 12,
+                        fontSize: 13.5,
                       ),
                     ),
                   ],

@@ -3,16 +3,15 @@
 import Image from 'next/image';
 import { WeddingLogo, useWeddingBranding } from '@/components/brand/WeddingLogo';
 import Link from 'next/link';
-import { Download, Menu, Smartphone, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { MEDIA_BASE, resolveMedia } from '@/lib/config';
+import { Menu, X } from 'lucide-react';
+import { useState } from 'react';
+import { IPhoneInstallGuide } from '@/components/IPhoneInstallGuide';
+import { resolveMedia } from '@/lib/config';
+import { PLAY_STORE_URL } from '@/lib/store-links';
 import { useLang } from '@/components/LanguageProvider';
 import { SiteHomeLink } from '@/components/SiteHomeLink';
 import { LangToggle } from '@/components/LangToggle';
 import { useDrawer } from '@/lib/use-drawer';
-
-// Direct Android download served from our own server (see /uploads on the API).
-const APK_URL = `${MEDIA_BASE}/uploads/wedding-app.apk`;
 
 const links = [
   ['nav.itinerary', '#itinerary'],
@@ -23,21 +22,14 @@ const links = [
 ];
 
 export function SiteHeader() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { organizationName, organizationLogo } = useWeddingBranding();
   const [open, setOpen] = useState(false);
-  const [store, setStore] = useState<null | 'play' | 'apple'>(null);
+  const [store, setStore] = useState<null | 'apple'>(null);
 
   // On phones, tablets and small laptops the nav is a drawer from the left —
   // the full row (links, language, both store badges) needs about 1400px.
   useDrawer(open, () => setOpen(false), '(min-width: 1401px)');
-
-  useEffect(() => {
-    if (!store) return;
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setStore(null);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [store]);
 
   return (
     <header className="site-header">
@@ -82,11 +74,11 @@ export function SiteHeader() {
         <Link href="/memories" onClick={() => setOpen(false)}>{t('nav.memories')}</Link>
         <LangToggle />
         <div className="header-stores">
-          <button type="button" className="store-badge" onClick={() => { setStore('play'); setOpen(false); }}>
+          <a className="store-badge" href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
             <GooglePlayIcon />
             <span><small>{t('store.getItOn')}</small><strong>{t('store.googlePlay')}</strong></span>
-          </button>
-          <button type="button" className="store-badge" onClick={() => { setStore('apple'); setOpen(false); }}>
+          </a>
+          <button type="button" className="store-badge" aria-haspopup="dialog" onClick={() => { setStore('apple'); setOpen(false); }}>
             <AppleIcon />
             <span><small>{t('store.downloadOn')}</small><strong>{t('store.appStore')}</strong></span>
           </button>
@@ -94,31 +86,7 @@ export function SiteHeader() {
       </nav>
       <button type="button" className="icon-button menu-button" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen(!open)}><Menu /></button>
 
-      {store && (
-        <div className="store-modal" role="dialog" aria-modal="true" aria-label="Get the app" onClick={() => setStore(null)}>
-          <div className="store-modal-card" onClick={(event) => event.stopPropagation()}>
-            <button className="store-modal-close" aria-label="Close" onClick={() => setStore(null)}><X size={18} /></button>
-            <span className="store-modal-badge">{store === 'play' ? <GooglePlayIcon /> : <AppleIcon />}</span>
-            {store === 'play' ? (
-              <>
-                <h3>{t('store.playSoonTitle')}</h3>
-                <p>{t('store.playSoonBody')}</p>
-                <a className="store-download" href={APK_URL} download="Aija-Abhi-Wedding.apk">
-                  <Download size={18} />{t('store.download')}
-                </a>
-                <small className="store-modal-hint">
-                  <Smartphone size={12} /> {t('store.playHint')}
-                </small>
-              </>
-            ) : (
-              <>
-                <h3>{t('store.appleSoonTitle')}</h3>
-                <p>{t('store.appleSoonBody')}</p>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+      <IPhoneInstallGuide open={store === 'apple'} onClose={() => setStore(null)} lang={lang} />
     </header>
   );
 }

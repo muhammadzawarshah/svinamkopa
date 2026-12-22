@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
+import '../l10n/i18n.dart';
 
 enum UserRole { guest, organizer, superAdmin }
 
@@ -47,7 +48,7 @@ class AdminUser {
   factory AdminUser.fromApi(Map<String, dynamic> json, {required String code}) {
     final label = (json['sub'] as String?)?.trim();
     return AdminUser(
-      name: (label != null && label.isNotEmpty) ? label : 'Wedding Guest',
+      name: (label != null && label.isNotEmpty) ? label : tr('Wedding Guest'),
       role: userRoleFromApi(json['role'] as String?),
       code: code,
     );
@@ -55,7 +56,7 @@ class AdminUser {
 
   /// Restores an identity saved by [GuestSession] on a previous launch.
   factory AdminUser.fromJson(Map<String, dynamic> json) => AdminUser(
-    name: (json['name'] ?? 'Wedding Guest').toString(),
+    name: (json['name'] ?? tr('Wedding Guest')).toString(),
     role: userRoleFromApi(json['role'] as String?),
     code: (json['code'] ?? '').toString(),
   );
@@ -225,9 +226,9 @@ class PaymentMethod {
   String get label {
     if (name.isNotEmpty) return name;
     return switch (type) {
-      'qr' => 'Scan to pay',
-      'account' => 'Bank transfer',
-      _ => 'Pay online',
+      'qr' => tr('Scan to pay'),
+      'account' => tr('Bank transfer'),
+      _ => tr('Pay online'),
     };
   }
 }
@@ -408,7 +409,7 @@ class GuestUpload {
       id: json['id']?.toString() ?? '',
       guestName: json['guestName'] as String? ?? '',
       caption: json['caption'] as String? ?? '',
-      type: mediaType == 'video' ? 'Video' : 'Photo',
+      type: mediaType == 'video' ? tr('Video') : tr('Photo'),
       fileName: json['fileName'] as String? ?? '',
       fileSizeBytes: (json['fileSizeBytes'] as num?)?.toInt() ?? 0,
       status: uploadStatusFromApi(json['status'] as String?),
@@ -471,7 +472,7 @@ class SupportQuestion {
     return SupportQuestion(
       id: json['id']?.toString() ?? '',
       question: json['question'] as String? ?? '',
-      askedBy: json['askedBy'] as String? ?? 'Guest',
+      askedBy: json['askedBy'] as String? ?? tr('Guest'),
       answer: (answer != null && answer.trim().isNotEmpty) ? answer : null,
     );
   }

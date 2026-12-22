@@ -6,6 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/platform_api.dart';
 import '../../widgets/server_settings_dialog.dart';
 import 'studio_dashboard_screen.dart';
+import '../../l10n/i18n.dart';
+import '../../widgets/language_toggle.dart';
 
 enum StudioAuthMode { signup, login }
 
@@ -126,14 +128,14 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       setState(() => _error = null);
       _startTimer(wait);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('A new code is on its way.')),
+        SnackBar(content: Text(tr('A new code is on its way.'))),
       );
     } catch (error) {
       if (mounted) {
         _fail(
           error is StudioException
               ? error.message
-              : 'The code could not be sent.',
+              : tr('The code could not be sent.'),
         );
       }
     }
@@ -155,7 +157,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
     if (_busy) return;
     if (_step == _Step.email) {
       if (!_validEmail()) {
-        _fail('Enter a valid email address');
+        _fail(tr('Enter a valid email address'));
         return;
       }
       _go(_Step.details);
@@ -163,25 +165,25 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
     }
     if ((_step == _Step.code || (_step == _Step.reset && _challenge != null)) &&
         !_validCode()) {
-      _fail('Enter the 6-digit code from the email');
+      _fail(tr('Enter the 6-digit code from the email'));
       return;
     }
     if (_step == _Step.details || _step == _Step.reset) {
       if (_step == _Step.details && _name.text.trim().length < 2) {
-        _fail('Tell us your full name');
+        _fail(tr('Tell us your full name'));
         return;
       }
       if (_step == _Step.details &&
           !RegExp(r'^\+?[\d\s()\-]{7,25}$').hasMatch(_phone.text.trim())) {
-        _fail('Enter a valid contact number');
+        _fail(tr('Enter a valid contact number'));
         return;
       }
       if (_password.text != _confirm.text) {
-        _fail('Passwords do not match');
+        _fail(tr('Passwords do not match'));
         return;
       }
       if (!_validPassword()) {
-        _fail('Use at least 8 characters, with a letter and a number.');
+        _fail(tr('Use at least 8 characters, with a letter and a number.'));
         return;
       }
       if (_step == _Step.details) {
@@ -190,7 +192,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       }
     }
     if (_step == _Step.login && (!_validEmail() || _password.text.isEmpty)) {
-      _fail('Enter your email and password');
+      _fail(tr('Enter your email and password'));
       return;
     }
     setState(() {
@@ -243,14 +245,14 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'Password Updated',
+                    tr('Password Updated'),
                     style: _authText(
                       size: 20,
                     ).copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Your password has been successfully\nupdated.',
+                    tr('Your password has been successfully\nupdated.'),
                     textAlign: TextAlign.center,
                     style: _authText(color: _authMuted),
                   ),
@@ -258,7 +260,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                   TextButton(
                     onPressed: () => Navigator.pop(context),
                     child: Text(
-                      'Back to sign in',
+                      tr('Back to sign in'),
                       style: _authText(size: 14, color: _authCherry),
                     ),
                   ),
@@ -287,6 +289,17 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
         if (challenge == null) {
           _finish();
         } else {
+          if (challenge.rejoined) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  challenge.welcomeBackMessage ??
+                      tr('Welcome back! Thanks for rejoining Svinamkopa.'),
+                ),
+                duration: const Duration(seconds: 5),
+              ),
+            );
+          }
           _awaitCode(challenge, _Step.code);
         }
       }
@@ -295,7 +308,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
         _fail(
           error is StudioException
               ? error.message
-              : 'Something went wrong. Please try again.',
+              : tr('Something went wrong. Please try again.'),
         );
       }
     } finally {
@@ -306,7 +319,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
   Future<void> _sendReset() async {
     if (_busy || _seconds > 0) return;
     if (!_validEmail()) {
-      _fail('Enter a valid email address');
+      _fail(tr('Enter a valid email address'));
       return;
     }
     setState(() {
@@ -326,7 +339,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
         _fail(
           error is StudioException
               ? error.message
-              : 'The reset email could not be sent.',
+              : tr('The reset email could not be sent.'),
         );
       }
     } finally {
@@ -358,11 +371,11 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
         (_step == _Step.code && id == 'code');
     final hint = switch (id) {
       'email' => 'you@example.com',
-      'name' => 'Your full name',
+      'name' => tr('Your full name'),
       'phone' => '+44 7700 900000',
-      'confirm' => 'Enter your password again',
-      'code' => '6-digit code',
-      _ => _step == _Step.login ? 'Your password' : 'Create a strong password',
+      'confirm' => tr('Enter your password again'),
+      'code' => tr('6-digit code'),
+      _ => _step == _Step.login ? tr('Your password') : tr('Create a strong password'),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
@@ -419,7 +432,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
             style: _authText(size: 14),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: _authText(size: 13, color: const Color(0xFF85867E)),
+              hintStyle: _authText(size: 13, color: const Color(0xFF5C5F55)),
               filled: true,
               fillColor: Colors.white,
               contentPadding: const EdgeInsets.symmetric(
@@ -433,8 +446,8 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
               suffixIcon: password
                   ? IconButton(
                       tooltip: (confirm ? _confirmHidden : _hidden)
-                          ? 'Show password'
-                          : 'Hide password',
+                          ? tr('Show password')
+                          : tr('Hide password'),
                       onPressed: _busy
                           ? null
                           : () => setState(() {
@@ -466,9 +479,9 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
       spacing: 14,
       runSpacing: 8,
       children: [
-        _rule('8+ characters', _password.text.length >= 8),
-        _rule('A letter', RegExp(r'[A-Za-z]').hasMatch(_password.text)),
-        _rule('A number', RegExp(r'\d').hasMatch(_password.text)),
+        _rule(tr('8+ characters'), _password.text.length >= 8),
+        _rule(tr('A letter'), RegExp(r'[A-Za-z]').hasMatch(_password.text)),
+        _rule(tr('A number'), RegExp(r'\d').hasMatch(_password.text)),
       ],
     ),
   );
@@ -623,7 +636,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Step $step of 3',
+              trArgs('Step {0} of 3', [step]),
               style: _authText(size: 12, color: _authCherry),
             ),
             const SizedBox(height: 10),
@@ -656,7 +669,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                 ),
               ),
             Semantics(
-              label: 'Step ${i + 1}: ${['Email', 'Details', 'About you'][i]}',
+              label: trArgs('Step {0}: {1}', [i + 1, ['Email', 'Details', 'About you'][i]]),
               selected: i == current,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -688,7 +701,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    ['Email', 'Details', 'About you'][i],
+                    [tr('Email'), tr('Details'), tr('About you')][i],
                     style: _authText(
                       size: 10,
                       color: i == current ? _authCherry : _authMuted,
@@ -730,7 +743,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'Back',
+                tooltip: tr('Back'),
                 onPressed: _busy ? null : _back,
                 style: IconButton.styleFrom(
                   foregroundColor: Colors.white,
@@ -753,6 +766,8 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                   ),
                 ),
               ),
+              const LanguageToggle(light: true),
+              const SizedBox(width: 10),
               const Icon(
                 Icons.favorite_border_rounded,
                 color: Color(0xFFBFC4AE),
@@ -766,7 +781,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
           bottom: 34,
           right: 28,
           child: Text(
-            'YOUR MOMENTS, FOREVER',
+            tr('YOUR MOMENTS, FOREVER'),
             style: _authText(
               size: 9,
               color: const Color(0xFFBFC4AE),
@@ -829,48 +844,48 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
     ].contains(_step);
     final (title, accent, description) = switch (_step) {
       _Step.login => (
-        'Welcome ',
+        tr('Welcome '),
         'back.',
-        'Your favourite moments are waiting. Sign in to your private space.',
+        tr('Your favourite moments are waiting. Sign in to your private space.'),
       ),
       _Step.email => (
-        'Create your\n',
+        tr('Create your\n'),
         'account.',
-        'Start a beautiful new chapter with the people you love.',
+        tr('Start a beautiful new chapter with the people you love.'),
       ),
       _Step.details => (
-        'A little about ',
+        tr('A little about '),
         'you.',
-        'The details that make this space yours.',
+        tr('The details that make this space yours.'),
       ),
       _Step.role => (
-        'Made for your\n',
+        tr('Made for your\n'),
         'celebration.',
-        'Tell us how you will be using Svinamkopa.',
+        tr('Tell us how you will be using Svinamkopa.'),
       ),
       _Step.forgot => (
-        'A fresh ',
+        tr('A fresh '),
         'start.',
-        'Enter your email and we will send you a 6-digit code to reset your password.',
+        tr('Enter your email and we will send you a 6-digit code to reset your password.'),
       ),
       _Step.checkEmail => (
-        'Check your\n',
+        tr('Check your\n'),
         'inbox.',
-        'If an account exists for ${_email.text.trim()}, a reset link will arrive shortly.',
+        trArgs('If an account exists for {0}, a reset link will arrive shortly.', [_email.text.trim()]),
       ),
       _Step.reset => (
-        'Your new\n',
+        tr('Your new\n'),
         'password.',
         _challenge != null
-            ? 'Enter the 6-digit code we sent to ${_challenge!.email}, then choose a new password.'
-            : 'Choose a strong password to keep your memories private.',
+            ? trArgs('Enter the 6-digit code we sent to {0}, then choose a new password.', [_challenge!.email])
+            : tr('Choose a strong password to keep your memories private.'),
       ),
       _Step.code => (
-        'Check your\n',
+        tr('Check your\n'),
         'inbox.',
         _challenge?.purpose == 'signup'
-            ? 'We sent a 6-digit code to ${_challenge?.email ?? 'your email'} to confirm it. It works for ${_challenge?.expiresInMinutes ?? 10} minutes.'
-            : 'For your security, we sent a 6-digit sign-in code to ${_challenge?.email ?? 'your email'}. It works for ${_challenge?.expiresInMinutes ?? 10} minutes.',
+            ? trArgs('We sent a 6-digit code to {0} to confirm it. It works for {1} minutes.', [_challenge?.email ?? 'your email', _challenge?.expiresInMinutes ?? 10])
+            : trArgs('For your security, we sent a 6-digit sign-in code to {0}. It works for {1} minutes.', [_challenge?.email ?? 'your email', _challenge?.expiresInMinutes ?? 10]),
       ),
     };
     return Theme(
@@ -890,7 +905,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
             minimumSize: const Size(48, 48),
             textStyle: const TextStyle(
               fontFamily: 'Karla',
-              fontSize: 12,
+              fontSize: 13.5,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -992,7 +1007,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                   _Step.forgot,
                                 ].contains(_step))
                                   _field(
-                                    'Email address',
+                                    tr('Email address'),
                                     _email,
                                     keyboard: TextInputType.emailAddress,
                                   ),
@@ -1000,16 +1015,16 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                     (_step == _Step.reset &&
                                         _challenge != null))
                                   _field(
-                                    '6-digit code',
+                                    tr('6-digit code'),
                                     _code,
                                     keyboard: TextInputType.number,
                                   ),
                                 if (_step == _Step.login)
-                                  _field('Password', _password, password: true),
+                                  _field(tr('Password'), _password, password: true),
                                 if (_step == _Step.details) ...[
-                                  _field('Full name', _name),
+                                  _field(tr('Full name'), _name),
                                   _field(
-                                    'Contact number',
+                                    tr('Contact number'),
                                     _phone,
                                     keyboard: TextInputType.phone,
                                   ),
@@ -1018,14 +1033,14 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                     _step == _Step.reset) ...[
                                   _field(
                                     _step == _Step.reset
-                                        ? 'New password'
-                                        : 'Password',
+                                        ? tr('New password')
+                                        : tr('Password'),
                                     _password,
                                     password: true,
                                   ),
                                   _passwordGuide(),
                                   _field(
-                                    'Confirm password',
+                                    tr('Confirm password'),
                                     _confirm,
                                     password: true,
                                     confirm: true,
@@ -1034,14 +1049,14 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                 if (_step == _Step.role) ...[
                                   _role(
                                     'couple',
-                                    'Our own celebration',
-                                    'A private space for me and my family.',
+                                    tr('Our own celebration'),
+                                    tr('A private space for me and my family.'),
                                     Icons.favorite_border_rounded,
                                   ),
                                   _role(
                                     'organizer',
-                                    'Planning for someone',
-                                    'Create and manage a celebration for a client.',
+                                    tr('Planning for someone'),
+                                    tr('Create and manage a celebration for a client.'),
                                     Icons.event_note_outlined,
                                   ),
                                 ],
@@ -1052,27 +1067,27 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                       onPressed: _busy
                                           ? null
                                           : () => _go(_Step.forgot),
-                                      child: const Text('Forgot password?'),
+                                      child: Text(tr('Forgot password?')),
                                     ),
                                   ),
                                 if (_error != null) _errorNotice(),
                                 const SizedBox(height: 6),
                                 if (_step == _Step.checkEmail) ...[
-                                  _button('Open email app', () async {
+                                  _button(tr('Open email app'), () async {
                                     final opened = await launchUrl(
                                       Uri.parse('mailto:'),
                                     );
                                     if (!opened && mounted) {
                                       _fail(
-                                        'Open your email app to follow the reset link.',
+                                        tr('Open your email app to follow the reset link.'),
                                       );
                                     }
                                   }),
                                   const SizedBox(height: 12),
                                   _button(
                                     _seconds > 0
-                                        ? 'Resend in ${(_seconds ~/ 60).toString().padLeft(2, '0')}:${(_seconds % 60).toString().padLeft(2, '0')}'
-                                        : 'Resend email',
+                                        ? trArgs('Resend in {0}:{1}', [(_seconds ~/ 60).toString().padLeft(2, '0'), (_seconds % 60).toString().padLeft(2, '0')])
+                                        : tr('Resend email'),
                                     _seconds > 0 ? null : _sendReset,
                                     secondary: true,
                                   ),
@@ -1081,18 +1096,18 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                       onPressed: _busy
                                           ? null
                                           : () => _go(_Step.login),
-                                      child: const Text('Back to sign in'),
+                                      child: Text(tr('Back to sign in')),
                                     ),
                                   ),
                                 ] else
                                   _button(
                                     switch (_step) {
-                                      _Step.login => 'Sign in',
-                                      _Step.role => 'Create account',
-                                      _Step.forgot => 'Send reset code',
-                                      _Step.reset => 'Save new password',
-                                      _Step.code => 'Verify',
-                                      _ => 'Continue',
+                                      _Step.login => tr('Sign in'),
+                                      _Step.role => tr('Create account'),
+                                      _Step.forgot => tr('Send reset code'),
+                                      _Step.reset => tr('Save new password'),
+                                      _Step.code => tr('Verify'),
+                                      _ => tr('Continue'),
                                     },
                                     _step == _Step.forgot
                                         ? _sendReset
@@ -1108,8 +1123,8 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                           : _resendCode,
                                       child: Text(
                                         _seconds > 0
-                                            ? 'Send a new code in ${_seconds}s'
-                                            : 'Send a new code',
+                                            ? trArgs('Send a new code in {0}s', [_seconds])
+                                            : tr('Send a new code'),
                                       ),
                                     ),
                                   ),
@@ -1126,8 +1141,8 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                             ),
                                       child: Text(
                                         _step == _Step.login
-                                            ? 'New here? Create an account'
-                                            : 'Already have an account? Sign in',
+                                            ? tr('New here? Create an account')
+                                            : tr('Already have an account? Sign in'),
                                         textAlign: TextAlign.center,
                                       ),
                                     ),
@@ -1138,8 +1153,8 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                     child: TextButton(
                                       onPressed: () =>
                                           showServerSettingsDialog(context),
-                                      child: const Text(
-                                        'Need help connecting?',
+                                      child: Text(
+                                        tr('Need help connecting?'),
                                       ),
                                     ),
                                   ),
@@ -1157,7 +1172,7 @@ class _StudioAuthScreenState extends State<StudioAuthScreen> {
                                     const SizedBox(width: 7),
                                     Flexible(
                                       child: Text(
-                                        'Your memories. Your private space.',
+                                        tr('Your memories. Your private space.'),
                                         textAlign: TextAlign.center,
                                         style: _authText(
                                           size: 10,
@@ -1188,7 +1203,7 @@ const _authCherry = Color(0xFF7C8069);
 const _authWine = Color(0xFF3E4832);
 const _authIvory = Color(0xFFFCFAF6);
 const _authInk = Color(0xFF555C4C);
-const _authMuted = Color(0xFF797B73);
+const _authMuted = Color(0xFF5C5F55);
 const _authLine = Color(0xFFE5E1D8);
 
 TextStyle _authText({

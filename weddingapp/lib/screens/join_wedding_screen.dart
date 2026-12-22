@@ -8,6 +8,7 @@ import '../widgets/studio/studio_home_widgets.dart';
 import '../widgets/wedding_access_widgets.dart';
 import '../widgets/server_settings_dialog.dart';
 import 'login_screen.dart';
+import '../l10n/i18n.dart';
 
 /// The first thing a guest sees on a fresh install: which wedding is this?
 ///
@@ -32,7 +33,7 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
     final code = _codeController.text.trim();
     if (code.isEmpty) {
       setState(
-        () => _errorText = 'Enter the wedding code from your invitation.',
+        () => _errorText = tr('Enter the wedding code from your invitation.'),
       );
       return;
     }
@@ -50,8 +51,8 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
       setState(() {
         _loading = false;
         _errorText = AppConfig.backendOnline.value
-            ? 'No wedding found with that code. Check the invitation.'
-            : 'Cannot reach the server. Check your connection and try again.';
+            ? tr('No wedding found with that code. Check the invitation.')
+            : tr('Cannot reach the server. Check your connection and try again.');
       });
       return;
     }
@@ -100,10 +101,10 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
       if (!didPop && !_loading) _back();
     },
     child: WeddingAccessShell(
-      title: 'Which\n',
+      title: tr('Which\n'),
       accent: 'wedding?',
       description:
-          'Enter the wedding code on your invitation. We will take you to the right celebration.',
+          tr('Enter the wedding code on your invitation. We will take you to the right celebration.'),
       onBack: _back,
       busy: _loading,
       child: Column(
@@ -129,21 +130,21 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Wedding code',
+                            tr('Wedding code'),
                             style: TextStyle(
                               fontFamily: 'Karla',
-                              fontSize: 13,
+                              fontSize: 14.5,
                               fontWeight: FontWeight.w600,
                               color: HomeColors.ink,
                             ),
                           ),
                           SizedBox(height: 3),
-                          Text('From your invitation', style: HomeTheme.small),
+                          Text(tr('From your invitation'), style: HomeTheme.small),
                         ],
                       ),
                     ),
@@ -166,9 +167,9 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
                     color: HomeColors.ink,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'e.g. sara-bilal',
+                    hintText: tr('e.g. sara-bilal'),
                     hintStyle: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w400,
                       color: Color(0xFF93997B),
                     ),
@@ -198,7 +199,7 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
                 if (_errorText != null) AccessError(_errorText!),
                 const SizedBox(height: 20),
                 AccessButton(
-                  label: 'Find my wedding',
+                  label: tr('Find my wedding'),
                   busy: _loading,
                   onPressed: _join,
                 ),
@@ -212,7 +213,7 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
               color: HomeColors.blush,
               borderRadius: BorderRadius.circular(15),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
@@ -226,7 +227,7 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
                 SizedBox(width: 11),
                 Expanded(
                   child: Text(
-                    'Look for the code on your invitation, or ask your hosts to send it again.',
+                    tr('Look for the code on your invitation, or ask your hosts to send it again.'),
                     style: HomeTheme.small,
                   ),
                 ),
@@ -240,7 +241,7 @@ class _JoinWeddingScreenState extends State<JoinWeddingScreen> {
                 ? null
                 : () => showServerSettingsDialog(context),
             icon: const Icon(Icons.tune_rounded, size: 15),
-            label: const Text('Connection settings'),
+            label: Text(tr('Connection settings')),
           ),
         ],
       ),

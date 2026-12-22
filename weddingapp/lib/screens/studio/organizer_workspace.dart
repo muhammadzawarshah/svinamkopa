@@ -1,12 +1,14 @@
 import 'package:file_picker/file_picker.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_config.dart';
 import '../../config/studio_session.dart';
 import '../../widgets/workspace_ui.dart';
+import '../../l10n/i18n.dart';
+import '../../widgets/studio/organizer_plans.dart';
 
 /// Preserve a request reference on network retries; edited values get a new one.
 class WorkspaceAttempt {
@@ -39,7 +41,7 @@ class OrganizerBudgetView extends StatelessWidget {
             'Overpaid': money(summary['overpaid']),
           }),
           if (rows(data, 'weddings').isEmpty)
-            const WorkspaceEmpty('Create a wedding to set its budget.'),
+            WorkspaceEmpty(tr('Create a wedding to set its budget.')),
           for (final wedding in rows(data, 'weddings'))
             WorkspaceCard(
               child: Column(
@@ -55,7 +57,7 @@ class OrganizerBudgetView extends StatelessWidget {
                   const SizedBox(height: 14),
                   WorkspaceMetrics({
                     'Budget': wedding['total'] == null
-                        ? 'Not set'
+                        ? tr('Not set')
                         : money(wedding['total']),
                     'Received': money(wedding['paid']),
                     'Remaining': wedding['total'] == null
@@ -71,12 +73,12 @@ class OrganizerBudgetView extends StatelessWidget {
                         onPressed: () => workspaceForm(
                           context,
                           title: wedding['total'] == null
-                              ? 'Set budget'
-                              : 'Edit budget',
+                              ? tr('Set budget')
+                              : tr('Edit budget'),
                           fields: [
                             EntryField(
                               'total',
-                              'Total budget (EUR)',
+                              tr('Total budget (EUR)'),
                               value: wedding['total'] == null
                                   ? ''
                                   : ((wedding['total'] as num) / 100)
@@ -99,8 +101,8 @@ class OrganizerBudgetView extends StatelessWidget {
                         icon: const Icon(Icons.edit_outlined),
                         label: Text(
                           wedding['total'] == null
-                              ? 'Set budget'
-                              : 'Edit budget',
+                              ? tr('Set budget')
+                              : tr('Edit budget'),
                         ),
                       ),
                       FilledButton.icon(
@@ -110,28 +112,28 @@ class OrganizerBudgetView extends StatelessWidget {
                                 final attempt = WorkspaceAttempt();
                                 workspaceForm(
                                   context,
-                                  title: 'Record payment',
+                                  title: tr('Record payment'),
                                   fields: [
-                                    const EntryField(
+                                    EntryField(
                                       'kind',
-                                      'Entry type',
+                                      tr('Entry type'),
                                       value: 'payment',
                                       options: ['payment', 'refund'],
                                     ),
-                                    const EntryField(
+                                    EntryField(
                                       'amount',
-                                      'Amount (EUR)',
+                                      tr('Amount (EUR)'),
                                       type: 'money',
                                     ),
                                     EntryField(
                                       'paidOn',
-                                      'Payment date',
+                                      tr('Payment date'),
                                       value: day(DateTime.now()),
                                       type: 'date',
                                     ),
-                                    const EntryField(
+                                    EntryField(
                                       'method',
-                                      'Method',
+                                      tr('Method'),
                                       value: 'bank',
                                       options: [
                                         'bank',
@@ -140,9 +142,9 @@ class OrganizerBudgetView extends StatelessWidget {
                                         'other',
                                       ],
                                     ),
-                                    const EntryField(
+                                    EntryField(
                                       'note',
-                                      'Note',
+                                      tr('Note'),
                                       required: false,
                                     ),
                                   ],
@@ -152,16 +154,16 @@ class OrganizerBudgetView extends StatelessWidget {
                                       'amount': euroCents(v['amount']!),
                                     };
                                     if (body['amount'] == 0) {
-                                      throw const FormatException(
-                                        'Enter an amount greater than zero.',
+                                      throw FormatException(
+                                        tr('Enter an amount greater than zero.'),
                                       );
                                     }
                                     if (v['paidOn']!.compareTo(
                                           day(DateTime.now().toUtc()),
                                         ) >
                                         0) {
-                                      throw const FormatException(
-                                        'Payment date cannot be in the future.',
+                                      throw FormatException(
+                                        tr('Payment date cannot be in the future.'),
                                       );
                                     }
                                     body['requestId'] = attempt.forPayload(
@@ -177,14 +179,14 @@ class OrganizerBudgetView extends StatelessWidget {
                                 );
                               },
                         icon: const Icon(Icons.add),
-                        label: const Text('Record payment'),
+                        label: Text(tr('Record payment')),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   ExpansionTile(
                     tilePadding: EdgeInsets.zero,
-                    title: const Text('Payment history'),
+                    title: Text(tr('Payment history')),
                     children: [
                       WorkspaceRemote(
                         key: ValueKey('${wedding['id']}-${summary['paid']}'),
@@ -195,7 +197,7 @@ class OrganizerBudgetView extends StatelessWidget {
                         builder: (raw, reload) => Column(
                           children: [
                             if (rows(raw).isEmpty)
-                              const Text('No payments recorded.'),
+                              Text(tr('No payments recorded.')),
                             for (final payment in rows(raw))
                               ListTile(
                                 contentPadding: EdgeInsets.zero,
@@ -208,13 +210,13 @@ class OrganizerBudgetView extends StatelessWidget {
                                 trailing: payment['voidedAt'] != null
                                     ? null
                                     : IconButton(
-                                        tooltip: 'Void payment',
+                                        tooltip: tr('Void payment'),
                                         icon: const Icon(Icons.undo),
                                         onPressed: () async {
                                           if (await workspaceConfirm(
                                                 context,
-                                                'Void payment?',
-                                                'This entry will be excluded from totals. Its audit history is retained.',
+                                                tr('Void payment?'),
+                                                tr('This entry will be excluded from totals. Its audit history is retained.'),
                                               ) &&
                                               context.mounted) {
                                             await workspaceAction(
@@ -262,26 +264,26 @@ class OrganizerMeetingsView extends StatelessWidget {
               final attempt = WorkspaceAttempt();
               workspaceForm(
                 context,
-                title: 'Schedule meeting',
+                title: tr('Schedule meeting'),
                 fields: [
-                  const EntryField('email', 'Invitee email', type: 'email'),
-                  const EntryField('title', 'Meeting title'),
+                  EntryField('email', tr('Invitee email'), type: 'email'),
+                  EntryField('title', tr('Meeting title')),
                   EntryField(
                     'startsAt',
-                    'Meeting time (device local)',
+                    tr('Meeting time (device local)'),
                     value: DateTime.now()
                         .add(const Duration(days: 1))
                         .toIso8601String(),
                     type: 'datetime',
                   ),
-                  const EntryField(
+                  EntryField(
                     'timeZone',
-                    'Email display timezone',
+                    tr('Email display timezone'),
                     value: 'Europe/Riga',
                   ),
-                  const EntryField(
+                  EntryField(
                     'language',
-                    'Email language',
+                    tr('Email language'),
                     value: 'en',
                     options: ['en', 'lv'],
                   ),
@@ -289,8 +291,8 @@ class OrganizerMeetingsView extends StatelessWidget {
                 save: (v) async {
                   final startsAt = DateTime.tryParse(v['startsAt']!);
                   if (startsAt == null || !startsAt.isAfter(DateTime.now())) {
-                    throw const FormatException(
-                      'Choose a future meeting time.',
+                    throw FormatException(
+                      tr('Choose a future meeting time.'),
                     );
                   }
                   final body = <String, dynamic>{
@@ -306,22 +308,22 @@ class OrganizerMeetingsView extends StatelessWidget {
               );
             },
             icon: const Icon(Icons.add),
-            label: const Text('Schedule meeting'),
+            label: Text(tr('Schedule meeting')),
           ),
           const SizedBox(height: 14),
           if (d['emailConfigured'] == false)
-            const WorkspaceRow(
-              title: 'Email delivery is not configured',
+            WorkspaceRow(
+              title: tr('Email delivery is not configured'),
               subtitle:
-                  'Meetings can be saved; email reminders need a configured mail provider.',
+                  tr('Meetings can be saved; email reminders need a configured mail provider.'),
             ),
           if (rows(d, 'meetings').isEmpty)
-            const WorkspaceEmpty('No meetings scheduled.'),
+            WorkspaceEmpty(tr('No meetings scheduled.')),
           for (final m in rows(d, 'meetings'))
             WorkspaceRow(
               title: '${m['title']}',
               subtitle:
-                  '${m['email']}\n${when(m['startsAt'])} (device local)\nEmail timezone: ${m['timeZone']} | ${m['status']}${m['reminderSentAt'] != null ? '\nReminder sent' : ''}',
+                  trArgs('{0}\n{1} (device local)\nEmail timezone: {2} | {3}{4}', [m['email'], when(m['startsAt']), m['timeZone'], m['status'], m['reminderSentAt'] != null ? '\nReminder sent' : '']),
               trailing:
                   m['status'] == 'scheduled' &&
                       (DateTime.tryParse(
@@ -329,13 +331,13 @@ class OrganizerMeetingsView extends StatelessWidget {
                           )?.isAfter(DateTime.now()) ??
                           false)
                   ? IconButton(
-                      tooltip: 'Cancel meeting',
+                      tooltip: tr('Cancel meeting'),
                       icon: const Icon(Icons.event_busy_outlined),
                       onPressed: () async {
                         if (await workspaceConfirm(
                               context,
-                              'Cancel meeting?',
-                              'Cancel this scheduled meeting?',
+                              tr('Cancel meeting?'),
+                              tr('Cancel this scheduled meeting?'),
                             ) &&
                             context.mounted) {
                           await workspaceAction(context, () async {
@@ -369,10 +371,10 @@ List<EntryField> planningFields(String kind, Json data) => [
   EntryField(
     'title',
     kind == 'guest'
-        ? 'Guest name'
+        ? tr('Guest name')
         : kind == 'lead'
-        ? 'Couple / enquiry name'
-        : 'Title',
+        ? tr('Couple / enquiry name')
+        : tr('Title'),
     value: '${data['title'] ?? ''}',
   ),
   if (_planningOptions.containsKey(kind))
@@ -382,7 +384,7 @@ List<EntryField> planningFields(String kind, Json data) => [
           : kind == 'guest'
           ? 'rsvp'
           : 'status',
-      'Status',
+      tr('Status'),
       value:
           '${data[kind == 'lead'
                   ? 'stage'
@@ -394,7 +396,7 @@ List<EntryField> planningFields(String kind, Json data) => [
   if (['task', 'decision'].contains(kind))
     EntryField(
       'description',
-      'Description',
+      tr('Description'),
       value: '${data['description'] ?? ''}',
       type: 'multiline',
       required: false,
@@ -402,28 +404,28 @@ List<EntryField> planningFields(String kind, Json data) => [
   if (kind == 'task')
     EntryField(
       'priority',
-      'Priority',
+      tr('Priority'),
       value: '${data['priority'] ?? 'normal'}',
       options: const ['low', 'normal', 'high'],
     ),
   if (['vendor', 'budget', 'task'].contains(kind))
     EntryField(
       'category',
-      'Category',
+      tr('Category'),
       value: '${data['category'] ?? ''}',
       required: false,
     ),
   if (['vendor', 'guest', 'lead'].contains(kind)) ...[
     EntryField(
       'email',
-      'Email',
+      tr('Email'),
       value: '${data['email'] ?? ''}',
       type: 'email',
       required: false,
     ),
     EntryField(
       'phone',
-      'Phone',
+      tr('Phone'),
       value: '${data['phone'] ?? ''}',
       required: false,
     ),
@@ -431,7 +433,7 @@ List<EntryField> planningFields(String kind, Json data) => [
   if (kind == 'vendor')
     EntryField(
       'contactName',
-      'Contact name',
+      tr('Contact name'),
       value: '${data['contactName'] ?? ''}',
       required: false,
     ),
@@ -453,7 +455,7 @@ List<EntryField> planningFields(String kind, Json data) => [
   if (['budget', 'vendor', 'document', 'lead'].contains(kind)) ...[
     EntryField(
       'currency',
-      'Currency',
+      tr('Currency'),
       value: '${data['currency'] ?? 'EUR'}',
       options: const ['EUR', 'USD', 'GBP', 'PKR'],
     ),
@@ -478,7 +480,7 @@ List<EntryField> planningFields(String kind, Json data) => [
   if (['timeline', 'appointment'].contains(kind)) ...[
     EntryField(
       'startAt',
-      'Starts (device local)',
+      tr('Starts (device local)'),
       value:
           DateTime.tryParse(
             '${data['startAt']}',
@@ -488,7 +490,7 @@ List<EntryField> planningFields(String kind, Json data) => [
     ),
     EntryField(
       'endAt',
-      'Ends (device local)',
+      tr('Ends (device local)'),
       value:
           DateTime.tryParse('${data['endAt']}')?.toLocal().toIso8601String() ??
           '',
@@ -497,7 +499,7 @@ List<EntryField> planningFields(String kind, Json data) => [
     ),
     EntryField(
       'location',
-      'Location',
+      tr('Location'),
       value: '${data['location'] ?? ''}',
       required: false,
     ),
@@ -505,7 +507,7 @@ List<EntryField> planningFields(String kind, Json data) => [
   if (['task', 'vendor', 'budget', 'document', 'decision'].contains(kind))
     EntryField(
       'dueAt',
-      'Due (device local)',
+      tr('Due (device local)'),
       value:
           DateTime.tryParse('${data['dueAt']}')?.toLocal().toIso8601String() ??
           '',
@@ -515,7 +517,7 @@ List<EntryField> planningFields(String kind, Json data) => [
   if (kind == 'lead') ...[
     EntryField(
       'weddingDate',
-      'Wedding date',
+      tr('Wedding date'),
       value:
           DateTime.tryParse(
             '${data['weddingDate']}',
@@ -526,7 +528,7 @@ List<EntryField> planningFields(String kind, Json data) => [
     ),
     EntryField(
       'nextFollowUpAt',
-      'Next follow-up',
+      tr('Next follow-up'),
       value:
           DateTime.tryParse(
             '${data['nextFollowUpAt']}',
@@ -539,19 +541,19 @@ List<EntryField> planningFields(String kind, Json data) => [
   if (kind == 'document') ...[
     EntryField(
       'documentType',
-      'Document type',
+      tr('Document type'),
       value: '${data['documentType'] ?? 'proposal'}',
       options: const ['proposal', 'contract', 'invoice'],
     ),
     EntryField(
       'content',
-      'Content',
+      tr('Content'),
       value: '${data['content'] ?? ''}',
       type: 'multiline',
     ),
     EntryField(
       'invoiceNumber',
-      'Invoice number',
+      tr('Invoice number'),
       value: '${data['invoiceNumber'] ?? ''}',
       required: false,
     ),
@@ -559,7 +561,7 @@ List<EntryField> planningFields(String kind, Json data) => [
   if (!['task', 'decision', 'document'].contains(kind))
     EntryField(
       'notes',
-      'Notes',
+      tr('Notes'),
       value: '${data['notes'] ?? ''}',
       type: 'multiline',
       required: false,
@@ -629,11 +631,11 @@ class _PlanningViewState extends State<PlanningView> {
             DropdownButtonFormField<String>(
               initialValue: tenantId ?? '',
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Wedding'),
+              decoration: InputDecoration(labelText: tr('Wedding')),
               items: [
-                const DropdownMenuItem(
+                DropdownMenuItem(
                   value: '',
-                  child: Text('All assigned weddings'),
+                  child: Text(tr('All assigned weddings')),
                 ),
                 for (final w in weddings)
                   DropdownMenuItem(
@@ -676,8 +678,8 @@ class _PlanningViewState extends State<PlanningView> {
               ),
             const SizedBox(height: 12),
             TextField(
-              decoration: const InputDecoration(
-                labelText: 'Search',
+              decoration: InputDecoration(
+                labelText: tr('Search'),
                 prefixIcon: Icon(Icons.search),
               ),
               onChanged: (v) => setState(() => search = v.toLowerCase()),
@@ -691,13 +693,13 @@ class _PlanningViewState extends State<PlanningView> {
                     : () => _edit(context, null, refresh),
                 icon: const Icon(Icons.add),
                 label: Text(
-                  kind == 'lead' ? 'Add enquiry' : 'Add ${pretty(kind)}',
+                  kind == 'lead' ? tr('Add enquiry') : trArgs('Add {0}', [pretty(kind)]),
                 ),
               ),
             if (kind != 'lead' && tenantId == null && canEdit)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('Choose one wedding to add planning items.'),
+                child: Text(tr('Choose one wedding to add planning items.')),
               ),
             if (kind == 'file' && tenantId != null && canEdit)
               FilledButton.icon(
@@ -711,18 +713,18 @@ class _PlanningViewState extends State<PlanningView> {
                   if (!context.mounted) return;
                   await workspaceForm(
                     context,
-                    title: 'Upload document',
+                    title: tr('Upload document'),
                     fields: [
-                      EntryField('title', 'Title', value: file.name),
-                      const EntryField(
+                      EntryField('title', tr('Title'), value: file.name),
+                      EntryField(
                         'description',
-                        'Description',
+                        tr('Description'),
                         required: false,
                         type: 'multiline',
                       ),
-                      const EntryField(
+                      EntryField(
                         'shared',
-                        'Visibility',
+                        tr('Visibility'),
                         value: 'false',
                         options: ['false', 'true'],
                         labels: {
@@ -740,7 +742,7 @@ class _PlanningViewState extends State<PlanningView> {
                   );
                 }, refresh),
                 icon: const Icon(Icons.upload_file),
-                label: const Text('Upload document'),
+                label: Text(tr('Upload document')),
               ),
             if (kind == 'task' && tenantId != null && canEdit)
               TextButton.icon(
@@ -751,7 +753,7 @@ class _PlanningViewState extends State<PlanningView> {
                   );
                 }, refresh),
                 icon: const Icon(Icons.playlist_add),
-                label: const Text('Add wedding checklist'),
+                label: Text(tr('Add wedding checklist')),
               ),
             const SizedBox(height: 14),
             if (records
@@ -764,7 +766,7 @@ class _PlanningViewState extends State<PlanningView> {
                 )
                 .isEmpty)
               WorkspaceEmpty(
-                'No ${kind == 'lead' ? 'enquiries' : '${pretty(kind)} items'} yet.',
+                trArgs('No {0} yet.', [kind == 'lead' ? 'enquiries' : '${pretty(kind)} items']),
               ),
             for (final r in records.where(
               (r) =>
@@ -775,18 +777,18 @@ class _PlanningViewState extends State<PlanningView> {
             ))
               _record(context, r, canEdit, refresh, d),
             if (d['truncated'] == true)
-              const Text(
-                'Showing the first 2,000 items. Select a wedding to narrow the results.',
+              Text(
+                tr('Showing the first 2,000 items. Select a wedding to narrow the results.'),
               ),
             if (kind == 'guest' && tenantId != null && canEdit)
               OutlinedButton.icon(
                 onPressed: () => workspaceForm(
                   context,
-                  title: 'Import guests CSV',
-                  fields: const [
+                  title: tr('Import guests CSV'),
+                  fields: [
                     EntryField(
                       'csv',
-                      'CSV with name, email, phone columns',
+                      tr('CSV with name, email, phone columns'),
                       type: 'multiline',
                     ),
                   ],
@@ -800,7 +802,7 @@ class _PlanningViewState extends State<PlanningView> {
                   },
                 ),
                 icon: const Icon(Icons.upload_file_outlined),
-                label: const Text('Import guests CSV'),
+                label: Text(tr('Import guests CSV')),
               ),
           ],
         ],
@@ -816,13 +818,13 @@ class _PlanningViewState extends State<PlanningView> {
     final initialShared = record?['shared'] == true;
     await workspaceForm(
       context,
-      title: record == null ? 'Add ${pretty(kind)}' : 'Edit ${pretty(kind)}',
+      title: record == null ? trArgs('Add {0}', [pretty(kind)]) : trArgs('Edit {0}', [pretty(kind)]),
       fields: [
         ...planningFields(kind, data),
         if (kind != 'lead')
           EntryField(
             'visibility',
-            'Visibility',
+            tr('Visibility'),
             value: initialShared ? 'shared' : 'private',
             options: const ['private', 'shared'],
           ),
@@ -840,7 +842,7 @@ class _PlanningViewState extends State<PlanningView> {
           } else if (f.type == 'datetime') {
             final dt = DateTime.tryParse(value);
             if (dt == null) {
-              throw const FormatException('Choose a valid date and time.');
+              throw FormatException(tr('Choose a valid date and time.'));
             }
             clean[f.key] = dt.toUtc().toIso8601String();
           } else {
@@ -917,7 +919,7 @@ class _PlanningViewState extends State<PlanningView> {
                 TextButton.icon(
                   onPressed: () => _edit(context, r, refresh),
                   icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Edit'),
+                  label: Text(tr('Edit')),
                 ),
               if (!edit && ['task', 'decision', 'document'].contains(kind))
                 for (final action
@@ -951,15 +953,15 @@ class _PlanningViewState extends State<PlanningView> {
                       );
                     }
                   }, refresh),
-                  child: const Text('Download'),
+                  child: Text(tr('Download')),
                 ),
               if (edit)
                 TextButton(
                   onPressed: () async {
                     if (await workspaceConfirm(
                           context,
-                          'Delete item?',
-                          'Remove this planning item?',
+                          tr('Delete item?'),
+                          tr('Remove this planning item?'),
                         ) &&
                         context.mounted) {
                       await workspaceAction(context, () async {
@@ -970,7 +972,7 @@ class _PlanningViewState extends State<PlanningView> {
                       }, refresh);
                     }
                   },
-                  child: const Text('Delete'),
+                  child: Text(tr('Delete')),
                 ),
             ],
           ),
@@ -980,7 +982,7 @@ class _PlanningViewState extends State<PlanningView> {
           ).where((s) => s['recordId'] == r['id']))
             Text(
               '${pretty('${response['action']}')} | ${when(response['createdAt'])}',
-              style: const TextStyle(fontSize: 12, color: workspaceGreen),
+              style: const TextStyle(fontSize: 13.5, color: workspaceGreen),
             ),
         ],
       ),
@@ -1056,7 +1058,7 @@ class _PlanningViewState extends State<PlanningView> {
             Row(
               children: [
                 IconButton(
-                  tooltip: 'Previous month',
+                  tooltip: tr('Previous month'),
                   onPressed: () => setState(
                     () => month = DateTime(month.year, month.month - 1),
                   ),
@@ -1070,7 +1072,7 @@ class _PlanningViewState extends State<PlanningView> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Next month',
+                  tooltip: tr('Next month'),
                   onPressed: () => setState(
                     () => month = DateTime(month.year, month.month + 1),
                   ),
@@ -1106,8 +1108,8 @@ class _PlanningViewState extends State<PlanningView> {
                               padding: const EdgeInsets.all(2),
                               child: Tooltip(
                                 message: items.isEmpty
-                                    ? '${day(date)}: No events'
-                                    : '${day(date)}\n${items.map((e) => '${e['type']}: ${e['title']}').join('\n')}',
+                                    ? trArgs('{0}: No events', [day(date)])
+                                    : '${day(date)}\n${items.map((e) => '${tr('${e['type']}')}: ${e['title']}').join('\n')}',
                                 child: InkWell(
                                   borderRadius: BorderRadius.circular(10),
                                   onTap: () => setState(() => selected = date),
@@ -1140,7 +1142,7 @@ class _PlanningViewState extends State<PlanningView> {
                                           Text(
                                             '${items.length}',
                                             style: TextStyle(
-                                              fontSize: 9,
+                                              fontSize: 11,
                                               color: active
                                                   ? Colors.white
                                                   : workspaceGreen,
@@ -1167,7 +1169,7 @@ class _PlanningViewState extends State<PlanningView> {
       ),
       const SizedBox(height: 12),
       if (forDate(selected).isEmpty)
-        const WorkspaceEmpty('No tasks or events on this date.'),
+        WorkspaceEmpty(tr('No tasks or events on this date.')),
       for (final e in forDate(selected))
         WorkspaceRow(
           title: '${e['title']}',
@@ -1190,13 +1192,13 @@ class OrganizerTeamView extends StatelessWidget {
           FilledButton.icon(
             onPressed: () => workspaceForm(
               context,
-              title: 'Invite team member',
-              fields: const [
-                EntryField('email', 'Email', type: 'email'),
-                EntryField('fullName', 'Full name'),
+              title: tr('Invite team member'),
+              fields: [
+                EntryField('email', tr('Email'), type: 'email'),
+                EntryField('fullName', tr('Full name')),
                 EntryField(
                   'jobRole',
-                  'Team role',
+                  tr('Team role'),
                   value: 'wedding_planner',
                   options: [
                     'wedding_planner',
@@ -1214,14 +1216,12 @@ class OrganizerTeamView extends StatelessWidget {
                     context,
                   ).workspace('POST', '/platform/org/staff', body: v),
                 );
-                if (result['inviteUrl'] != null) {
-                  await ClipboardBridge.copy('${result['inviteUrl']}');
-                }
                 refresh();
+                if (context.mounted) await showInviteResult(context, result);
               },
             ),
             icon: const Icon(Icons.person_add_outlined),
-            label: const Text('Invite member'),
+            label: Text(tr('Invite member')),
           ),
           const SizedBox(height: 14),
           for (final member in rows(d, 'members'))
@@ -1243,13 +1243,13 @@ class OrganizerTeamView extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       title: Text('${w['name']}'),
                       trailing: IconButton(
-                        tooltip: 'Remove wedding assignment',
+                        tooltip: tr('Remove wedding assignment'),
                         icon: const Icon(Icons.remove_circle_outline),
                         onPressed: () async {
                           if (await workspaceConfirm(
                                 context,
-                                'Remove assignment?',
-                                'Remove access to ${w['name']}?',
+                                tr('Remove assignment?'),
+                                trArgs('Remove access to {0}?', [w['name']]),
                               ) &&
                               context.mounted) {
                             await workspaceAction(context, () async {
@@ -1268,11 +1268,11 @@ class OrganizerTeamView extends StatelessWidget {
                       OutlinedButton(
                         onPressed: () => workspaceForm(
                           context,
-                          title: 'Assign wedding',
+                          title: tr('Assign wedding'),
                           fields: [
                             EntryField(
                               'weddingId',
-                              'Wedding',
+                              tr('Wedding'),
                               labels: {
                                 for (final w in rows(d, 'availableWeddings'))
                                   '${w['id']}': '${w['name']}',
@@ -1295,14 +1295,14 @@ class OrganizerTeamView extends StatelessWidget {
                             refresh();
                           },
                         ),
-                        child: const Text('Assign wedding'),
+                        child: Text(tr('Assign wedding')),
                       ),
                       TextButton(
                         onPressed: () async {
                           if (await workspaceConfirm(
                                 context,
-                                'Remove team member?',
-                                'Revoke organizer access for this member?',
+                                tr('Remove team member?'),
+                                tr('Revoke organizer access for this member?'),
                               ) &&
                               context.mounted) {
                             await workspaceAction(context, () async {
@@ -1313,7 +1313,7 @@ class OrganizerTeamView extends StatelessWidget {
                             }, refresh);
                           }
                         },
-                        child: const Text('Remove'),
+                        child: Text(tr('Remove')),
                       ),
                     ],
                   ),
@@ -1321,11 +1321,11 @@ class OrganizerTeamView extends StatelessWidget {
               ),
             ),
           if (rows(d, 'members').isEmpty)
-            const WorkspaceEmpty('No team members yet.'),
+            WorkspaceEmpty(tr('No team members yet.')),
           for (final invite in rows(d, 'invites'))
             WorkspaceRow(
               title: '${invite['email']}',
-              subtitle: 'Invitation pending ? ${when(invite['expiresAt'])}',
+              subtitle: trArgs('Invitation pending ? {0}', [when(invite['expiresAt'])]),
             ),
         ],
       );
@@ -1364,12 +1364,12 @@ class OrganizerBrandView extends StatelessWidget {
             FilledButton(
               onPressed: () => workspaceForm(
                 context,
-                title: 'Business details',
+                title: tr('Business details'),
                 fields: [
-                  EntryField('name', 'Business name', value: '${d['name']}'),
+                  EntryField('name', tr('Business name'), value: '${d['name']}'),
                   EntryField(
                     'billingEmail',
-                    'Billing email',
+                    tr('Billing email'),
                     value: '${d['billingEmail'] ?? ''}',
                     type: 'email',
                   ),
@@ -1381,7 +1381,7 @@ class OrganizerBrandView extends StatelessWidget {
                   refresh();
                 },
               ),
-              child: const Text('Edit business'),
+              child: Text(tr('Edit business')),
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
@@ -1400,7 +1400,7 @@ class OrganizerBrandView extends StatelessWidget {
                 }
               }, refresh),
               icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: const Text('Change logo'),
+              label: Text(tr('Change logo')),
             ),
             if (d['logoUrl'] != null)
               TextButton(
@@ -1409,7 +1409,7 @@ class OrganizerBrandView extends StatelessWidget {
                     context,
                   ).workspace('DELETE', '/platform/org/logo');
                 }, refresh),
-                child: const Text('Reset logo'),
+                child: Text(tr('Reset logo')),
               ),
           ] else ...[
             WorkspaceCard(
@@ -1432,7 +1432,7 @@ class OrganizerBrandView extends StatelessWidget {
             FilledButton.icon(
               onPressed: () => workspaceForm(
                 context,
-                title: 'Dashboard colors',
+                title: tr('Dashboard colors'),
                 fields: [
                   for (final e in _colors(d).entries)
                     EntryField(e.key, pretty(e.key), value: e.value),
@@ -1441,8 +1441,8 @@ class OrganizerBrandView extends StatelessWidget {
                   if (v.values.any(
                     (c) => !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(c),
                   )) {
-                    throw const FormatException(
-                      'Use six-digit hex colors, for example #455c48.',
+                    throw FormatException(
+                      tr('Use six-digit hex colors, for example #455c48.'),
                     );
                   }
                   await workspaceApiOf(context).workspace(
@@ -1454,7 +1454,7 @@ class OrganizerBrandView extends StatelessWidget {
                 },
               ),
               icon: const Icon(Icons.palette_outlined),
-              label: const Text('Edit colors'),
+              label: Text(tr('Edit colors')),
             ),
             TextButton(
               onPressed: () => workspaceAction(context, () async {
@@ -1462,7 +1462,7 @@ class OrganizerBrandView extends StatelessWidget {
                   context,
                 ).workspace('DELETE', '/platform/workspace-theme');
               }, refresh),
-              child: const Text('Restore default colors'),
+              child: Text(tr('Restore default colors')),
             ),
           ],
         ],
@@ -1489,67 +1489,44 @@ class OrganizerCreditsView extends StatelessWidget {
       final api = workspaceApiOf(context);
       final result = await Future.wait([
         api.workspace('GET', '/platform/org/partner'),
-        api.workspace('GET', '/organizer-packages'),
         api.workspace('GET', '/organizer-packages/purchases'),
       ]);
-      return {
-        'summary': result[0],
-        'packages': result[1],
-        'purchases': result[2],
-      };
+      return {'summary': result[0], 'purchases': result[1]};
     },
     builder: (raw, refresh) {
       final d = object(raw), s = object(d['summary']);
+      final unlimited = s['unlimited'] == true;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          WorkspaceMetrics({
-            'Available credits': '${s['balance']}',
-            'Weddings created': '${s['creditsUsed']}',
-            'Package rewards': '${s['referrals']}',
-            'Starting credits': '${s['initialCredits']}',
-          }),
-          const WorkspaceRow(
-            title: '1 credit = 1 wedding',
-            subtitle:
-                'Creating a wedding uses one credit. Its first qualifying package purchase returns one credit.',
-          ),
-          for (final p in rows(d['packages']))
-            WorkspaceRow(
-              title: '${p['name']}',
-              subtitle:
-                  '${p['credits']} weddings/month · ${p['price'] == null ? 'Not available' : '${money(p['price'], p['currency'] ?? 'EUR')}/month'}',
-              trailing: p['price'] == null
-                  ? null
-                  : FilledButton(
-                      onPressed: () => workspaceAction(context, () async {
-                        final checkout = object(
-                          await workspaceApiOf(context).workspace(
-                            'POST',
-                            '/organizer-packages/checkout',
-                            body: {'packageId': p['id']},
-                          ),
-                        );
-                        final url = Uri.tryParse('${checkout['redirectUrl']}');
-                        if (url == null || url.scheme != 'https') {
-                          throw const FormatException(
-                            'Secure checkout is unavailable.',
-                          );
-                        }
-                        if (!await launchUrl(
-                          url,
-                          mode: LaunchMode.externalApplication,
-                        )) {
-                          throw const FormatException(
-                            'Could not open checkout.',
-                          );
-                        }
-                      }, refresh),
-                      child: const Text('Subscribe'),
-                    ),
-            ),
-          const Text(
-            'Purchases',
+          WorkspaceMetrics(unlimited
+              ? {
+                  'Weddings': 'Unlimited',
+                  'Weddings created': '${s['weddings'] ?? s['creditsUsed']}',
+                  'Package rewards': '${s['referrals']}',
+                }
+              : {
+                  'Available credits': '${s['balance']}',
+                  'Weddings created': '${s['weddings'] ?? s['creditsUsed']}',
+                  'Package rewards': '${s['referrals']}',
+                  'Starting credits': '${s['initialCredits']}',
+                }),
+          unlimited
+              ? WorkspaceRow(
+                  title: tr('Unlimited weddings'),
+                  subtitle:
+                      tr('Your monthly plan includes unlimited weddings. Creating a wedding uses no credits.'),
+                )
+              : WorkspaceRow(
+                  title: tr('1 credit = 1 wedding'),
+                  subtitle:
+                      tr('Creating a wedding uses one credit. Its first qualifying package purchase returns one credit.'),
+                ),
+          const SizedBox(height: 6),
+          if (AppConfig.externalPurchasesEnabled) const OrganizerPlans(),
+          const SizedBox(height: 18),
+          Text(
+            tr('Purchases'),
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 10),
@@ -1557,7 +1534,7 @@ class OrganizerCreditsView extends StatelessWidget {
             WorkspaceRow(
               title: '${p['packageName']}',
               subtitle:
-                  '${p['credits']} credits ? ${money(p['amount'], p['currency'] ?? 'EUR')}\n${p['status']} | ${when(p['createdAt'])}',
+                  '${p['unlimited'] == true ? tr('Unlimited weddings') : trArgs('{0} credits', [p['credits']])} · ${money(p['amount'], p['currency'] ?? 'EUR')}\n${pretty('${p['status']}')} | ${when(p['createdAt'])}',
               trailing: p['status'] == 'pending'
                   ? TextButton(
                       onPressed: () => workspaceAction(context, () async {
@@ -1567,12 +1544,12 @@ class OrganizerCreditsView extends StatelessWidget {
                           body: {'purchaseId': p['id']},
                         );
                       }, refresh),
-                      child: const Text('Check payment'),
+                      child: Text(tr('Check payment')),
                     )
                   : null,
             ),
-          const Text(
-            'Credit history',
+          Text(
+            tr('Credit history'),
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 10),
@@ -1598,14 +1575,14 @@ class GuestAccessView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           WorkspaceRow(
-            title: 'Wedding guest code',
-            subtitle: account.guestCode ?? 'Guest code is not available.',
+            title: tr('Wedding guest code'),
+            subtitle: account.guestCode ?? tr('Guest code is not available.'),
           ),
           if (account.guestCode != null)
             OutlinedButton.icon(
               onPressed: () => ClipboardBridge.copy('${account.guestCode}'),
               icon: const Icon(Icons.copy),
-              label: const Text('Copy guest code'),
+              label: Text(tr('Copy guest code')),
             ),
           if (account.user.tenantId != null)
             PlanningView(
@@ -1659,7 +1636,7 @@ class WeddingDetailView extends StatelessWidget {
           WorkspaceRow(
             title: '${wedding['name']}',
             subtitle:
-                '${wedding['weddingDate'] ?? 'Date not set'} | ${wedding['status']}\nGuest code: ${data['guestCode'] ?? 'Not available'}',
+                trArgs('{0} | {1}\nGuest code: {2}', [wedding['weddingDate'] ?? 'Date not set', wedding['status'], data['guestCode'] ?? 'Not available']),
           ),
           if (manage)
             Wrap(
@@ -1669,23 +1646,23 @@ class WeddingDetailView extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: () => workspaceForm(
                     context,
-                    title: 'Wedding details',
+                    title: tr('Wedding details'),
                     fields: [
                       EntryField(
                         'name',
-                        'Wedding name',
+                        tr('Wedding name'),
                         value: '${wedding['name']}',
                       ),
                       EntryField(
                         'weddingDate',
-                        'Wedding date',
+                        tr('Wedding date'),
                         value: '${wedding['weddingDate'] ?? ''}',
                         type: 'date',
                         required: false,
                       ),
                       EntryField(
                         'clientEmail',
-                        'Client email',
+                        tr('Client email'),
                         value: '${wedding['clientEmail'] ?? ''}',
                         type: 'email',
                         required: false,
@@ -1704,7 +1681,7 @@ class WeddingDetailView extends StatelessWidget {
                     },
                   ),
                   icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Edit wedding'),
+                  label: Text(tr('Edit wedding')),
                 ),
                 OutlinedButton(
                   onPressed: () async {
@@ -1714,7 +1691,7 @@ class WeddingDetailView extends StatelessWidget {
                     if (await workspaceConfirm(
                           context,
                           '${pretty(action)} wedding?',
-                          'Confirm this change for ${wedding['name']}.',
+                          trArgs('Confirm this change for {0}.', [wedding['name']]),
                         ) &&
                         context.mounted) {
                       await workspaceAction(context, () async {
@@ -1726,26 +1703,26 @@ class WeddingDetailView extends StatelessWidget {
                     }
                   },
                   child: Text(
-                    wedding['status'] == 'archived' ? 'Restore' : 'Archive',
+                    wedding['status'] == 'archived' ? tr('Restore') : tr('Archive'),
                   ),
                 ),
               ],
             ),
           const SizedBox(height: 16),
           ExpansionTile(
-            title: const Text('People & access'),
+            title: Text(tr('People & access')),
             children: [
               if (manage)
                 FilledButton.icon(
                   onPressed: () => workspaceForm(
                     context,
-                    title: 'Invite wedding member',
-                    fields: const [
-                      EntryField('email', 'Email', type: 'email'),
-                      EntryField('fullName', 'Full name', required: false),
+                    title: tr('Invite wedding member'),
+                    fields: [
+                      EntryField('email', tr('Email'), type: 'email'),
+                      EntryField('fullName', tr('Full name'), required: false),
                       EntryField(
                         'access',
-                        'Access',
+                        tr('Access'),
                         value: 'view',
                         options: ['view', 'full'],
                         labels: {
@@ -1770,25 +1747,13 @@ class WeddingDetailView extends StatelessWidget {
                         ),
                       );
                       refresh();
-                      if (context.mounted && result['inviteUrl'] != null) {
-                        await showDialog(
-                          context: context,
-                          builder: (_) => AlertDialog(
-                            title: const Text('Invitation created'),
-                            content: SelectableText('${result['inviteUrl']}'),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context),
-                                child: const Text('Done'),
-                              ),
-                            ],
-                          ),
-                        );
+                      if (context.mounted) {
+                        await showInviteResult(context, result);
                       }
                     },
                   ),
                   icon: const Icon(Icons.person_add_alt),
-                  label: const Text('Invite member'),
+                  label: Text(tr('Invite member')),
                 ),
               for (final member in rows(data, 'members'))
                 WorkspaceRow(
@@ -1801,8 +1766,8 @@ class WeddingDetailView extends StatelessWidget {
                             if (action == 'remove') {
                               if (await workspaceConfirm(
                                     context,
-                                    'Remove wedding access?',
-                                    'Remove access for ${member['email']}?',
+                                    tr('Remove wedding access?'),
+                                    trArgs('Remove access for {0}?', [member['email']]),
                                   ) &&
                                   context.mounted) {
                                 await workspaceAction(context, () async {
@@ -1822,18 +1787,18 @@ class WeddingDetailView extends StatelessWidget {
                               }, refresh);
                             }
                           },
-                          itemBuilder: (_) => const [
+                          itemBuilder: (_) => [
                             PopupMenuItem(
                               value: 'view',
-                              child: Text('View only'),
+                              child: Text(tr('View only')),
                             ),
                             PopupMenuItem(
                               value: 'full',
-                              child: Text('Full wedding access'),
+                              child: Text(tr('Full wedding access')),
                             ),
                             PopupMenuItem(
                               value: 'remove',
-                              child: Text('Remove access'),
+                              child: Text(tr('Remove access')),
                             ),
                           ],
                         )
@@ -1842,16 +1807,16 @@ class WeddingDetailView extends StatelessWidget {
               for (final invite in rows(data, 'invites'))
                 WorkspaceRow(
                   title: '${invite['email']}',
-                  subtitle: 'Invitation pending',
+                  subtitle: tr('Invitation pending'),
                   trailing: manage
                       ? IconButton(
-                          tooltip: 'Revoke invitation',
+                          tooltip: tr('Revoke invitation'),
                           icon: const Icon(Icons.cancel_outlined),
                           onPressed: () async {
                             if (await workspaceConfirm(
                                   context,
-                                  'Revoke invitation?',
-                                  'Cancel this invitation?',
+                                  tr('Revoke invitation?'),
+                                  tr('Cancel this invitation?'),
                                 ) &&
                                 context.mounted) {
                               await workspaceAction(context, () async {
@@ -1872,5 +1837,89 @@ class WeddingDetailView extends StatelessWidget {
         ],
       );
     },
+  );
+}
+
+/// Tells the organiser what happened to an invitation: emailed with its link,
+/// joined straight away (an existing account), or not emailed — then the link
+/// is there to copy or share by WhatsApp, so nobody is left without a way in.
+Future<void> showInviteResult(BuildContext context, Json result) async {
+  final email = '${result['email'] ?? ''}';
+  final url = result['inviteUrl'] == null ? null : '${result['inviteUrl']}';
+  final emailed = result['emailed'] == true;
+  final joined = result['joined'] == true;
+  final String title;
+  final String body;
+  if (joined) {
+    title = tr('Added to the wedding');
+    body = emailed
+        ? trArgs('{0} already has an account, so they were added straight away. We emailed them to let them know.', [email])
+        : trArgs('{0} already has an account, so they were added straight away. They can sign in with that email.', [email]);
+  } else if (emailed) {
+    title = tr('Invitation sent');
+    body = trArgs('We emailed an invitation link to {0}. You can also share the link yourself:', [email]);
+  } else {
+    title = tr('Email could not be sent');
+    body = trArgs('The invitation for {0} is ready, but the email did not go out. Send them this link by WhatsApp or email:', [email]);
+  }
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      icon: Icon(
+        emailed || joined
+            ? Icons.mark_email_read_outlined
+            : Icons.link_rounded,
+        color: workspaceGreen,
+      ),
+      title: Text(title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(body),
+          if (url != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF2F3EE),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: SelectableText(url, style: const TextStyle(fontSize: 14)),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        if (url != null) ...[
+          TextButton.icon(
+            onPressed: () async {
+              await ClipboardBridge.copy(url);
+              if (dialogContext.mounted) {
+                ScaffoldMessenger.maybeOf(dialogContext)?.showSnackBar(
+                  SnackBar(content: Text(tr('Invite link copied'))),
+                );
+              }
+            },
+            icon: const Icon(Icons.copy_rounded, size: 18),
+            label: Text(tr('Copy')),
+          ),
+          TextButton.icon(
+            onPressed: () => SharePlus.instance.share(
+              ShareParams(
+                text: trArgs('You are invited to Svinamkopa: {0}', [url]),
+                subject: tr('Your Svinamkopa invitation'),
+              ),
+            ),
+            icon: const Icon(Icons.ios_share_rounded, size: 18),
+            label: Text(tr('Share')),
+          ),
+        ],
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: Text(tr('Done')),
+        ),
+      ],
+    ),
   );
 }

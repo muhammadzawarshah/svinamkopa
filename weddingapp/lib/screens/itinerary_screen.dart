@@ -7,6 +7,7 @@ import '../widgets/app_components.dart';
 import '../widgets/paper_background.dart';
 import '../widgets/wedding_sections.dart';
 import 'media_viewer_screen.dart';
+import '../l10n/i18n.dart';
 
 /// The itinerary on its own page.
 ///
@@ -37,7 +38,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
 
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Calendar link: $url')));
+    ).showSnackBar(SnackBar(content: Text(trArgs('Calendar link: {0}', [url]))));
   }
 
   bool _isPlayable(String url) {
@@ -62,7 +63,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     }
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Stream URL: $url')));
+    ).showSnackBar(SnackBar(content: Text(trArgs('Stream URL: {0}', [url]))));
   }
 
   @override
@@ -70,7 +71,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     return PaperBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('Itinerary')),
+        appBar: AppBar(title: Text(tr('Itinerary'))),
         body: SafeArea(
           top: false,
           child: Column(
@@ -89,11 +90,11 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                     }
                     final events = snapshot.data ?? const <WeddingEvent>[];
                     if (events.isEmpty) {
-                      return const WeddingEmptyState(
-                        title: 'The day, beautifully planned',
+                      return WeddingEmptyState(
+                        title: tr('The day, beautifully planned'),
                         emoji: '⏰',
                         message:
-                            'The hosts have not published the schedule yet. Check back for every moment of the celebration.',
+                            tr('The hosts have not published the schedule yet. Check back for every moment of the celebration.'),
                         icon: Icons.event_note_rounded,
                       );
                     }

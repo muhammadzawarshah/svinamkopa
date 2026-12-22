@@ -75,12 +75,12 @@ export function PricingSection() {
         <button type="button" aria-pressed={audience === 'organizers'} onClick={() => setAudience('organizers')}>{lang === 'lv' ? 'Organizatoriem' : 'For organizers'}</button>
       </div></div>
       {audience === 'organizers' ? <>
-        <p className="lp-lede" style={{ textAlign: 'center', margin: '0 auto 24px' }}>{lang === 'lv' ? 'Kredīti vairāku kāzu pārvaldībai. 1 kredīts = 1 kāzas.' : 'Credits for managing multiple weddings. 1 credit = 1 wedding.'}</p>
+        <p className="lp-lede" style={{ textAlign: 'center', margin: '0 auto 24px' }}>{lang === 'lv' ? 'Plāni vairāku kāzu pārvaldībai — maksājiet katru mēnesi vai reizi gadā.' : 'Plans for managing multiple weddings — pay monthly or once a year.'}</p>
         {organizerError && <p role="alert">{copy.loadError}</p>}
         <OrganizerPackageCards packages={organizerPackages} marketing lang={lang}
           chooseFree={() => router.push(readPlatformUser()?.role === 'organizer_owner' ? '/organizer' : `/signup?type=organizer&next=${encodeURIComponent('/organizer')}`)}
-          choose={(pack) => {
-          const userTarget = `/organizer/credits#package-${pack.id}`;
+          choose={(pack, cycle) => {
+          const userTarget = `/organizer/credits?cycle=${cycle}#package-${pack.id}`;
           router.push(readPlatformUser()?.role === 'organizer_owner' ? userTarget : `/signup?type=organizer&next=${encodeURIComponent(userTarget)}`);
         }} />
       </> : <>

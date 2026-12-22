@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Archive, ArrowLeft, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Download, FileText, Folder as FolderGlyph, FolderInput, Forward, Inbox, KeyRound, Mail, MailOpen, Paperclip, PenSquare, PlugZap, Plus, RefreshCw, Reply, Save, Search, Send, Settings, ShieldAlert, Star, Trash2, X } from 'lucide-react';
+import { AlertCircle, Archive, ArrowLeft, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Download, Eye, FileText, Folder as FolderGlyph, FolderInput, Forward, Inbox, KeyRound, Mail, MailOpen, Paperclip, PenSquare, PlugZap, Plus, RefreshCw, Reply, Save, Search, Send, Settings, ShieldAlert, Star, Trash2, X } from 'lucide-react';
 import { API_URL } from '@/lib/config';
 import { readPlatformToken } from '@/lib/platform-session';
 import { chooseMailbox } from '@/lib/mailbox-selection';
@@ -9,8 +9,14 @@ import styles from './EmailPanel.module.css';
 
 type Box = { id: string; email: string; name: string; imapHost: string; imapPort: number; smtpHost: string; smtpPort: number; username: string; configured: boolean };
 type Folder = { path: string; name: string; specialUse?: string; unread?: number; total?: number };
-type Item = { uid: number; subject: string; from: string; date: string; read: boolean; starred: boolean };
-type Detail = { subject: string; from: string; to: string; replyTo?: string; date?: string; text: string; messageId?: string; references?: string | string[]; attachments: { index: number; filename: string; size: number }[] };
+type Item = { uid: number; subject: string; from: string; to?: string; date: string; read: boolean; starred: boolean };
+type Detail = { subject: string; from: string; to: string; replyTo?: string; date?: string; text: string; messageId?: string; references?: string | string[]; attachments: { index: number; filename: string; size: number; contentType?: string }[] };
+type AttachmentPreviewData =
+  | { kind: 'pdf' | 'image' | 'video' | 'audio' | 'unsupported'; filename: string; size: number; contentType: string; index: number; blobUrl?: string }
+  | { kind: 'text'; filename: string; size: number; contentType: string; index: number; text: string }
+  | { kind: 'slides'; filename: string; size: number; contentType: string; index: number; slides: Array<{ number: number; lines: string[] }> }
+  | { kind: 'document'; filename: string; size: number; contentType: string; index: number; paragraphs: string[] }
+  | { kind: 'sheet'; filename: string; size: number; contentType: string; index: number; rows: string[][] };
 type Listing = { total: number; validity: string; items: Item[] };
 type ForwardSource = { uid: number; folder: string; validity: string; attachments: Detail['attachments'] };
 const emptyForm = { email: '', name: '', imapHost: 'imap.mymangomail.com', imapPort: 993, smtpHost: 'smtp.mymangomail.com', smtpPort: 465, username: '', password: '' };
@@ -30,6 +36,14 @@ function shortDate(value?: string) {
   return date.toLocaleDateString([], date.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
 }
 function isTrash(folder?: Folder) { return folder?.specialUse === '\\Trash' || /(^|[/.])(trash|deleted items|deleted messages|bin)$/i.test(folder?.path || ''); }
+function isSpam(folder?: Folder) { return folder?.specialUse === '\\Junk' || /(^|[/.])(spam|junk|junk email|bulk)$/i.test(folder?.path || ''); }
+function isOutgoingFolder(folder?: Folder) {
+  return folder?.specialUse === '\\Sent' || folder?.specialUse === '\\Drafts' || /(^|[/.])(sent|sent items|sent messages|drafts)$/i.test(folder?.path || '');
+}
+function rowParty(item: Item, folder?: Folder) {
+  if (isOutgoingFolder(folder) && item.to) return `To: ${senderEmail(item.to) || senderName(item.to)}`;
+  return senderName(item.from);
+}
 
 async function request<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   const token = readPlatformToken();
@@ -57,6 +71,8 @@ export function EmailPanel() {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [opened, setOpened] = useState<{ uid: number; detail: Detail } | null>(null);
+  const [preview, setPreview] = useState<AttachmentPreviewData | null>(null);
+  const [selectedUids, setSelectedUids] = useState<number[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [compose, setCompose] = useState<typeof emptyCompose | null>(null);
@@ -101,6 +117,7 @@ export function EmailPanel() {
     const generation = ++viewGeneration.current;
     detailGeneration.current++;
     setOpened(null);
+    setSelectedUids([]);
     setListing(emptyListing);
     currentValidity.current = '';
     setLastSync(null);
@@ -125,6 +142,7 @@ export function EmailPanel() {
           setLastSync(new Date().toLocaleTimeString());
           // A mailbox UID reset must never let a stale reader operate on a new message.
           setOpened(current => validityChanged || !messages.value.items.some(item => item.uid === current?.uid) ? null : current);
+          setSelectedUids(current => validityChanged ? [] : current.filter(uid => messages.value.items.some(item => item.uid === uid)));
           if (validityChanged) detailGeneration.current++;
         } else setError(errorMessage(messages.reason));
         if (availableFolders.status === 'fulfilled') setFolders(availableFolders.value);
@@ -176,14 +194,57 @@ export function EmailPanel() {
   async function action(uid: number, operation: string, destination?: string) {
     await run(async () => {
       await request(`${base}/messages/${uid}?${params}`, 'PATCH', { action: operation, destination });
-      setNotice(operation === 'trash' ? 'Email moved to Trash.' : operation === 'delete' ? 'Email permanently deleted.' : operation === 'move' ? 'Email moved.' : 'Email updated.');
-      if (['trash', 'delete', 'move'].includes(operation) && listing.items.length === 1 && page > 1) setPage(value => value - 1);
+      setNotice(
+        operation === 'trash' ? 'Email moved to Trash.'
+          : operation === 'spam' ? 'Email marked as Spam.'
+          : operation === 'delete' ? 'Email permanently deleted.'
+          : operation === 'move' ? 'Email moved.'
+          : 'Email updated.',
+      );
+      if (['trash', 'delete', 'move', 'spam'].includes(operation) && listing.items.length === 1 && page > 1) setPage(value => value - 1);
       else setRefresh(value => value + 1);
     });
   }
   function deleteEmail(uid: number) {
     const permanent = isTrash(currentFolder);
     if (window.confirm(permanent ? 'Permanently delete this email? This cannot be undone.' : 'Move this email to Trash? You can restore it from Trash.')) void action(uid, permanent ? 'delete' : 'trash');
+  }
+  function toggleSelect(uid: number) {
+    setSelectedUids(current => current.includes(uid) ? current.filter(item => item !== uid) : [...current, uid]);
+  }
+  const allVisibleSelected = listing.items.length > 0 && listing.items.every(item => selectedUids.includes(item.uid));
+  function toggleSelectAll() {
+    setSelectedUids(allVisibleSelected ? [] : listing.items.map(item => item.uid));
+  }
+  function bulkActionSelected(operation: 'trash' | 'delete' | 'spam' | 'read' | 'unread') {
+    if (!selectedUids.length) return;
+    const count = selectedUids.length;
+    if (operation === 'delete' || operation === 'trash' || operation === 'spam') {
+      const prompt = operation === 'delete'
+        ? `Permanently delete ${count} selected ${count === 1 ? 'email' : 'emails'}? This cannot be undone.`
+        : operation === 'spam'
+        ? `Move ${count} selected ${count === 1 ? 'email' : 'emails'} to Spam?`
+        : `Move ${count} selected ${count === 1 ? 'email' : 'emails'} to Trash? You can restore them from Trash.`;
+      if (!window.confirm(prompt)) return;
+    }
+    const uids = [...selectedUids];
+    void run(async () => {
+      await request(`${base}/messages/bulk?${params}`, 'POST', { uids, action: operation });
+      setSelectedUids([]);
+      if (opened && ['trash', 'delete', 'spam'].includes(operation) && uids.includes(opened.uid)) setOpened(null);
+      setNotice(
+        operation === 'delete' ? `${count} ${count === 1 ? 'email' : 'emails'} permanently deleted.`
+          : operation === 'spam' ? `${count} ${count === 1 ? 'email' : 'emails'} moved to Spam.`
+          : operation === 'trash' ? `${count} ${count === 1 ? 'email' : 'emails'} moved to Trash.`
+          : operation === 'read' ? `${count} ${count === 1 ? 'email' : 'emails'} marked as read.`
+          : `${count} ${count === 1 ? 'email' : 'emails'} marked as unread.`,
+      );
+      if (['trash', 'delete', 'spam'].includes(operation) && uids.length >= listing.items.length && page > 1) setPage(value => value - 1);
+      else setRefresh(value => value + 1);
+    });
+  }
+  function bulkDeleteSelected() {
+    bulkActionSelected(isTrash(currentFolder) ? 'delete' : 'trash');
   }
   function respond(forward = false) {
     if (!opened) return;
@@ -192,9 +253,38 @@ export function EmailPanel() {
     setForwardSource(forward ? { uid: opened.uid, folder, validity: listing.validity, attachments: message.attachments } : null);
     setCompose({ ...emptyCompose, to: forward ? '' : message.replyTo || '',
       subject: `${forward ? 'Fwd' : 'Re'}: ${message.subject || ''}`,
-      text: `\n\n---------- ${forward ? 'Forwarded message' : 'Original message'} ----------\nFrom: ${message.from}\nDate: ${message.date || ''}\nTo: ${message.to || ''}\nSubject: ${message.subject || ''}\n\n${message.text}`,
+      text: `\n\n---------- ${forward ? 'Forwarded message' : 'Original message'} ----------\nFrom: ${message.from}\nDate: ${message.date || ''}\nTo: ${message.to || ''}\n\n${message.text}`,
       inReplyTo: forward ? '' : message.messageId || '',
       references: forward ? '' : [...(Array.isArray(message.references) ? message.references : message.references ? [message.references] : []), message.messageId || ''].filter(Boolean).join(' '),
+    });
+  }
+  function closePreview() {
+    setPreview(current => {
+      if (current && 'blobUrl' in current && current.blobUrl) URL.revokeObjectURL(current.blobUrl);
+      return null;
+    });
+  }
+  async function openPreview(file: Detail['attachments'][number]) {
+    if (!opened) return;
+    await run(async () => {
+      const data = await request<Omit<AttachmentPreviewData, 'index' | 'blobUrl'>>(`${base}/messages/${opened.uid}/attachments/${file.index}/preview?${params}`);
+      let blobUrl: string | undefined;
+      if (['pdf', 'image', 'video', 'audio'].includes(data.kind)) {
+        const inlineParams = new URLSearchParams({ folder, validity: listing.validity, inline: '1' });
+        const response = await fetch(`${API_URL}/platform/admin/mailboxes${base}/messages/${opened.uid}/attachments/${file.index}?${inlineParams}`, {
+          headers: { Authorization: `Bearer ${readPlatformToken()}` },
+          cache: 'no-store',
+        });
+        if (!response.ok) {
+          const err = await response.json().catch(() => null);
+          throw new Error(err?.message || 'Attachment preview failed');
+        }
+        blobUrl = URL.createObjectURL(await response.blob());
+      }
+      setPreview(current => {
+        if (current && 'blobUrl' in current && current.blobUrl) URL.revokeObjectURL(current.blobUrl);
+        return { ...data, index: file.index, ...(blobUrl ? { blobUrl } : {}) } as AttachmentPreviewData;
+      });
     });
   }
   async function download(index: number, filename: string) {
@@ -284,15 +374,35 @@ export function EmailPanel() {
           <input aria-label="Search emails" placeholder="Search mail" value={search} maxLength={200} onChange={event => setSearch(event.target.value)} />
           {query && <button type="button" className={styles.clearSearch} aria-label="Clear search" onClick={() => { setSearch(''); setQuery(''); setPage(1); }}><X size={14} /></button>}
         </form>
+        {listing.items.length > 0 && <div className={styles.bulkBar}>
+          <label className={styles.bulkSelectAll}>
+            <input type="checkbox" checked={allVisibleSelected} disabled={busy} onChange={toggleSelectAll} aria-label="Select all emails on this page" />
+            <span>{selectedUids.length ? `${selectedUids.length} selected` : 'Select all'}</span>
+          </label>
+          {selectedUids.length > 0 && <div className={styles.bulkActions}>
+            <button type="button" className={`${styles.danger} ${styles.bulkDeleteBtn}`} disabled={busy} onClick={bulkDeleteSelected}>
+              <Trash2 size={14} />{isTrash(currentFolder) ? `Delete (${selectedUids.length})` : `Delete (${selectedUids.length})`}
+            </button>
+            {!isSpam(currentFolder) && <button type="button" className={styles.bulkDeleteBtn} disabled={busy} onClick={() => bulkActionSelected('spam')}>
+              <ShieldAlert size={14} />Spam
+            </button>}
+            <button type="button" className={styles.bulkClearBtn} disabled={busy} onClick={() => setSelectedUids([])} aria-label="Clear selection">
+              <X size={14} />
+            </button>
+          </div>}
+        </div>}
         <div className={styles.rows}>
           {loading && !listing.items.length && Array.from({ length: 6 }, (_, index) => <div key={index} className={styles.skeleton} aria-hidden="true"><span /><span /><span /></div>)}
           {loading && <span role="status" className={styles.srOnly}>Loading emails…</span>}
           {!loading && listing.items.length === 0 && <div className={styles.empty}><span className={styles.emptyIcon}><Inbox size={26} /></span><h4>{query ? 'No matches' : 'All clear'}</h4><p>{query ? 'No emails match your search.' : `New emails to ${box.email} appear here automatically.`}</p></div>}
-          {listing.items.map(item => <div className={styles.messageRow} data-unread={!item.read || undefined} data-active={opened?.uid === item.uid || undefined} key={`${listing.validity}:${item.uid}`}>
+          {listing.items.map(item => <div className={styles.messageRow} data-unread={!item.read || undefined} data-active={opened?.uid === item.uid || undefined} data-checked={selectedUids.includes(item.uid) || undefined} key={`${listing.validity}:${item.uid}`}>
+            <label className={styles.rowCheck} onClick={event => event.stopPropagation()}>
+              <input type="checkbox" checked={selectedUids.includes(item.uid)} disabled={busy} onChange={() => toggleSelect(item.uid)} aria-label={`Select ${item.subject || 'email'}`} />
+            </label>
             <button className={styles.message} disabled={busy} onClick={() => void open(item)} aria-pressed={opened?.uid === item.uid}>
-              <span className={styles.avatar}>{initials(senderName(item.from))}</span>
-              <span className={styles.messageText}>
-                <span className={styles.messageTop}><span className={styles.sender}>{senderName(item.from)}</span><time>{shortDate(item.date)}</time></span>
+              <span className={`${styles.avatar} notranslate`} translate="no">{initials(isOutgoingFolder(currentFolder) && item.to ? senderName(item.to) : senderName(item.from))}</span>
+              <span className={`${styles.messageText} notranslate`} translate="no">
+                <span className={styles.messageTop}><span className={styles.sender}>{rowParty(item, currentFolder)}</span><time>{shortDate(item.date)}</time></span>
                 <span className={styles.subject}>{item.starred && <Star size={13} className={styles.starIcon} />}{item.subject || '(No subject)'}</span>
               </span>
             </button>
@@ -312,18 +422,27 @@ export function EmailPanel() {
       <article className={styles.reader} aria-label="Open email">{opened ? <>
         <div className={styles.readerToolbar}>
           <button className={`${styles.iconButton} ${styles.back}`} aria-label="Back to emails" onClick={() => { detailGeneration.current++; setOpened(null); }}><ArrowLeft size={18} /></button>
-          <div className={styles.toolGroup}>
-            <button className={styles.iconButton} title={openedItem?.starred ? 'Unstar' : 'Star'} aria-label={openedItem?.starred ? 'Unstar' : 'Star'} aria-pressed={!!openedItem?.starred} disabled={busy} onClick={() => void action(opened.uid, openedItem?.starred ? 'unstar' : 'star')}><Star size={17} className={openedItem?.starred ? styles.starIcon : undefined} /></button>
-            <button className={styles.iconButton} title="Mark unread" aria-label="Mark unread" disabled={busy} onClick={() => void action(opened.uid, 'unread')}><MailOpen size={17} /></button>
-            <label className={styles.moveSelect} title="Move to folder">
-              <FolderInput size={17} aria-hidden="true" />
+          <div className={styles.gmxBar} role="toolbar" aria-label="Email actions">
+            <button type="button" className={styles.gmxBtn} disabled={locked} onClick={() => respond()}><Reply size={15} /><span>Reply</span></button>
+            <button type="button" className={styles.gmxBtn} disabled={locked} onClick={() => respond(true)}><Forward size={15} /><span>Forward</span></button>
+            <button type="button" className={`${styles.gmxBtn} ${styles.danger}`} disabled={busy} onClick={() => deleteEmail(opened.uid)}><Trash2 size={15} /><span>{isTrash(currentFolder) ? 'Delete forever' : 'Delete'}</span></button>
+            {isSpam(currentFolder) ? (
+              <button type="button" className={styles.gmxBtn} disabled={busy} onClick={() => void action(opened.uid, 'move', 'INBOX')}><Inbox size={15} /><span>Not Spam</span></button>
+            ) : (
+              <button type="button" className={styles.gmxBtn} disabled={busy} onClick={() => void action(opened.uid, 'spam')}><ShieldAlert size={15} /><span>Spam</span></button>
+            )}
+            <button type="button" className={styles.gmxBtn} disabled={busy} onClick={() => void action(opened.uid, 'unread')}><MailOpen size={15} /><span>Unread</span></button>
+            <button type="button" className={styles.gmxBtn} aria-pressed={!!openedItem?.starred} disabled={busy} onClick={() => void action(opened.uid, openedItem?.starred ? 'unstar' : 'star')}><Star size={15} className={openedItem?.starred ? styles.starIcon : undefined} /><span>{openedItem?.starred ? 'Starred' : 'Star'}</span></button>
+            <label className={styles.gmxMoveSelect} title="Move to folder">
+              <FolderInput size={15} aria-hidden="true" />
+              <span>Move</span>
+              <ChevronDown size={13} aria-hidden="true" />
               <select aria-label="Move message" value="" disabled={busy} onChange={event => { if (event.target.value) void action(opened.uid, 'move', event.target.value); }}><option value="">Move to…</option>{folders.filter(item => item.path !== folder).map(item => <option key={item.path} value={item.path}>{folderLabel(item)}</option>)}</select>
             </label>
-            <button className={`${styles.iconButton} ${styles.dangerIcon}`} title={isTrash(currentFolder) ? 'Delete permanently' : 'Delete'} aria-label={isTrash(currentFolder) ? 'Delete permanently' : 'Delete'} disabled={busy} onClick={() => deleteEmail(opened.uid)}><Trash2 size={17} /></button>
           </div>
         </div>
-        <h3 className={styles.readerSubject}>{opened.detail.subject || '(No subject)'}</h3>
-        <div className={styles.readerMeta}>
+        {opened.detail.subject && <h3 className={`${styles.readerSubject} notranslate`} translate="no">{opened.detail.subject}</h3>}
+        <div className={`${styles.readerMeta} notranslate`} translate="no">
           <span className={styles.avatar} data-size="lg">{initials(senderName(opened.detail.from))}</span>
           <div>
             <p className={styles.readerFrom}><strong>{senderName(opened.detail.from)}</strong> <span>{senderEmail(opened.detail.from)}</span></p>
@@ -331,10 +450,10 @@ export function EmailPanel() {
           </div>
           <time>{formatDate(opened.detail.date)}</time>
         </div>
-        <pre className={styles.body}>{opened.detail.text}</pre>
+        <pre className={`${styles.body} notranslate`} translate="no">{opened.detail.text}</pre>
         {!!opened.detail.attachments.length && <div className={styles.attachments}>
-          <p className={styles.sideHeading}>{opened.detail.attachments.length} attachment{opened.detail.attachments.length > 1 ? 's' : ''}</p>
-          <div>{opened.detail.attachments.map(file => <button disabled={busy} key={file.index} onClick={() => void download(file.index, file.filename)}><Paperclip size={15} /><span>{file.filename}</span><small>{Math.ceil(file.size / 1024)} KB</small><Download size={14} /></button>)}</div>
+          <p className={styles.sideHeading}>{opened.detail.attachments.length} attachment{opened.detail.attachments.length > 1 ? 's' : ''} · click to preview</p>
+          <div>{opened.detail.attachments.map(file => <button disabled={busy} key={file.index} onClick={() => void openPreview(file)} title={`Preview ${file.filename}`}><Paperclip size={15} /><span>{file.filename}</span><small>{Math.ceil(file.size / 1024)} KB</small><Eye size={14} /></button>)}</div>
         </div>}
         <div className={styles.replyBar}>
           <button disabled={locked} onClick={() => respond()}><Reply size={16} />Reply</button>
@@ -345,6 +464,93 @@ export function EmailPanel() {
           }}><PenSquare size={16} />Edit as new draft</button>}
         </div>
       </> : <div className={styles.empty}><span className={styles.emptyIcon}><Mail size={28} /></span><h4>No email selected</h4><p>Pick an email from the list to read, reply, forward or delete it.</p><button className={styles.primary} disabled={locked} onClick={newEmail}><PenSquare size={16} />Write an email</button></div>}</article>
+    </div>}
+
+    {/* Attachment in-dashboard preview dialog */}
+    {preview && <div className={styles.overlay} onClick={closePreview}>
+      <div className={`${styles.dialog} ${styles.previewDialog}`} role="dialog" aria-modal="true" aria-label={`Preview ${preview.filename}`} onClick={event => event.stopPropagation()}>
+        <div className={styles.dialogHeading}>
+          <div style={{ minWidth: 0 }}>
+            <h3 className="notranslate" translate="no" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{preview.filename}</h3>
+            <p>{Math.max(1, Math.ceil(preview.size / 1024))} KB · {preview.kind === 'slides' ? `${preview.slides.length} slides` : preview.contentType}</p>
+          </div>
+          <div className={styles.actions}>
+            <button type="button" className={styles.primary} disabled={busy} onClick={() => void download(preview.index, preview.filename)}>
+              <Download size={15} />Download
+            </button>
+            <button type="button" className={styles.iconButton} aria-label="Close preview" onClick={closePreview}>
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+        <div className={`${styles.previewBody} notranslate`} translate="no">
+          {preview.kind === 'pdf' && preview.blobUrl && (
+            <iframe className={styles.previewFrame} src={preview.blobUrl} title={preview.filename} />
+          )}
+          {preview.kind === 'image' && preview.blobUrl && (
+            <div className={styles.previewMediaWrap}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className={styles.previewImage} src={preview.blobUrl} alt={preview.filename} />
+            </div>
+          )}
+          {preview.kind === 'video' && preview.blobUrl && (
+            <div className={styles.previewMediaWrap}>
+              <video className={styles.previewImage} src={preview.blobUrl} controls />
+            </div>
+          )}
+          {preview.kind === 'audio' && preview.blobUrl && (
+            <div className={styles.previewMediaWrap}>
+              <audio src={preview.blobUrl} controls style={{ width: '100%', maxWidth: 480 }} />
+            </div>
+          )}
+          {preview.kind === 'text' && (
+            <pre className={styles.previewText}>{preview.text || '(Empty file)'}</pre>
+          )}
+          {preview.kind === 'slides' && (
+            <div className={styles.previewSlides}>
+              {preview.slides.length === 0 ? (
+                <p className={styles.previewEmpty}>No readable text found in this presentation. You can download it to view full graphics.</p>
+              ) : preview.slides.map(slide => (
+                <section key={slide.number} className={styles.previewSlideCard}>
+                  <span className={styles.previewSlideNum}>Slide {slide.number}</span>
+                  {slide.lines.length === 0 ? <p className={styles.previewEmpty}>(Visual / media slide)</p> : slide.lines.map((line, i) => (
+                    i === 0 ? <h4 key={i}>{line}</h4> : <p key={i}>{line}</p>
+                  ))}
+                </section>
+              ))}
+            </div>
+          )}
+          {preview.kind === 'document' && (
+            <div className={styles.previewDoc}>
+              {preview.paragraphs.length === 0 ? (
+                <p className={styles.previewEmpty}>No readable text found in this document.</p>
+              ) : preview.paragraphs.map((para, i) => <p key={i}>{para}</p>)}
+            </div>
+          )}
+          {preview.kind === 'sheet' && (
+            <div className={styles.previewTableWrap}>
+              {preview.rows.length === 0 ? (
+                <p className={styles.previewEmpty}>No rows found in this spreadsheet.</p>
+              ) : (
+                <table className={styles.previewTable}>
+                  <tbody>
+                    {preview.rows.map((row, r) => (
+                      <tr key={r}>{row.map((cell, c) => (r === 0 ? <th key={c}>{cell}</th> : <td key={c}>{cell}</td>))}</tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+          {preview.kind === 'unsupported' && (
+            <div className={styles.empty}>
+              <span className={styles.emptyIcon}><FileText size={28} /></span>
+              <h4>In-browser preview is not available for this file type</h4>
+              <p>{preview.filename} ({Math.max(1, Math.ceil(preview.size / 1024))} KB) — click Download above to open it on your device.</p>
+            </div>
+          )}
+        </div>
+      </div>
     </div>}
 
     {/* Mailbox settings dialog */}
@@ -382,7 +588,7 @@ export function EmailPanel() {
       }); }}>
         <div className={styles.dialogHeading}><div><h3>{forwardSource ? 'Forward email' : compose.inReplyTo ? 'Reply' : 'New message'}</h3><p>From <strong>{box?.email}</strong></p></div><button type="button" className={styles.iconButton} disabled={busy} aria-label="Discard email" onClick={closeCompose}><X size={18} /></button></div>
         <div className={styles.dialogBody}>
-          <div className={styles.composeFields}>{(['to', 'cc', 'bcc', 'subject'] as const).map(key => <label key={key} className={styles.composeLine}><span>{key === 'subject' ? 'Subject' : key.charAt(0).toUpperCase() + key.slice(1)}</span><input autoFocus={key === 'to'} type={key === 'subject' ? 'text' : 'email'} disabled={busy} required={key === 'to' || key === 'subject'} maxLength={key === 'subject' ? 300 : 320} value={compose[key]} onChange={event => setCompose(current => current ? { ...current, [key]: event.target.value } : current)} /></label>)}</div>
+          <div className={styles.composeFields}>{(['to', 'cc', 'bcc', 'subject'] as const).map(key => <label key={key} className={styles.composeLine}><span>{key === 'subject' ? 'Subject' : key.charAt(0).toUpperCase() + key.slice(1)}</span><input autoFocus={key === 'to'} type={key === 'subject' ? 'text' : 'email'} disabled={busy} required={key === 'to'} maxLength={key === 'subject' ? 300 : 320} value={compose[key]} onChange={event => setCompose(current => current ? { ...current, [key]: event.target.value } : current)} /></label>)}</div>
           <label className={styles.srOnlyLabel}><span className={styles.srOnly}>Message</span><textarea required disabled={busy} maxLength={200000} rows={12} placeholder="Write your message…" value={compose.text} onChange={event => setCompose(current => current ? { ...current, text: event.target.value } : current)} /></label>
           {!!forwardSource?.attachments.length && <div className={styles.forwardAttachments}><Paperclip size={16} /><span>Original attachments included: {forwardSource.attachments.map(file => file.filename).join(', ')}</span><button type="button" disabled={busy} onClick={() => setForwardSource(current => current ? { ...current, attachments: [] } : null)}>Remove</button></div>}
           {!!attachments.length && <div className={styles.fileChips}>{attachments.map(file => <span key={file.name + file.size}><Paperclip size={13} />{file.name}</span>)}</div>}
@@ -397,7 +603,7 @@ export function EmailPanel() {
               }
               setAttachments(files);
             }} /></label>
-            <button disabled={busy || !compose.to || !compose.subject || !compose.text} type="button" onClick={() => void run(async () => {
+            <button disabled={busy || !compose.to || !compose.text} type="button" onClick={() => void run(async () => {
               await request(`${base}/drafts`, 'POST', composeBody()); setCompose(null); setAttachments([]); setForwardSource(null); setRefresh(value => value + 1); setNotice('Draft saved.');
             })}><Save size={16} />Save draft</button>
             <button disabled={busy} type="button" className={styles.danger} onClick={closeCompose}>Discard</button>

@@ -22,6 +22,18 @@ const nextConfig = {
   devIndicators: false,
   async headers() {
     return [
+      // Signed-in consoles and every couple's private wedding pages stay out
+      // of search results (mirrors PRIVATE_CONSOLES / PRIVATE_WEDDING_PAGES
+      // in src/lib/seo.ts). `:path*` also matches the bare prefix.
+      ...[
+        '/dashboard', '/organizer', '/superadmin', '/admin', '/developer', '/support',
+        '/sales', '/finance', '/accounts', '/checkout', '/forgot-password', '/reset-password',
+        '/marketing', '/marketing/profile',
+        '/s', '/website', '/gallery', '/memories', '/invite',
+      ].map(prefix => ({
+        source: prefix === '/marketing' ? prefix : `${prefix}/:path*`,
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      })),
       {
         source: '/banner.jpg',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],

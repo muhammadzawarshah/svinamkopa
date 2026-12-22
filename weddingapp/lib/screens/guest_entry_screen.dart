@@ -7,6 +7,7 @@ import '../widgets/server_settings_dialog.dart';
 import 'home_screen.dart';
 import 'studio/swinamkopa_onboarding_screen.dart';
 import '../widgets/animated_emoji.dart';
+import '../l10n/i18n.dart';
 
 class GuestEntryScreen extends StatefulWidget {
   const GuestEntryScreen({super.key});
@@ -23,11 +24,11 @@ class _GuestEntryScreenState extends State<GuestEntryScreen> {
   Future<void> _join() async {
     if (_busy) return;
     if (_wedding.text.trim().isEmpty) {
-      setState(() => _error = 'Enter the wedding name from your invitation.');
+      setState(() => _error = tr('Enter the wedding name from your invitation.'));
       return;
     }
     if (!RegExp(r'^\d{4}$').hasMatch(_code.text)) {
-      setState(() => _error = 'Enter all 4 digits of your guest code.');
+      setState(() => _error = tr('Enter all 4 digits of your guest code.'));
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
@@ -51,7 +52,7 @@ class _GuestEntryScreenState extends State<GuestEntryScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error = 'Could not join the wedding. Please try again.',
+          () => _error = tr('Could not join the wedding. Please try again.'),
         );
       }
     } finally {
@@ -94,10 +95,10 @@ class _GuestEntryScreenState extends State<GuestEntryScreen> {
     child: WeddingAccessShell(
       onBack: _back,
       busy: _busy,
-      title: 'Be part of\n',
-      accent: 'their day.',
+      title: tr('Be part of\n'),
+      accent: tr('their day.'),
       description:
-          'Enter the wedding name and your guest code to join the celebration. 🎉',
+          tr('Enter the wedding name and your guest code to join the celebration. 🎉'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -105,12 +106,12 @@ class _GuestEntryScreenState extends State<GuestEntryScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Wedding name',
+                Text(
+                  tr('Wedding name'),
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: HomeColors.ink,
-                    fontSize: 12,
+                    fontSize: 13.5,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -122,21 +123,21 @@ class _GuestEntryScreenState extends State<GuestEntryScreen> {
                   textInputAction: TextInputAction.next,
                   autocorrect: false,
                   onChanged: _clearError,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. Alex & Jamie',
+                  decoration: InputDecoration(
+                    hintText: tr('e.g. Alex & Jamie'),
                     prefixIcon: Icon(Icons.favorite_border_rounded, size: 20),
                     helperText:
-                        'Use the name or unique wedding ID on your invitation.',
+                        tr('Use the name or unique wedding ID on your invitation.'),
                     helperMaxLines: 3,
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Text(
-                  'Your guest code',
+                Text(
+                  tr('Your guest code'),
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: HomeColors.ink,
-                    fontSize: 12,
+                    fontSize: 13.5,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -150,7 +151,7 @@ class _GuestEntryScreenState extends State<GuestEntryScreen> {
                 if (_error != null) AccessError(_error!),
                 const SizedBox(height: 24),
                 AccessButton(
-                  label: 'Join the wedding',
+                  label: tr('Join the wedding'),
                   busy: _busy,
                   onPressed: _join,
                 ),
@@ -158,8 +159,8 @@ class _GuestEntryScreenState extends State<GuestEntryScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          const EmojiText(
-            'Your invitation is all you need. No account required. 💌',
+          EmojiText(
+            tr('Your invitation is all you need. No account required. 💌'),
             textAlign: TextAlign.center,
             style: HomeTheme.small,
           ),
@@ -168,7 +169,7 @@ class _GuestEntryScreenState extends State<GuestEntryScreen> {
             TextButton.icon(
             onPressed: _busy ? null : () => showServerSettingsDialog(context),
             icon: const Icon(Icons.tune_rounded, size: 16),
-            label: const Text('Connection settings'),
+            label: Text(tr('Connection settings')),
           ),
         ],
       ),

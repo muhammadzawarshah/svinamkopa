@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'studio_widgets.dart';
+import '../../l10n/i18n.dart';
 
 const splashPaper = Color(0xFFF6F2E9);
 const _sage = Color(0xFF7C8069);
@@ -172,11 +173,11 @@ class SplashBrand extends StatelessWidget {
             bottom: 24,
             child: Opacity(
               opacity: _reveal(.45, .85),
-              child: const Text(
-                'YOUR MOMENTS, FOREVER',
+              child: Text(
+                tr('YOUR MOMENTS, FOREVER'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 9,
+                  fontSize: 11,
                   letterSpacing: 2.8,
                   fontWeight: FontWeight.w500,
                   color: _sage,

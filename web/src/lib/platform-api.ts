@@ -48,6 +48,19 @@ export type Entitlement = {
   daysRemaining: number | null;
 };
 
+export type DashboardAccess = {
+  locked: boolean;
+  showWelcome: boolean;
+  isTrial: boolean;
+  hasPaidPackage: boolean;
+  trialDays: number;
+  expiresAt: string | null;
+  daysRemaining: number | null;
+  hoursRemaining: number | null;
+  packageHref: string;
+  canPurchase: boolean;
+};
+
 export type NotificationAudience = 'all' | 'couples' | 'organizers' | 'email';
 
 /** One announcement the super-admin sent, with how many recipients opened it. */
@@ -76,6 +89,8 @@ export type DeveloperOverview = {
 export type OrganizerPackage = {
   id: string; key: string; name: string; tagline: string; credits: number;
   price: number | null; currency: string; active: boolean; featured: boolean; sortOrder: number;
+  /** Price for a year, billed yearly; null when the package is monthly only. */
+  yearlyPrice?: number | null;
   /** Unlimited weddings while the plan is live. */
   unlimited?: boolean;
   /** Share of the organiser's couples' payments taken off the next monthly fee. */
@@ -95,6 +110,7 @@ export type OrganizerSubscription = {
     id: string; packageId: string; packageName: string; credits: number; amount: number; currency: string;
     status: 'active' | 'past_due' | 'cancelled'; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null; createdAt: string;
     unlimited?: boolean;
+    cycle?: 'monthly' | 'yearly';
   } | null;
   discount: OrganizerDiscountProgress;
   /** Referral share (Agency): earned towards the next monthly fee, in cents. */
@@ -109,6 +125,8 @@ export type PartnerSummary = {
   balance: number; initialCredits: number; referrals: number; creditsUsed: number; canCreateWedding: boolean;
   /** True while an unlimited plan (Studio, Agency) is live: weddings spend no credits. */
   unlimited?: boolean;
+  /** Weddings this organiser has created (credit-based and unlimited). */
+  weddings?: number;
   history: Array<{ id: string; amount: number; reason: 'initial' | 'wedding' | 'referral' | 'refund' | 'purchase' | 'purchase_refund' | 'admin_adjustment' | 'subscription' | 'subscription_refund'; tenantId: string | null; note?: string | null; actorUserId?: string | null; createdAt: string }>;
 };
 export type Quote = { price: number; credit: number; amount: number; currency: string; discount?: number; discountPercent?: number };
@@ -200,6 +218,8 @@ export type CodeChallenge = {
   email: string;
   expiresInMinutes: number;
   resendInSeconds: number;
+  rejoined?: boolean;
+  welcomeBackMessage?: string;
 };
 
 /** Which of the two signup shapes the form is asking for. */
@@ -373,7 +393,7 @@ export type OrganizerAccount = {
   paidWeddings: number;
   /** Couple discount override in percent; null = platform default. */
   coupleDiscountPercent: number | null;
-  plan: { packageName: string; amount: number; currency: string; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null } | null;
+  plan: { packageName: string; amount: number; currency: string; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null; unlimited?: boolean; credits?: number; cycle?: 'monthly' | 'yearly' } | null;
 };
 
 export type OrganizerDetail = {
@@ -492,12 +512,17 @@ export const platformApi = {
       user: PlatformUser;
       tenant: PlatformTenant | null;
       entitlement: Entitlement | null;
+      dashboardAccess?: DashboardAccess;
       guestCode: string | null;
       organization: PlatformOrganization | null;
       /** How this account reaches `tenant`, and what it may edit there. */
       membership: { role: string; permissions: string[] | null } | null;
       weddingCount: number;
     }>('/platform/auth/me'),
+  markTrialWelcomeSeen: () =>
+    request<{ seen: true; trialWelcomeSeenAt: string }>('/platform/auth/trial-welcome-seen', {
+      method: 'POST',
+    }),
   forgotPassword: (email: string) =>
     request<CodeChallenge>('/platform/auth/forgot-password', {
       method: 'POST',
@@ -544,6 +569,11 @@ export const platformApi = {
     request<{ status: string; planKey: PlanKey; billingCycle: BillingCycle; entitlement: Entitlement }>(
       '/billing/confirm',
       { method: 'POST', body: JSON.stringify({ subscriptionId, tenantId }) },
+    ),
+  confirmCheckoutPublic: (subscriptionId: string, orderId?: string) =>
+    request<{ status: string; planKey: PlanKey; billingCycle: BillingCycle }>(
+      '/billing/confirm-return',
+      { method: 'POST', body: JSON.stringify({ subscriptionId, orderId }), auth: false },
     ),
   notifications: (signal?: AbortSignal) => request<{ items: InboxNotification[]; unread: number }>('/platform/notifications', { signal }),
   readNotification: (id: string) => request('/platform/notifications/' + encodeURIComponent(id) + '/read', { method: 'POST' }),
@@ -601,10 +631,10 @@ export const platformApi = {
   // --- wedding organiser ----------------------------------------------------
   organizerPackages: () => request<OrganizerPackage[]>('/organizer-packages', { auth: false }),
   adminOrganizerPackages: () => request<OrganizerPackage[]>('/organizer-packages/all'),
-  updateOrganizerPackage: (id: string, body: Partial<Pick<OrganizerPackage, 'name' | 'tagline' | 'credits' | 'price' | 'currency' | 'active' | 'featured' | 'unlimited' | 'referralPercent'>>) =>
+  updateOrganizerPackage: (id: string, body: Partial<Pick<OrganizerPackage, 'name' | 'tagline' | 'credits' | 'price' | 'currency' | 'active' | 'featured' | 'unlimited' | 'referralPercent' | 'yearlyPrice'>>) =>
     request<OrganizerPackage>(`/organizer-packages/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
   organizerCreditPurchases: () => request<OrganizerCreditPurchase[]>('/organizer-packages/purchases'),
-  buyOrganizerCredits: (packageId: string) => request<{ purchaseId: string; redirectUrl: string }>('/organizer-packages/checkout', { method: 'POST', body: JSON.stringify({ packageId }) }),
+  buyOrganizerCredits: (packageId: string, cycle: 'monthly' | 'yearly' = 'monthly') => request<{ purchaseId: string; redirectUrl: string }>('/organizer-packages/checkout', { method: 'POST', body: JSON.stringify({ packageId, cycle }) }),
   confirmOrganizerCredits: (purchaseId: string) => request<PartnerSummary & { status: string }>('/organizer-packages/confirm', { method: 'POST', body: JSON.stringify({ purchaseId }) }),
   organizerSubscription: () => request<OrganizerSubscription>('/organizer-packages/subscription', { cache: 'no-store' }),
   cancelOrganizerSubscription: () => request<OrganizerSubscription>('/organizer-packages/subscription/cancel', { method: 'POST' }),

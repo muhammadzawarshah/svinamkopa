@@ -46,6 +46,10 @@ class AppConfig {
     return 'http://localhost:4000/api';
   }
 
+  /// External Stripe/PayPal purchases are hidden on iOS (App Store Guideline 3.1.1).
+  static bool get externalPurchasesEnabled =>
+      kIsWeb || defaultTargetPlatform != TargetPlatform.iOS;
+
   static const String _prefsKey = 'api_base_url';
   static const String _tenantKey = 'tenant_slug';
 

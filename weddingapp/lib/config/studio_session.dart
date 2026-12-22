@@ -95,6 +95,7 @@ class StudioUser {
     this.tenantName,
     this.tenantSlug,
     this.organizationName,
+    this.jobRole,
   });
 
   final String id;
@@ -111,6 +112,10 @@ class StudioUser {
   final String? tenantName;
   final String? tenantSlug;
   final String? organizationName;
+
+  /// A team member's job (`wedding_planner`, `wedding_photographer`… or their
+  /// own words), shown as their role on the profile like the website does.
+  final String? jobRole;
 
   bool get isOrganizer => role == 'organizer_owner' || role == 'organizer_staff';
 
@@ -129,6 +134,7 @@ class StudioUser {
       tenantName: tenantName ?? this.tenantName,
       tenantSlug: tenantSlug ?? this.tenantSlug,
       organizationName: organizationName ?? this.organizationName,
+      jobRole: jobRole,
     );
   }
 
@@ -141,6 +147,7 @@ class StudioUser {
     tenantName: json['tenantName']?.toString(),
     tenantSlug: json['tenantSlug']?.toString(),
     organizationName: json['organizationName']?.toString(),
+    jobRole: json['jobRole']?.toString(),
   );
 
   Map<String, dynamic> toJson() => {
@@ -152,5 +159,6 @@ class StudioUser {
     'tenantName': tenantName,
     'tenantSlug': tenantSlug,
     'organizationName': organizationName,
+    'jobRole': jobRole,
   };
 }

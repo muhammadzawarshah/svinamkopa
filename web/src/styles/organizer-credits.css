@@ -45,3 +45,15 @@
 /* Free + three monthly plans: wrap to the space available. */
 .oc-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); }
 .lp-plans.oc-marketing, .sage-home .lp-plans.oc-marketing, .lp .lp-plans.oc-marketing { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); max-width:1200px; }
+
+/* Billing period switch above the organizer plans. */
+.oc-cycle { display:flex; justify-content:center; margin:0 0 22px; }
+.oc-cycle-toggle { display:inline-flex; gap:4px; padding:4px; border:1px solid var(--pf-line,#d8ddd0); border-radius:999px; background:var(--pf-panel,#fff); }
+.oc-cycle-toggle button { border:0; border-radius:999px; padding:8px 18px; font-weight:700; font-size:14px; background:transparent; color:#5f6856; cursor:pointer; }
+.oc-cycle-toggle button[aria-pressed="true"] { background:#556b44; color:#fff; }
+
+/* Larger, high-contrast plan prices. */
+.oc-price-strong { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; margin:14px 0 4px; }
+.oc-price-strong b { font-size:clamp(40px,5vw,52px) !important; font-weight:800 !important; line-height:1.05; letter-spacing:-0.02em; color:var(--pf-text,#1f2a17) !important; }
+.oc-price-strong span { font-size:16px !important; font-weight:600; color:var(--pf-text,#4a5440) !important; opacity:.8; }
+.oc-save { display:inline-block; margin:2px 0 6px; padding:3px 10px; border-radius:999px; background:#e6efd9; color:#3e5530; font-size:13px; font-weight:700; }

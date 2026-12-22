@@ -5,6 +5,7 @@ import '../config/app_config.dart';
 import '../services/api_service.dart';
 import '../widgets/studio/splash_brand.dart';
 import 'studio/swinamkopa_onboarding_screen.dart';
+import '../l10n/i18n.dart';
 
 /// The same cream, sage and botanical opening as the website's page loader.
 class SplashScreen extends StatefulWidget {
@@ -69,7 +70,7 @@ class _SplashScreenState extends State<SplashScreen>
         FlutterErrorDetails(
           exception: error,
           stack: stack,
-          library: 'app startup',
+          library: tr('app startup'),
         ),
       );
     } finally {
@@ -126,7 +127,7 @@ class _SplashScreenState extends State<SplashScreen>
         ),
         child: SafeArea(
           child: Semantics(
-            label: 'Svinamkopa. Loading your wedding space.',
+            label: tr('Svinamkopa. Loading your wedding space.'),
             liveRegion: true,
             child: ExcludeSemantics(
               child: AnimatedBuilder(

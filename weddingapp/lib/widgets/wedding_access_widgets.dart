@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'studio/studio_home_widgets.dart';
 import 'animated_emoji.dart';
+import '../l10n/i18n.dart';
+import 'language_toggle.dart';
 
 /// Shared visual language for finding a wedding and opening its private space.
 class WeddingAccessShell extends StatelessWidget {
@@ -45,7 +47,7 @@ class WeddingAccessShell extends StatelessWidget {
             child: Center(
               child: IconButton(
                 key: const ValueKey('wedding-access-back'),
-                tooltip: 'Back',
+                tooltip: tr('Back'),
                 onPressed: busy ? null : onBack,
                 style: IconButton.styleFrom(
                   foregroundColor: Colors.white,
@@ -70,8 +72,9 @@ class WeddingAccessShell extends StatelessWidget {
             ),
           ),
           actions: const [
+            Center(child: LanguageToggle(light: true)),
             Padding(
-              padding: EdgeInsets.only(left: 8, right: 20),
+              padding: EdgeInsets.only(left: 10, right: 20),
               child: Icon(
                 Icons.lock_outline_rounded,
                 color: HomeColors.roseSoft,
@@ -112,15 +115,15 @@ class WeddingAccessShell extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const Positioned(
+                          Positioned(
                             left: 26,
                             right: 26,
                             bottom: 38,
                             child: Text(
-                              'EVERY GUEST. EVERY PERSPECTIVE.',
+                              tr('EVERY GUEST. EVERY PERSPECTIVE.'),
                               style: TextStyle(
                                 fontFamily: 'Karla',
-                                fontSize: 9,
+                                fontSize: 11,
                                 letterSpacing: 1.65,
                                 fontWeight: FontWeight.w600,
                                 color: HomeColors.roseSoft,
@@ -182,11 +185,11 @@ class WeddingAccessShell extends StatelessWidget {
                             ),
                             const SizedBox(height: 20),
                           ],
-                          const Text(
-                            "YOU'RE INVITED",
+                          Text(
+                            tr("YOU'RE INVITED"),
                             style: TextStyle(
                               fontFamily: 'Karla',
-                              fontSize: 9,
+                              fontSize: 11,
                               letterSpacing: 2,
                               fontWeight: FontWeight.w600,
                               color: HomeColors.rose,
@@ -204,7 +207,7 @@ class WeddingAccessShell extends StatelessWidget {
                           const SizedBox(height: 22),
                           const Divider(height: 1, color: HomeColors.lineSoft),
                           const SizedBox(height: 18),
-                          const Row(
+                          Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
@@ -215,7 +218,7 @@ class WeddingAccessShell extends StatelessWidget {
                               SizedBox(width: 7),
                               Flexible(
                                 child: Text(
-                                  'Only invited guests. Always private.',
+                                  tr('Only invited guests. Always private.'),
                                   textAlign: TextAlign.center,
                                   style: HomeTheme.small,
                                 ),
@@ -280,7 +283,7 @@ class _InvitationPinFieldState extends State<InvitationPinField> {
           double.infinity,
         );
     return Semantics(
-      label: '4-digit access code',
+      label: tr('4-digit access code'),
       child: Focus(
         onFocusChange: (focused) => setState(() => _focused = focused),
         child: SizedBox(
@@ -430,7 +433,7 @@ class AccessButton extends StatelessWidget {
         shape: const StadiumBorder(),
         textStyle: const TextStyle(
           fontFamily: 'Karla',
-          fontSize: 13,
+          fontSize: 14.5,
           fontWeight: FontWeight.w600,
         ),
       ),

@@ -6,9 +6,11 @@ import '../../widgets/workspace_ui.dart';
 import 'team_messages_screen.dart';
 import 'notifications_screen.dart';
 import 'studio_auth_screen.dart';
-import '../../config/legal_links.dart';
 import 'workspace_reports.dart';
 import 'organizer_workspace.dart';
+import 'account_profile.dart';
+import '../../l10n/i18n.dart';
+import '../../widgets/language_toggle.dart';
 
 const workspaceTitles = {
   'home': 'Weddings',
@@ -114,7 +116,7 @@ class WorkspaceDrawer extends StatelessWidget {
                         Text(
                           workspaceRoleName(user?.role ?? ''),
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 13.5,
                             color: workspaceGreen,
                           ),
                         ),
@@ -131,7 +133,7 @@ class WorkspaceDrawer extends StatelessWidget {
                       workspaceSections(user?.role ?? '').contains('home'))
                     ListTile(
                       leading: const Icon(Icons.home_outlined),
-                      title: const Text('Weddings'),
+                      title: Text(tr('Weddings')),
                       onTap: () {
                         Navigator.pop(context);
                         Navigator.pop(context);
@@ -151,7 +153,7 @@ class WorkspaceDrawer extends StatelessWidget {
                           selected: section == selected,
                           selectedTileColor: const Color(0xFFE6EBDD),
                           leading: Icon(workspaceIcon(section)),
-                          title: Text(workspaceTitles[section] ?? section),
+                          title: Text(tr(workspaceTitles[section] ?? section)),
                           onTap: () {
                             Navigator.pop(context);
                             openWorkspace(context, section, replace: replace);
@@ -161,9 +163,33 @@ class WorkspaceDrawer extends StatelessWidget {
                 ],
               ),
             ),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.language_rounded, size: 18),
+                      const SizedBox(width: 8),
+                      Text(
+                        tr('Language'),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  const SizedBox(
+                    width: double.infinity,
+                    child: LanguageSelector(),
+                  ),
+                ],
+              ),
+            ),
             ListTile(
               leading: const Icon(Icons.logout),
-              title: const Text('Sign out'),
+              title: Text(tr('Sign out')),
               onTap: () async {
                 Navigator.pop(context);
                 await PushService.instance.stop();
@@ -245,13 +271,14 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           appBar: AppBar(
             backgroundColor: workspaceCream,
             title: Text(
-              workspaceTitles[section] ?? 'Workspace',
+              tr(workspaceTitles[section] ?? 'Workspace'),
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
             ),
             actions: [
+              const LanguageMenuButton(),
               if (Navigator.canPop(context))
                 IconButton(
-                  tooltip: 'Back to home',
+                  tooltip: tr('Back to home'),
                   icon: const Icon(Icons.home_outlined),
                   onPressed: () => Navigator.pop(context),
                 ),
@@ -272,7 +299,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                               Text(error!),
                               TextButton(
                                 onPressed: verify,
-                                child: const Text('Retry'),
+                                child: Text(tr('Retry')),
                               ),
                             ],
                           ),
@@ -283,8 +310,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'This workspace is not available for your account.',
+                      Text(
+                        tr('This workspace is not available for your account.'),
                       ),
                       TextButton(
                         onPressed: () => Navigator.pushAndRemoveUntil(
@@ -296,7 +323,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                           ),
                           (_) => false,
                         ),
-                        child: const Text('Sign in'),
+                        child: Text(tr('Sign in')),
                       ),
                     ],
                   ),
@@ -345,89 +372,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     'appearance' => OrganizerBrandView(appearance: section == 'appearance'),
     'credits' => const OrganizerCreditsView(),
     'guests' => const GuestAccessView(),
-    _ => const WorkspaceEmpty('Choose a section from your workspace menu.'),
+    _ => WorkspaceEmpty(tr('Choose a section from your workspace menu.')),
   };
-}
-
-class WorkspaceProfile extends StatelessWidget {
-  const WorkspaceProfile({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final user = StudioSession.user;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        WorkspaceRow(
-          title: user?.fullName ?? '',
-          subtitle:
-              '${user?.email ?? ''}\n${workspaceRoleName(user?.role ?? '')}',
-        ),
-        FilledButton.icon(
-          onPressed: () => workspaceForm(
-            context,
-            title: 'Change password',
-            fields: const [
-              EntryField(
-                'currentPassword',
-                'Current password',
-                type: 'password',
-              ),
-              EntryField('password', 'New password', type: 'password'),
-              EntryField('confirm', 'Confirm new password', type: 'password'),
-            ],
-            save: (values) async {
-              if (values['password'] != values['confirm']) {
-                throw const FormatException('Passwords do not match.');
-              }
-              if (values['password']!.length < 8) {
-                throw const FormatException('Use at least 8 characters.');
-              }
-              await workspaceApiOf(context).changeWorkspacePassword(
-                values['currentPassword']!,
-                values['password']!,
-              );
-            },
-          ),
-          icon: const Icon(Icons.lock_outline),
-          label: const Text('Change password'),
-        ),
-        const SizedBox(height: 16),
-        const LegalLinksRow(),
-        TextButton.icon(
-          onPressed: () async {
-            final deleted = await workspaceForm(
-              context,
-              title: 'Delete account',
-              fields: const [
-                EntryField(
-                  'password',
-                  'Confirm your password',
-                  type: 'password',
-                ),
-              ],
-              save: (v) async {
-                await workspaceApiOf(context).deleteAccount(v['password']!);
-              },
-            );
-            if (deleted && context.mounted) {
-              await PushService.instance.stop();
-              await StudioSession.clear();
-              if (context.mounted) {
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        const StudioAuthScreen(mode: StudioAuthMode.login),
-                  ),
-                  (_) => false,
-                );
-              }
-            }
-          },
-          icon: const Icon(Icons.delete_outline),
-          label: const Text('Delete my account'),
-        ),
-      ],
-    );
-  }
 }

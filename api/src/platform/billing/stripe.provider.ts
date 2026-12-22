@@ -186,7 +186,7 @@ export class StripeProvider {
   async createSubscriptionCheckout(input: {
     amount: number; currency: string; productName: string; description?: string;
     successUrl: string; cancelUrl: string; reference: string;
-    metadata: Record<string, string>; customerEmail?: string; couponId?: string;
+    metadata: Record<string, string>; customerEmail?: string; couponId?: string; interval?: 'month' | 'year';
   }): Promise<{ id: string; url: string }> {
     const body = new URLSearchParams({
       mode: 'subscription',
@@ -196,7 +196,7 @@ export class StripeProvider {
       'line_items[0][quantity]': '1',
       'line_items[0][price_data][currency]': input.currency.toLowerCase(),
       'line_items[0][price_data][unit_amount]': String(input.amount),
-      'line_items[0][price_data][recurring][interval]': 'month',
+      'line_items[0][price_data][recurring][interval]': input.interval ?? 'month',
       'line_items[0][price_data][product_data][name]': input.productName,
     });
     if (input.description) body.set('line_items[0][price_data][product_data][description]', input.description);
