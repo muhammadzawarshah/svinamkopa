@@ -518,14 +518,21 @@
 }
 .sage-home .lph-store:hover, .sage-home .lph-store:focus-visible { border-color: #c9ccbb; box-shadow: 0 6px 16px #3a402e24; transform: translateY(-1px); }
 .sage-home .lph-store svg { width: 17px; height: 18px; }
-.sage-home .lph-lang { display: inline-flex; align-items: center; }
-.sage-home .lph-lang button {
-  position: relative; padding: 6px 8px; border: 0; background: transparent; color: #9a9c8e;
-  font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .08em; cursor: pointer; transition: color .2s;
+/* LV / EN: a segmented pill, the active language filled so it is obvious at a glance. */
+.sage-home .lph-lang {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+  border: 1px solid #dcdecf; border-radius: 999px; background: #fff; box-shadow: 0 2px 8px #3a402e12;
 }
-.sage-home .lph-lang button + button::before { content: ''; position: absolute; left: -1px; top: 50%; width: 1px; height: 12px; margin-top: -6px; background: #d3d5c7; }
-.sage-home .lph-lang button:hover { color: var(--sage-dark); }
-.sage-home .lph-lang button[aria-pressed="true"] { color: var(--ink); }
+.sage-home .lph-lang button {
+  position: relative; min-width: 38px; padding: 6px 11px; border: 0; border-radius: 999px; background: transparent; color: #7d8071;
+  font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .08em; line-height: 1; cursor: pointer;
+  transition: color .2s, background-color .2s, box-shadow .2s;
+}
+.sage-home .lph-lang button:hover:not([aria-pressed="true"]) { color: var(--sage-dark); background: #f1f2ea; }
+.sage-home .lph-lang button[aria-pressed="true"] {
+  color: #fff; background: var(--sage-dark); box-shadow: 0 2px 6px #3a402e33; cursor: default;
+}
+.sage-home .lph-lang button:focus-visible { outline: 2px solid var(--sage-dark); outline-offset: 2px; }
 .sage-home .lph-lang button:disabled { cursor: progress; }
 
 @media (max-width: 1280px) {
@@ -583,7 +590,7 @@
   .sage-home .lph-header-actions .lph-dash { display: none; }
   .sage-home .lph-stores { gap: 6px; }
   .sage-home .lph-store { width: 34px; height: 34px; }
-  .sage-home .lph-lang button { padding: 6px 6px; font-size: 12px; }
+  .sage-home .lph-lang button { min-width: 32px; padding: 5px 8px; font-size: 12px; }
   .sage-home .lph-menu-toggle { width: 36px; height: 36px; }
 }
 @media (max-width: 360px) {

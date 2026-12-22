@@ -142,6 +142,43 @@ export class MailboxesService implements OnApplicationBootstrap {
     if (validity && box.uidValidity.toString() !== validity) throw new BadRequestException('Folder changed on the mail server. Refresh the message list.');
     return box;
   }
+  /** Mailboxes the server can log in to right now (credentials stored or in env). */
+  async watchable(): Promise<Array<{ id: string; email: string }>> {
+    return (await this.list()).filter(box => box.configured).map(box => ({ id: box.id, email: box.email }));
+  }
+  /**
+   * INBOX messages that arrived after `afterUid`, for the new-mail watcher.
+   * Read-only: nothing is marked seen. With no `afterUid` (or a changed UID
+   * validity) it only reports where the inbox stands, so existing mail is
+   * never announced as new.
+   */
+  async inboxSince(id: string, validity: string | null, afterUid: number | null, max = 20) {
+    return this.connect(id, async (client, box) => {
+      const inbox = await client.mailboxOpen('INBOX', { readOnly: true });
+      const currentValidity = inbox.uidValidity.toString();
+      const lastUid = Math.max(0, Number(inbox.uidNext ?? 1) - 1);
+      if (afterUid === null || validity !== currentValidity) return { validity: currentValidity, lastUid, items: [] };
+      if (lastUid <= afterUid) return { validity: currentValidity, lastUid: afterUid, items: [] };
+      const fetched = await client.fetchAll(`${afterUid + 1}:*`, { envelope: true }, { uid: true });
+      const items = fetched
+        .filter(m => m.uid > afterUid)
+        .sort((a, b) => a.uid - b.uid)
+        .filter(m => !(m.envelope?.from || []).some(a => a.address?.toLowerCase() === box.email.toLowerCase()))
+        .slice(-max)
+        .map(m => {
+          const from = m.envelope?.from?.[0];
+          return {
+            uid: m.uid,
+            subject: m.envelope?.subject || '(No subject)',
+            fromName: from?.name || from?.address || 'Unknown sender',
+            fromAddress: from?.address || '',
+            isReply: !!m.envelope?.inReplyTo || /^\s*(re|aw|sv|atb)\s*:/i.test(m.envelope?.subject || ''),
+          };
+        });
+      const newest = fetched.reduce((n, m) => Math.max(n, m.uid), afterUid);
+      return { validity: currentValidity, lastUid: Math.max(lastUid, newest), items };
+    });
+  }
   async messages(id: string, folder: string, page: number, search: string) {
     return this.connect(id, async client => {
       const box = await this.open(client, folder);

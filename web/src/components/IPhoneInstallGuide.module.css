@@ -1,34 +1,58 @@
 .dialog {
   position: fixed;
   inset: 0;
-  width: min(540px, calc(100% - 32px));
+  width: min(560px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
   margin: auto;
   padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid #d9ddcf;
   border-radius: 24px;
   background: #fafbf6;
-  color: #303a2b;
+  color: #2b3426;
   font-family: var(--font-sans), sans-serif;
   text-align: left;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   box-shadow: 0 24px 80px #17201540;
 }
 .dialog::backdrop { background: #111a19b8; backdrop-filter: blur(6px); }
-.content { position: relative; padding: 30px; }
-.close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #e9eddf; color: inherit; cursor: pointer; }
-.badge { display: grid; place-items: center; width: 54px; height: 54px; margin-bottom: 16px; border-radius: 16px; background: #e9eddf; }
-.content h2 { font-family: var(--font-serif), serif; font-size: 30px; line-height: 1.15; margin: 0 30px 12px 0; color: #303a2b; }
-.intro, .steps p, .note { font-size: 14px; line-height: 1.65; color: #5c6455; }
-.intro { margin: 0 0 24px; }
-.steps { display: grid; gap: 20px; padding: 0; margin: 0; list-style: none; }
-.steps li { display: flex; gap: 13px; align-items: flex-start; }
-.stepIcon { display: grid; flex: 0 0 38px; height: 38px; place-items: center; background: #e9eddf; border-radius: 12px; }
-.steps h3 { margin: 0 0 4px; font-family: inherit; font-size: 15px; line-height: 1.4; font-weight: 600; color: #303a2b; }
+.content { position: relative; padding: 34px 32px 30px; }
+.close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #e9eddf; color: inherit; cursor: pointer; }
+.close:hover { background: #dfe5d2; }
+.badge { display: grid; place-items: center; width: 54px; height: 54px; margin-bottom: 16px; border-radius: 16px; background: #e9eddf; color: #414f36; }
+.content h2 { font-family: var(--font-serif), serif; font-size: 31px; line-height: 1.2; font-weight: 600; margin: 0 44px 14px 0; color: #262f22; overflow-wrap: break-word; }
+
+/* Body copy: larger, darker and more open than before, so it reads easily on a phone. */
+.intro, .steps p, .note { font-size: 16px; line-height: 1.7; color: #434b3d; overflow-wrap: break-word; }
+.intro { margin: 0 0 26px; font-size: 16.5px; color: #3a4235; }
+
+.steps { display: grid; gap: 22px; padding: 0; margin: 0; list-style: none; }
+.steps li { display: flex; gap: 14px; align-items: flex-start; }
+.steps li > div { flex: 1; min-width: 0; }
+.stepIcon { display: grid; flex: 0 0 40px; height: 40px; place-items: center; background: #e9eddf; border-radius: 12px; color: #414f36; }
+.steps h3 { margin: 0 0 5px; font-family: inherit; font-size: 17px; line-height: 1.4; font-weight: 700; color: #262f22; }
 .steps p { margin: 0; }
-.note { margin: 24px 0 18px; padding-top: 18px; border-top: 1px solid #d9ddcf; font-size: 12px; }
-.done { width: 100%; min-height: 46px; border: 0; border-radius: 12px; background: #414f36; color: white; font: inherit; cursor: pointer; }
+
+.note { margin: 26px 0 20px; padding: 14px 16px; border: 0; border-radius: 12px; background: #eef1e6; font-size: 14.5px; line-height: 1.6; color: #434b3d; }
+.done { width: 100%; min-height: 50px; border: 0; border-radius: 12px; background: #414f36; color: white; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .done:hover { background: #303a2b; }
 .content button:focus-visible { outline: 3px solid #758565; outline-offset: 3px; }
-@media (max-width: 480px) { .content { padding: 24px 20px; } .content h2 { font-size: 27px; } }
+
+/* Phones: use almost the full screen width and keep text large. */
+@media (max-width: 480px) {
+  .dialog { width: calc(100% - 20px); max-height: calc(100dvh - 20px); border-radius: 20px; }
+  .content { padding: 24px 18px 20px; }
+  .close { top: 10px; right: 10px; }
+  .badge { width: 48px; height: 48px; margin-bottom: 14px; }
+  .content h2 { font-size: 26px; margin-right: 48px; }
+  .intro { font-size: 16px; margin-bottom: 22px; }
+  .steps { gap: 20px; }
+  .steps li { gap: 12px; }
+  .stepIcon { flex-basis: 36px; height: 36px; border-radius: 10px; }
+  .steps h3 { font-size: 16.5px; }
+  .steps p { font-size: 15.5px; line-height: 1.65; }
+  .note { font-size: 14.5px; padding: 12px 14px; }
+}

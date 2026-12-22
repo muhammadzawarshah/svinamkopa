@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {Building2,CheckCircle2,ExternalLink,ImageIcon,RefreshCw,Search,Users,X} from 'lucide-react';
 import {useLang} from '@/components/LanguageProvider';
 import {translateUiText} from '@/lib/platform-i18n';
@@ -17,6 +18,8 @@ const PLAN_LABELS: Record<PlanKey, string> = {
 };
 
 const PAGE_SIZE = 25;
+/** Filtering happens on the loaded rows, so a filtered view loads a bigger page. */
+const FILTERED_PAGE_SIZE = 200;
 
 type FilterKey = 'all' | 'trial' | 'paying' | 'suspended';
 
@@ -26,6 +29,14 @@ const FILTERS: { key: FilterKey; label: string }[] = [
   { key: 'paying',    label: 'Paying' },
   { key: 'suspended', label: 'Suspended' },
 ];
+
+function isFilterKey(value: string | null): value is FilterKey {
+  return FILTERS.some((f) => f.key === value);
+}
+
+function isPlanKey(value: string | null): value is PlanKey {
+  return value !== null && Object.hasOwn(PLAN_LABELS, value);
+}
 
 type DeleteTarget = { id: string; name: string; slug: string };
 type SuspendTarget = { account: Account; suspending: boolean };
@@ -37,7 +48,7 @@ export function AccountsPanel() {
     'All':'Visi','Trial':'Izm\u0113\u0123in\u0101jums','Paying':'Maks\u0101jo\u0161ie','Suspended':'Aptur\u0113ts','Active':'Akt\u012bvs','Search':'Mekl\u0113t','Clear search':'Not\u012br\u012bt mekl\u0113\u0161anu','Refresh':'Atjaunot','Search by name, slug or email':'Mekl\u0113t p\u0113c v\u0101rda, saites vai e-pasta',
     'Wedding workspaces':'K\u0101zu darbvietas','Workspace':'Darbvieta','Owner':'\u012apa\u0161nieks','Package':'Pakotne','Photos':'Foto','Joined':'Pievienoj\u0101s','Status':'Statuss','Actions':'Darb\u012bbas','Direct signup':'Tie\u0161a re\u0123istr\u0101cija','Not available':'Nav pieejams','Never signed in':'V\u0113l nav pierakst\u012bjies','Last sign-in':'P\u0113d\u0113j\u0101 pierakst\u012b\u0161an\u0101s','No package':'Nav pakotnes','Lifetime access':'M\u016b\u017e\u012bga piek\u013cuve','Expires':'Beidzas','Monthly':'Katru m\u0113nesi','Yearly':'Katru gadu','Free trial':'Bezmaksas izm\u0113\u0123in\u0101jums',
     'No matching accounts':'Nav atbilsto\u0161u kontu','No accounts yet':'V\u0113l nav kontu','Try a different search or status filter.':'Izm\u0113\u0123iniet citu mekl\u0113jumu vai statusa filtru.','Customer workspaces will appear here.':'\u0160eit b\u016bs redzamas klientu darbvietas.','Show all accounts':'R\u0101d\u012bt visus kontus','Load more':'Iel\u0101d\u0113t v\u0113l','Loading...':'Iel\u0101d\u0113...','Retry':'M\u0113\u0123in\u0101t v\u0113lreiz','Something went wrong':'Rad\u0101s k\u013c\u016bda','Status counts reflect loaded accounts.':'Statusu skaits attiecas uz iel\u0101d\u0113tajiem kontiem.',
-    'Open workspace':'Atv\u0113rt darbvietu','Grant a package':'Pie\u0161\u0137irt pakotni','Reactivate account':'Atjaunot konta darb\u012bbu','Suspend account':'Aptur\u0113t kontu','Delete account':'Dz\u0113st kontu','Cancel':'Atcelt','Choose a package':'Izv\u0113lieties pakotni'
+    'Open workspace':'Atv\u0113rt darbvietu','Grant a package':'Pie\u0161\u0137irt pakotni','Reactivate account':'Atjaunot konta darb\u012bbu','Suspend account':'Aptur\u0113t kontu','Delete account':'Dz\u0113st kontu','Cancel':'Atcelt','Choose a package':'Izv\u0113lieties pakotni','Show every package':'R\u0101d\u012bt visas pakotnes'
   };
   const t=(value:string)=>lang==='lv'?(copy[value]??translateUiText(lang,value)):value;
   const date=(value:string)=>new Date(value).toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric'});
@@ -47,7 +58,24 @@ export function AccountsPanel() {
   const [allAccounts, setAllAccounts] = useState<Account[]>([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<FilterKey>('all');
+  // The status and package filters live in the URL, so an overview card can
+  // link straight to e.g. /superadmin/accounts?filter=trial or ?plan=memories.
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const filterParam = searchParams.get('filter');
+  const planParam = searchParams.get('plan');
+  const filter: FilterKey = isFilterKey(filterParam) ? filterParam : 'all';
+  const plan: PlanKey | null = isPlanKey(planParam) ? planParam : null;
+  const narrowed = filter !== 'all' || plan !== null;
+  const setView = useCallback((nextFilter: FilterKey, nextPlan: PlanKey | null) => {
+    const params = new URLSearchParams();
+    if (nextFilter !== 'all') params.set('filter', nextFilter);
+    if (nextPlan) params.set('plan', nextPlan);
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [router, pathname]);
+  const setFilter = (next: FilterKey) => setView(next, plan);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -63,7 +91,7 @@ export function AccountsPanel() {
     try {
       const page = await platformApi.adminAccounts({
         search: term,
-        limit: PAGE_SIZE,
+        limit: narrowed ? FILTERED_PAGE_SIZE : PAGE_SIZE,
         offset: append ? allAccounts.length : 0,
       });
       if(version!==requestVersion.current)return;
@@ -76,27 +104,32 @@ export function AccountsPanel() {
     } finally {
       if(version===requestVersion.current){setLoading(false);setLoadingMore(false);}
     }
-  }, [allAccounts.length]);
+  }, [allAccounts.length, narrowed]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); return()=>{requestVersion.current++;}; }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Client-side filter on the loaded set.
+  // Package filter first (same rule as the overview: an active plan of that key).
+  const planAccounts = plan
+    ? allAccounts.filter((a) => a.plan?.key === plan && a.plan.status === 'active')
+    : allAccounts;
+
+  // Client-side status filter on the loaded set.
   const rows = useMemo(() => {
-    if (filter === 'all') return allAccounts;
-    if (filter === 'suspended') return allAccounts.filter((a) => a.status === 'suspended');
-    if (filter === 'trial') return allAccounts.filter((a) => a.plan?.isTrial);
-    if (filter === 'paying') return allAccounts.filter((a) => a.plan && !a.plan.isTrial && a.status === 'active');
-    return allAccounts;
-  }, [allAccounts, filter]);
+    if (filter === 'all') return planAccounts;
+    if (filter === 'suspended') return planAccounts.filter((a) => a.status === 'suspended');
+    if (filter === 'trial') return planAccounts.filter((a) => a.plan?.isTrial);
+    if (filter === 'paying') return planAccounts.filter((a) => a.plan && !a.plan.isTrial && a.status === 'active');
+    return planAccounts;
+  }, [planAccounts, filter]);
 
   // Counts per chip.
   const counts = useMemo(() => ({
-    all:       allAccounts.length,
-    trial:     allAccounts.filter((a) => a.plan?.isTrial).length,
-    paying:    allAccounts.filter((a) => a.plan && !a.plan.isTrial && a.status === 'active').length,
-    suspended: allAccounts.filter((a) => a.status === 'suspended').length,
-  }), [allAccounts]);
+    all:       planAccounts.length,
+    trial:     planAccounts.filter((a) => a.plan?.isTrial).length,
+    paying:    planAccounts.filter((a) => a.plan && !a.plan.isTrial && a.status === 'active').length,
+    suspended: planAccounts.filter((a) => a.status === 'suspended').length,
+  }), [planAccounts]);
 
   async function run(id: string, action: () => Promise<unknown>) {
     if(busyId)return;
@@ -161,6 +194,7 @@ export function AccountsPanel() {
       <div className={styles.toolbar}>
         <div className={styles.filters} role="group" aria-label={t('Status')}>
           {FILTERS.map(f=><button type="button" key={f.key} aria-pressed={filter===f.key} onClick={()=>setFilter(f.key)}>{t(f.label)}<span>{loading?'--':number(counts[f.key])}</span></button>)}
+          {plan&&<button type="button" aria-pressed="true" title={t('Show every package')} onClick={()=>setView(filter,null)}>{t('Package')}: {t(PLAN_LABELS[plan])}<X size={13} aria-hidden="true"/></button>}
         </div>
         <div className={styles.searchActions}>
           <form className={styles.searchForm} onSubmit={e=>{e.preventDefault();void load(search.trim()||undefined);}}>
@@ -183,7 +217,7 @@ export function AccountsPanel() {
             <td data-label={t('Status')} className={styles.statusCell}><span className={styles.status} data-status={account.status}>{account.status==='active'?<CheckCircle2 size={12}/>:<span className={styles.statusDot}/>} {t(account.status==='active'?'Active':'Suspended')}</span></td>
             <td className={styles.actionsCell}><fieldset className={styles.actionFieldset} disabled={busyId!==null}><RowMenu label={lang==='lv'?`Darb\u012bbas: ${account.name}`:`Actions for ${account.name}`} items={menuFor(account)}/></fieldset></td>
           </tr>)}
-        </tbody></table></div>:<div className={styles.empty}><span><Users size={27}/></span><h3>{t(appliedSearch||filter!=='all'?'No matching accounts':'No accounts yet')}</h3><p>{t(appliedSearch||filter!=='all'?'Try a different search or status filter.':'Customer workspaces will appear here.')}</p>{(appliedSearch||filter!=='all')&&<button type="button" className={styles.searchButton} onClick={()=>{setFilter('all');setSearch('');void load();}}>{t('Show all accounts')}</button>}</div>}
+        </tbody></table></div>:<div className={styles.empty}><span><Users size={27}/></span><h3>{t(appliedSearch||narrowed?'No matching accounts':'No accounts yet')}</h3><p>{t(appliedSearch||narrowed?'Try a different search or status filter.':'Customer workspaces will appear here.')}</p>{(appliedSearch||narrowed)&&<button type="button" className={styles.searchButton} onClick={()=>{setView('all',null);setSearch('');void load();}}>{t('Show all accounts')}</button>}</div>}
         {!loading&&allAccounts.length>0&&<div className={styles.pagination}><div><span>{lang==='lv'?`Redzami ${number(rows.length)} no ${number(allAccounts.length)} iel\u0101d\u0113tajiem kontiem`:`Showing ${number(rows.length)} of ${number(allAccounts.length)} loaded accounts`}</span>{allAccounts.length<total&&<small>{t('Status counts reflect loaded accounts.')} {lang==='lv'?`Kop\u0101: ${number(total)}`:`Total: ${number(total)}`}</small>}</div>{allAccounts.length<total&&<button type="button" className={styles.loadMore} onClick={()=>void load(appliedSearch||undefined,true)} disabled={loadingMore}>{t(loadingMore?'Loading...':'Load more')}</button>}</div>}
       </div>
       {/* Grant package inline picker */}

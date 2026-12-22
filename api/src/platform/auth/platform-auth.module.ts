@@ -13,6 +13,7 @@ import {
   TenantEntity,
 } from '../entities';
 import { TenancyModule } from '../tenancy/tenancy.module';
+import { NotificationDeliveryModule } from '../notifications/notification-delivery.module';
 import { AuthCodeService } from './auth-code.service';
 import { PlatformAuthController } from './platform-auth.controller';
 import { PlatformAuthService } from './platform-auth.service';
@@ -22,6 +23,7 @@ import { PlatformAuthService } from './platform-auth.service';
     TypeOrmModule.forFeature([PlatformUserEntity, LoginEventEntity, TenantEntity, AccessCodeEntity, OrganizationEntity, WeddingConfigEntity, PasswordResetEntity, AuthCodeEntity]),
     TenancyModule,
     BillingModule,
+    NotificationDeliveryModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({ secret: config.get('JWT_SECRET', 'dev-secret') }),

@@ -218,6 +218,7 @@
 .pf-admin-unread-badge {
   margin-left: auto;
 }
+.studio-rail-signout {display:none;}
 .studio-rail-footer {display:flex;align-items:center;gap:8px;margin-top:auto;padding:15px 10px 0;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);}
 .studio-main {min-width:0;padding:32px clamp(22px,3vw,48px) 64px;max-width:1450px;width:100%;margin:0 auto;}
 .studio-main:focus {outline:none;}
@@ -1056,6 +1057,31 @@
     align-items: stretch !important;
     gap: 8px !important;
   }
+
+  /* 9. Sign out at the foot of the drawer */
+  .studio-rail .studio-rail-signout {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    margin-top: auto;
+    padding: 10px 14px;
+    border: 1px solid #ecd9d4;
+    border-radius: 12px;
+    background: #fbf3f1;
+    color: #9a3b2c;
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .studio-rail .studio-rail-signout:hover { background: #f6e6e2; border-color: #e3c5bd; }
+  .studio-rail .studio-rail-signout:focus-visible { outline: 2px solid #9a3b2c; outline-offset: 2px; }
+  /* Under a footer note, the note already sits at the bottom. */
+  .studio-rail .studio-rail-footer + .studio-rail-signout { margin-top: 12px; }
 }
 
 @media (max-width: 800px) and (prefers-reduced-motion: reduce) {

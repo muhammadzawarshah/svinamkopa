@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Bell, Building2, CalendarHeart, CreditCard, Headset, Menu, MessageCircle, Palette, ShieldCheck, Users, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Building2, CalendarHeart, CreditCard, Headset, LogOut, Menu, MessageCircle, Palette, ShieldCheck, Users, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
@@ -22,6 +22,7 @@ import { BRANDING_UPDATED_EVENT } from '@/components/brand/WeddingLogo';
 import { CustomerSidebar, type CustomerWorkspace } from './CustomerSidebar';
 import { TrialExpiredLockScreen, TrialStatusBanner, TrialWelcomeModal } from './DashboardTrialOverlay';
 import { OrganizerNotificationBell } from './OrganizerNotificationBell';
+import { SuperAdminNotificationBell } from './SuperAdminNotificationBell';
 import { AccountMenu } from './AccountMenu';
 import { useWorkspaceTheme } from './useWorkspaceTheme';
 import { workspaceThemeStyle } from '@/lib/workspace-theme';
@@ -348,6 +349,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
               </Link>
             )}
             {ready && user && isOrganizer(user) && !trialLocked && <OrganizerNotificationBell key={user.id} />}
+            {ready && user && user.role === 'platform_super_admin' && <SuperAdminNotificationBell key={user.id} />}
             {ready && user && <AccountMenu key={`${user.id}:${pathname}`} user={user} roleLabel={isSuperAdmin ? (businessLabel ? `${businessLabel} team` : 'Administrator') : isSupport ? 'Support team' : organizer ? (memberRole ?? 'Wedding organiser') : user.role === 'client' ? 'Wedding client' : 'Wedding owner'} initials={initials(user)} onSignOut={signOut} />}
             {showRail && <button type="button" className="studio-icon-button studio-menu-toggle" aria-expanded={menuOpen} aria-controls="studio-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={()=>setMenuOpen(!menuOpen)}><Menu size={20}/></button>}
           </div>
@@ -394,7 +396,10 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
               })}
             </nav>
             </>}
-            {!customerRail && <div className="studio-rail-footer"><ShieldCheck size={16}/><span>{isSuperAdmin ? (businessLabel ? `${businessLabel} workspace` : 'Platform administration') : isSupport ? 'Official support desk' : 'Your private workspace'}</span></div>}
+            {/* The super admin's rail has no footer note. */}
+            {!customerRail && !(isSuperAdmin && !businessLabel) && <div className="studio-rail-footer"><ShieldCheck size={16}/><span>{isSuperAdmin ? `${businessLabel} workspace` : isSupport ? 'Official support desk' : 'Your private workspace'}</span></div>}
+            {/* Phone/tablet drawer only: the top-bar profile menu is hidden there. */}
+            <button type="button" className="studio-rail-signout" onClick={()=>{setMenuOpen(false);signOut();}}><LogOut size={18} aria-hidden="true"/><span>Sign out</span></button>
           </aside>}
           <main className="studio-main" id="workspace-main" tabIndex={-1}>
             {trialLocked && !onPackagePage && dashboardAccess ? (

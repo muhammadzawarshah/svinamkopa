@@ -10,8 +10,8 @@ const copy = {
     title: 'Svinamkopa on your iPhone',
     intro: 'Our iPhone app is under App Store review. In the meantime, add Svinamkopa to your Home Screen and open it like an app.',
     steps: [
-      ['Open this page in Safari', 'On your iPhone or iPad, open the page you want to save in Safari. If you are using another browser or an app such as Instagram, copy this page’s link and paste it into Safari.'],
-      ['Tap Share', 'Tap the Share icon (a square with an arrow pointing up). Depending on your Safari layout, you may need to open the More (…) menu first.'],
+      ['Open this page in Safari or Chrome', 'On your iPhone or iPad, open the page you want to save in Safari or Chrome. If you are using another browser or an app such as Instagram, copy this page’s link and paste it into Safari or Chrome.'],
+      ['Tap Share', 'Tap the Share icon (a square with an arrow pointing up). Depending on your Safari layout, you may need to open the More (…) menu first. In Chrome, the Share icon is at the top right, next to the address bar.'],
       ['Choose “Add to Home Screen”', 'Scroll through the Share menu to find it. If needed, tap “Edit Actions” to add this option.'],
       ['Tap “Add”', 'Keep “Open as Web App” switched on if shown, then tap “Add”. Your Svinamkopa icon will appear on your Home Screen.'],
     ],
@@ -22,8 +22,8 @@ const copy = {
     title: 'Svinamkopa tavā iPhone',
     intro: 'Mūsu iPhone lietotne pašlaik tiek pārskatīta App Store. Tikmēr pievieno Svinamkopa sākuma ekrānam un atver to kā lietotni.',
     steps: [
-      ['Atver šo lapu Safari', 'Savā iPhone vai iPad atver saglabājamo lapu pārlūkā Safari. Ja izmanto citu pārlūku vai lietotni, piemēram, Instagram, nokopē šīs lapas saiti un ielīmē to Safari.'],
-      ['Pieskaries kopīgošanas ikonai', 'Pieskaries ikonai ar kvadrātu un augšupvērstu bultiņu (Share). Atkarībā no Safari izkārtojuma vispirms var būt jāatver izvēlne Vairāk (…).'],
+      ['Atver šo lapu Safari vai Chrome', 'Savā iPhone vai iPad atver saglabājamo lapu pārlūkā Safari vai Chrome. Ja izmanto citu pārlūku vai lietotni, piemēram, Instagram, nokopē šīs lapas saiti un ielīmē to Safari vai Chrome.'],
+      ['Pieskaries kopīgošanas ikonai', 'Pieskaries ikonai ar kvadrātu un augšupvērstu bultiņu (Share). Atkarībā no Safari izkārtojuma vispirms var būt jāatver izvēlne Vairāk (…). Pārlūkā Chrome kopīgošanas ikona atrodas augšējā labajā stūrī blakus adreses joslai.'],
       ['Izvēlies “Pievienot sākuma ekrānam”', 'Ritini kopīgošanas izvēlni līdz “Add to Home Screen”. Ja nepieciešams, pieskaries “Edit Actions”, lai pievienotu šo iespēju.'],
       ['Pieskaries “Pievienot”', 'Ja redzama iespēja “Open as Web App”, atstāj to ieslēgtu un pieskaries “Add”. Svinamkopa ikona parādīsies sākuma ekrānā.'],
     ],

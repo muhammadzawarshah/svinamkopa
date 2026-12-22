@@ -4,7 +4,11 @@ import { DataSource, EntityManager } from 'typeorm';
 import { PlatformRole } from '../platform.enums';
 import { PushProvider } from './push.provider';
 
-export type NotificationType = 'storage' | 'expiry' | 'billing' | 'announcement' | 'task_completed' | 'task_assigned' | 'task_overdue';
+export type NotificationType = 'storage' | 'expiry' | 'billing' | 'announcement' | 'task_completed' | 'task_assigned' | 'task_overdue'
+  /** Platform-owner alerts: someone created an account. */
+  | 'signup_couple' | 'signup_organizer'
+  /** Super-admin only: a new email or reply arrived in a connected company mailbox. */
+  | 'mail_received';
 
 export type NotificationInput = {
   type: NotificationType;
@@ -120,6 +124,15 @@ export class NotificationsService implements OnModuleInit {
 
   async notifyTenant(tenantId: string, input: Omit<NotificationInput, 'tenantId'>) {
     return this.notifyUsers(await this.recipientsForTenant(tenantId), { ...input, tenantId });
+  }
+
+  /** Every active platform super admin: the people who run the platform. */
+  async notifySuperAdmins(input: NotificationInput) {
+    const rows = (await this.db.query(
+      'SELECT id FROM platform_users WHERE active AND role = $1',
+      [PlatformRole.SuperAdmin],
+    )) as Array<{ id: string }>;
+    return this.notifyUsers(rows.map((row) => row.id), input);
   }
 
   // --- inbox -----------------------------------------------------------------

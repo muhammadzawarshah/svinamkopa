@@ -61,10 +61,10 @@ export function AdminOverviewPanel() {
   return (
     <>
       <div className="pf-grid pf-grid-4">
-        <Stat value={data.accounts}            label="Weddings" />
-        <Stat value={data.organizers}          label="Organisers" />
-        <Stat value={data.activeSubscriptions} label="Paying" accent="paying" />
-        <Stat value={data.trials}              label="On free trial" accent="trial" />
+        <Stat value={data.accounts}            label="Weddings"      href={adminSectionHref('accounts')} />
+        <Stat value={data.organizers}          label="Organisers"    href={adminSectionHref('organizers')} />
+        <Stat value={data.activeSubscriptions} label="Paying"        href={`${adminSectionHref('accounts')}?filter=paying`} accent="paying" />
+        <Stat value={data.trials}              label="On free trial" href={`${adminSectionHref('accounts')}?filter=trial`} accent="trial" />
       </div>
 
       <WeddingDateAlerts />
@@ -103,9 +103,9 @@ export function AdminOverviewPanel() {
         Active packages
       </h2>
       <div className="pf-grid pf-grid-4">
-        <Stat value={data.byPlan.memories ?? 0}  label="Memories" />
-        <Stat value={data.byPlan.website ?? 0}   label="Wedding Website" />
-        <Stat value={data.byPlan.complete ?? 0}  label="Complete" />
+        <Stat value={data.byPlan.memories ?? 0}  label="Memories"        href={`${adminSectionHref('accounts')}?plan=memories`} />
+        <Stat value={data.byPlan.website ?? 0}   label="Wedding Website" href={`${adminSectionHref('accounts')}?plan=website`} />
+        <Stat value={data.byPlan.complete ?? 0}  label="Complete"        href={`${adminSectionHref('accounts')}?plan=complete`} />
       </div>
 
       <p style={{ marginTop: 20, fontSize: 13 }}>
@@ -141,18 +141,25 @@ function AttentionRow({ account, snapshotMs }: { account: Account; snapshotMs: n
 }
 
 function Stat({
-  value, label, accent,
+  value, label, accent, href,
 }: {
   value: number | string;
   label: string;
   accent?: 'paying' | 'trial';
+  /** When set, the whole card opens the matching list. */
+  href?: string;
 }) {
-  return (
-    <div className={`pf-stat${accent ? ` pf-stat-${accent}` : ''}`}>
+  const className = `pf-stat${accent ? ` pf-stat-${accent}` : ''}${href ? ' pf-stat-link' : ''}`;
+  const body = (
+    <>
       <div className="pf-stat-value">{value}</div>
       <div className="pf-stat-label">{label}</div>
-    </div>
+    </>
   );
+  if (href) {
+    return <Link href={href} className={className} aria-label={`${label}: ${value}. Open list`}>{body}</Link>;
+  }
+  return <div className={className}>{body}</div>;
 }
 
 function SkeletonKpis() {

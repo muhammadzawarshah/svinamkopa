@@ -24,6 +24,7 @@ import { AuthCodeService } from './auth-code.service';
 import { ChangePasswordDto, DeleteAccountDto, LoginDto, SignupDto } from './platform-auth.dto';
 import { deleteTenantData } from '../admin/delete-tenant';
 import { MailService } from '../mail/mail.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { accountDeletedEmail, welcomeBackRejoinedEmail } from '../mail/mail.templates';
 import { PLATFORM_TOKEN_TYPE } from './platform-auth.guard';
 
@@ -72,8 +73,26 @@ export class PlatformAuthService {
     private readonly config: ConfigService,
     private readonly dataSource: DataSource,
     private readonly partnerCredits: PartnerCreditsService,
+    private readonly notifications: NotificationsService,
     @Optional() private readonly mail?: MailService,
   ) {}
+
+  /**
+   * Tells the platform's super admins that someone registered. Best effort:
+   * a failed notification must never fail the signup itself.
+   */
+  private announceSignup(kind: 'couple' | 'organizer', details: { userId: string; fullName: string; email: string; name: string; tenantId?: string | null }) {
+    const organiser = kind === 'organizer';
+    void this.notifications
+      .notifySuperAdmins({
+        type: organiser ? 'signup_organizer' : 'signup_couple',
+        title: organiser ? `New organiser registered: ${details.name}` : `New wedding registered: ${details.name}`,
+        body: `${details.fullName} (${details.email}) just created ${organiser ? 'an organiser account' : 'a wedding account with a free trial'}.`,
+        tenantId: details.tenantId ?? null,
+        dedupeKey: `signup-${details.userId}`,
+      })
+      .catch((error) => this.logger.warn(`Could not notify super admins of a signup: ${String(error)}`));
+  }
 
   /** Explicitly configured business accounts never overwrite an existing account. */
   async ensureBusinessAccounts() {
@@ -240,6 +259,7 @@ export class PlatformAuthService {
     await this.subscriptions.startTrial(tenant.id);
     await this.seedWeddingDetails(tenant.id, workspaceName);
     await this.provisioning.provisionWeddingLogins(tenant, passwordHash, user.id);
+    this.announceSignup('couple', { userId: user.id, fullName: user.fullName, email, name: workspaceName, tenantId: tenant.id });
 
     // The account exists, but no session until the code emailed to it is
     // entered — that is what proves the address belongs to whoever signed up.
@@ -331,6 +351,7 @@ export class PlatformAuthService {
       await manager.save(created);
       return { user: created, organization: business };
     });
+    this.announceSignup('organizer', { userId: user.id, fullName: user.fullName, email, name: businessName });
     return this.codes.start(user, 'signup');
   }
 

@@ -421,6 +421,24 @@
 .pf-admin .pf-stat-value { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; color: var(--sa-text); }
 .pf-admin .pf-stat-label { color: var(--sa-muted); font-size: 13px; margin-top: 3px; }
 
+/* A KPI card that opens its list */
+.pf-stat-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.pf-stat-link:hover {
+  border-color: var(--sa-gold, currentColor);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+}
+.pf-stat-link:focus-visible { outline: 2px solid var(--sa-gold, currentColor); outline-offset: 2px; }
+.pf-stat-link .pf-stat-label::after { content: ' \2192'; opacity: 0; transition: opacity 0.15s ease; }
+.pf-stat-link:hover .pf-stat-label::after,
+.pf-stat-link:focus-visible .pf-stat-label::after { opacity: 1; }
+
 /* Gold accent = paying subscription */
 .pf-stat-paying::before { background: var(--sa-gold) !important; }
 .pf-stat-paying .pf-stat-value { color: var(--sa-gold); }
