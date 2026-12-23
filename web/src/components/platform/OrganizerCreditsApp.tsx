@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { formatDate } from '@/lib/format-date';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PlatformShell } from './PlatformShell';
 import { OrganizerPackageCards, type OrganizerCycle } from './OrganizerPackageCards';
@@ -13,7 +14,7 @@ const REASONS: Record<PartnerSummary['history'][number]['reason'], string> = {
   purchase: 'Credit package purchased', purchase_refund: 'Credit package refunded', admin_adjustment: 'Admin adjustment',
   subscription: 'Monthly plan credits', subscription_refund: 'Monthly payment refunded',
 };
-const date = (value: string | null) => value ? new Date(value).toLocaleDateString() : '—';
+const date = (value: string | null) => value ? formatDate(value) : '—';
 
 export function OrganizerCreditsApp() {
   const router = useRouter();
@@ -94,38 +95,40 @@ export function OrganizerCreditsApp() {
             </div>
           </> : trialAccess?.locked ? <>
             <strong>Free trial ended</strong>
-            <span className="pf-hint">Your {trialAccess.trialDays}-day free trial has ended. Choose a package below to unlock your dashboard.</span>
+            <span className="pf-hint">{`Your ${trialAccess.trialDays}-day free trial has ended. Choose a package below to unlock your dashboard.`}</span>
             <span className="pf-tag pf-tag-bad">Package required</span>
           </> : trialAccess?.isTrial ? <>
-            <strong>{trialAccess.trialDays}-day free trial</strong>
-            <span className="pf-hint">
-              {trialAccess.daysRemaining ?? trialAccess.trialDays} {(trialAccess.daysRemaining ?? trialAccess.trialDays) === 1 ? 'day' : 'days'} left
-              {trialAccess.expiresAt ? ` · ends ${date(trialAccess.expiresAt)}` : ''}. Choose a package below to continue after your trial.
-            </span>
+            <strong>{`${trialAccess.trialDays}-day free trial`}</strong>
+            <span className="pf-hint">{(() => {
+              const days = trialAccess.daysRemaining ?? trialAccess.trialDays;
+              const left = `${days} ${days === 1 ? 'day' : 'days'} left`;
+              return trialAccess.expiresAt ? `${left} · ends ${date(trialAccess.expiresAt)}` : left;
+            })()}</span>
+            <span className="pf-hint">Choose a package below to continue after your trial.</span>
             <span className="pf-tag pf-tag-accent">Trial active</span>
           </> : <><strong>Free</strong><span className="pf-hint">Your account includes 2 free weddings. Choose a monthly plan below for more weddings every month.</span></>}
         </div>
         {summary && <div className="pf-card oc-stat">
           <span className="oc-stat-label">{summary.unlimited ? 'Weddings' : 'Available credits'}</span>
           {summary.unlimited
-            ? <><strong>Unlimited</strong><span className="pf-hint">{summary.weddings ?? 0} weddings created · no credits needed</span></>
-            : <><strong>{summary.balance}</strong><span className="pf-hint">{summary.creditsUsed} used · {summary.referrals} referral credits</span></>}
+            ? <><strong>Unlimited</strong><span className="pf-hint">{`${summary.weddings ?? 0} weddings created · no credits needed`}</span></>
+            : <><strong>{summary.balance}</strong><span className="pf-hint">{`${summary.creditsUsed} used · ${summary.referrals} referral credits`}</span></>}
         </div>}
         {!!plan?.referral?.percent && <div className="pf-card oc-stat">
           <span className="oc-stat-label">Referral share</span>
           <strong>{formatMoney(plan.referral.pending, plan.referral.currency)}</strong>
-          <span className="pf-hint">{plan.referral.percent}% of what your couples paid this month. It comes off your next monthly fee.</span>
-          {plan.referral.earned > 0 && <span className="pf-hint">Earned so far: {formatMoney(plan.referral.earned, plan.referral.currency)}</span>}
+          <span className="pf-hint">{`${plan.referral.percent}% of what your couples paid this month. It comes off your next monthly fee.`}</span>
+          {plan.referral.earned > 0 && <span className="pf-hint">{`Earned so far: ${formatMoney(plan.referral.earned, plan.referral.currency)}`}</span>}
         </div>}
         {discount && <div className="pf-card oc-stat">
           <span className="oc-stat-label">Partner discount</span>
           <strong>{discount.percent > 0 ? `${discount.percent}% off` : 'None yet'}</strong>
-          <span className="pf-hint">{discount.paidWeddings} {discount.paidWeddings === 1 ? 'couple has' : 'couples have'} subscribed</span>
+          <span className="pf-hint">{`${discount.paidWeddings} ${discount.paidWeddings === 1 ? 'couple has' : 'couples have'} subscribed`}</span>
           {discount.next && <>
             <div className="oc-progress" role="progressbar" aria-valuemin={0} aria-valuemax={discount.next.minPaidWeddings} aria-valuenow={discount.paidWeddings}>
               <span style={{ width: `${Math.min(100, (discount.paidWeddings / discount.next.minPaidWeddings) * 100)}%` }} />
             </div>
-            <span className="pf-hint">{discount.next.remaining} more to unlock {discount.next.discountPercent}% off your monthly fee</span>
+            <span className="pf-hint">{`${discount.next.remaining} more to unlock ${discount.next.discountPercent}% off your monthly fee`}</span>
           </>}
         </div>}
       </div>

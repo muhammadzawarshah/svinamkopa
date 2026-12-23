@@ -15,6 +15,13 @@ import { NextResponse, type NextRequest } from 'next/server';
  */
 const ROLE_COOKIE = 'platform-role';
 
+/** Where each role belongs; mirrors homePathFor in lib/platform-session.ts (client-only, so not importable here). */
+const ROLE_HOME: Record<string, string> = {
+  platform_super_admin: '/superadmin', platform_support: '/support', platform_developer: '/developer',
+  platform_sales: '/sales', platform_marketing: '/marketing', platform_finance: '/finance', platform_accounts: '/accounts',
+  organizer_owner: '/organizer', organizer_staff: '/organizer',
+};
+
 const RULES: Array<{ prefix: string; allow: string[]; fallback: string }> = [
   ...['sales', 'marketing', 'finance', 'accounts'].map(name => ({ prefix: `/${name}`, allow: [`platform_${name}`, 'platform_super_admin'], fallback: '/login' })),
   { prefix: '/developer', allow: ['platform_developer'], fallback: '/developer/login' },
@@ -37,7 +44,10 @@ export function middleware(request: NextRequest) {
     login.searchParams.set('next', path);
     return NextResponse.redirect(login);
   }
-  if (!rule.allow.includes(role)) return NextResponse.redirect(new URL(rule.fallback, request.url));
+  // Signed in with another role: back to that role's own console. The fallback is
+  // only for roles without one (couples), so a support agent never lands in a
+  // wedding owner's dashboard.
+  if (!rule.allow.includes(role)) return NextResponse.redirect(new URL(ROLE_HOME[role] ?? rule.fallback, request.url));
   return NextResponse.next();
 }
 

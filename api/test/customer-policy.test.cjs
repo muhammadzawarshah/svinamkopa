@@ -34,7 +34,7 @@ before(async()=>{
  for(const table of DATA_TABLES)if(table!=='wedding_config')await db.query(`CREATE TABLE "${table}" (id uuid PRIMARY KEY,"tenantId" uuid NOT NULL,"mediaUrl" text,"fileUrl" text,"voice_note_url" text,caption text,"ip" text)`);
  await ensureCustomerDataSchema(db);
  subscriptions=new SubscriptionsService(db.getRepository(PlanEntity),db.getRepository(SubscriptionEntity));
- storage=new StorageService(db,subscriptions);dates=new WeddingDateService(db);
+ storage=new StorageService(db,subscriptions,{checkStorage:async()=>undefined});dates=new WeddingDateService(db);
  const membership=new MembershipService(db.getRepository(TenantMemberEntity),db.getRepository(TenantEntity),db.getRepository(OrganizationEntity));
  downloads=new CustomerDataService(db,jwt,membership,storage);
  await db.getRepository(PlanEntity).save({key:'complete',name:'Complete',storageLimitBytes:100,trialStorageLimitBytes:100});

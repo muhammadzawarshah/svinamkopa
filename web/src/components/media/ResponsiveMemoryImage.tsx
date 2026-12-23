@@ -30,6 +30,9 @@ export function ResponsiveMemoryImage({
   const large = resolveImageVariant(src, 1600);
 
   return (
+    // A plain <img>: the srcset points at our own pre-sized upload variants (400/800/1600) and falls back to
+    // the original on error, which next/image cannot do for these user uploads.
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       {...imageProps}
       src={useOriginal ? original : medium}

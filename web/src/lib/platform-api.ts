@@ -434,7 +434,46 @@ function query(options: Record<string, string | number | boolean | undefined>): 
   return params.toString();
 }
 
+/**
+ * `me()` is asked for by several components that mount together (the shell, the
+ * navigation guard, the page itself). They share one request, and its answer for
+ * a moment after, instead of each sending their own: a single page load used to
+ * send /auth/me up to 15 times and run into the API's rate limit. Any write
+ * clears it, so nothing reads a session from before a change it just made.
+ */
+type MeResult = Awaited<ReturnType<typeof fetchMe>>;
+const ME_REUSE_MS = 1500;
+let meCache: { token: string | null; settledAt: number | null; promise: Promise<MeResult> } | null = null;
+function fetchMe() {
+  return request<{
+    user: PlatformUser;
+    tenant: PlatformTenant | null;
+    entitlement: Entitlement | null;
+    dashboardAccess?: DashboardAccess;
+    guestCode: string | null;
+    organization: PlatformOrganization | null;
+    /** How this account reaches `tenant`, and what it may edit there. */
+    membership: { role: string; permissions: string[] | null } | null;
+    weddingCount: number;
+  }>('/platform/auth/me');
+}
+function sharedMe(): Promise<MeResult> {
+  const token = readPlatformToken();
+  const cached = meCache;
+  if (cached && cached.token === token && (cached.settledAt === null || Date.now() - cached.settledAt < ME_REUSE_MS)) return cached.promise;
+  const promise = fetchMe();
+  const entry: NonNullable<typeof meCache> = { token, settledAt: null, promise };
+  meCache = entry;
+  promise.then(
+    () => { if (meCache === entry) entry.settledAt = Date.now(); },
+    () => { if (meCache === entry) meCache = null; },
+  );
+  return promise;
+}
+
 async function request<T>(path: string, init?: RequestInit & { auth?: boolean }): Promise<T> {
+  // A write may change what /auth/me returns (profile, trial, package), so stop reusing it.
+  if (init?.method && init.method.toUpperCase() !== 'GET') meCache = null;
   const token = init?.auth === false ? null : readPlatformToken();
   const response = await fetch(`${API_URL}${path}`, {
     ...init,
@@ -507,18 +546,7 @@ export const platformApi = {
       body: JSON.stringify({ challenge }),
       auth: false,
     }),
-  me: () =>
-    request<{
-      user: PlatformUser;
-      tenant: PlatformTenant | null;
-      entitlement: Entitlement | null;
-      dashboardAccess?: DashboardAccess;
-      guestCode: string | null;
-      organization: PlatformOrganization | null;
-      /** How this account reaches `tenant`, and what it may edit there. */
-      membership: { role: string; permissions: string[] | null } | null;
-      weddingCount: number;
-    }>('/platform/auth/me'),
+  me: sharedMe,
   markTrialWelcomeSeen: () =>
     request<{ seen: true; trialWelcomeSeenAt: string }>('/platform/auth/trial-welcome-seen', {
       method: 'POST',

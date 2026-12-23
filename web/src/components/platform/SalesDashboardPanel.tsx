@@ -1,12 +1,12 @@
 'use client';
 
 import {useEffect,useRef,useState,type FormEvent} from 'react';
+import { useBusinessReport } from './useBusinessReport';
 import Link from 'next/link';
 import {ArrowDownToLine,ArrowUpRight,BarChart3,CalendarDays,CheckCircle2,ChevronDown,Info,Layers3,MousePointerClick,Receipt,RefreshCw,ShoppingBag,Wallet} from 'lucide-react';
 import {useLang} from '@/components/LanguageProvider';
-import {platformApi} from '@/lib/platform-api';
 import {translateUiText} from '@/lib/platform-i18n';
-import {reportCsv,type BusinessReport} from '@/lib/business-dashboard';
+import {reportCsv} from '@/lib/business-dashboard';
 import styles from './SalesDashboardPanel.module.css';
 
 function rangeFor(days:number,currency='EUR'){
@@ -18,13 +18,10 @@ export function SalesDashboardPanel({management=true}:{management?:boolean}){
  const {lang}=useLang(),lv=lang==='lv',locale=lv?'lv-LV':'en-IE';
  const text=(en:string,la:string)=>lv?la:en;
  const [filters,setFilters]=useState(()=>rangeFor(30)),[draft,setDraft]=useState(filters);
- const [report,setReport]=useState<BusinessReport|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);
- const [day,setDay]=useState<string|null>(null),[breakdownTab,setBreakdownTab]=useState<'package'|'relationship'>('package');
+ const [refresh,setRefresh]=useState(0);
+ const [breakdownTab,setBreakdownTab]=useState<'package'|'relationship'>('package');
  const picker=useRef<HTMLDetailsElement>(null);
- useEffect(()=>{const controller=new AbortController();setLoading(true);setError('');setReport(null);setDay(null);
-  void platformApi.businessDashboard('sales',filters,controller.signal).then(data=>{if(!controller.signal.aborted)setReport(data);}).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Could not load dashboard.');}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
-  return()=>controller.abort();
- },[filters,refresh]);
+ const {report,error,loading,day:day,setDay:setDay}=useBusinessReport('sales',filters,refresh);
  useEffect(()=>{
   const close=(e:PointerEvent)=>{if(picker.current&&!picker.current.contains(e.target as Node))picker.current.open=false;};
   const escape=(e:KeyboardEvent)=>{if(e.key==='Escape'&&picker.current?.open){picker.current.open=false;picker.current.querySelector('summary')?.focus();}};

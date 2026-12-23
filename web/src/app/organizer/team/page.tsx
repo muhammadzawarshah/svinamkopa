@@ -43,10 +43,10 @@ export default function TeamPage() {
         platformApi.weddings().catch(() => []),
       ]);
       setTeam(teamData);
-      const list = teamData.availableWeddings ?? (weddingsData as any[]).map((w: any) => ({ id: w.id, name: w.name }));
+      const list = teamData.availableWeddings ?? weddingsData.map(w => ({ id: w.id, name: w.name }));
       setAvailableWeddings(list);
-    } catch (e: any) {
-      setError(e?.message ?? 'Could not load team');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load team');
     }
   }, []);
 
@@ -56,8 +56,8 @@ export default function TeamPage() {
       const updated = await platformApi.assignStaffWedding(userId, { weddingId, action: 'assign' });
       setTeam(updated);
       if (updated.availableWeddings) setAvailableWeddings(updated.availableWeddings);
-    } catch (err: any) {
-      setError(err?.message ?? 'Could not assign wedding');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not assign wedding');
     } finally {
       setAssigningUser(null);
     }
@@ -69,8 +69,8 @@ export default function TeamPage() {
       const updated = await platformApi.unassignStaffWedding(userId, weddingId);
       setTeam(updated);
       if (updated.availableWeddings) setAvailableWeddings(updated.availableWeddings);
-    } catch (err: any) {
-      setError(err?.message ?? 'Could not unassign wedding');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not unassign wedding');
     } finally {
       setAssigningUser(null);
     }

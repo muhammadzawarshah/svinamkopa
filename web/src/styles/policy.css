@@ -252,6 +252,10 @@
   margin: 0;
 }
 
+/* LegalDocument renders the title in both languages; show the active one. */
+html[lang='lv'] .policy-title-en,
+html:not([lang='lv']) .policy-title-lv { display: none; }
+
 .policy-hero h1 em {
   display: block;
   font-style: italic;

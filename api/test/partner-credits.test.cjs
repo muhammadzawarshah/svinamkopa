@@ -268,7 +268,13 @@ test('credit administration controller retains current-user Super Admin protecti
   const { GUARDS_METADATA }=require('@nestjs/common/constants');
   const { PlatformAdminController }=require('../dist/platform/admin/platform-admin.controller');
   const { PlatformSuperAdminGuard }=require('../dist/platform/auth/platform-super-admin.guard');
-  assert.ok(Reflect.getMetadata(GUARDS_METADATA,PlatformAdminController).includes(PlatformSuperAdminGuard));
+  const { PlatformAccountsGuard }=require('../dist/platform/auth/platform-business.guard');
+  // The admin controller is default-deny: only Super Admin, plus Accounts on endpoints marked for it.
+  assert.ok(Reflect.getMetadata(GUARDS_METADATA,PlatformAdminController).includes(PlatformAccountsGuard));
+  for(const handler of ['organizationCredits','adjustOrganizationCredits']){
+    assert.equal(typeof PlatformAdminController.prototype[handler],'function');
+    assert.notEqual(Reflect.getMetadata('platform:accounts-access',PlatformAdminController.prototype[handler]),true);
+  }
   for(const role of ['organizer_owner','organizer_staff','client','owner','platform_support']){
     const user={id:randomUUID(),email:'test@example.invalid',role,active:true,tokenVersion:1};
     const request={headers:{authorization:'Bearer test'}};

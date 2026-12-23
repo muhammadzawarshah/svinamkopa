@@ -1,0 +1,22 @@
+.group { margin-bottom: 22px; }
+.group:last-child { margin-bottom: 0; }
+.group > p { margin: 0 0 8px; padding-left: 12px; }
+.rail { display: grid; gap: 4px; }
+.rail a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 11px 12px; }
+.rail a > svg { flex: 0 0 18px; width: 18px; height: 18px; }
+.rail a > span:first-of-type { flex: 1; min-width: 0; line-height: 20px; }
+.dropdown { display: grid; gap: 4px; }
+.dropdown > button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 11px 12px; }
+.dropdown > button > svg:first-child { flex: 0 0 18px; width: 18px; height: 18px; }
+.dropdown > button > span { flex: 1; min-width: 0; line-height: 20px; }
+.dropdown > button[data-child-active] { color: var(--ink); font-weight: 600; }
+.dropdown > button:focus-visible, .sublist a:focus-visible { outline: 2px solid var(--rose-deep); outline-offset: -2px; }
+.chevron { flex: 0 0 16px; transition: transform .18s ease; }
+.dropdown[data-open] .chevron { transform: rotate(180deg); }
+.sublist { display: grid; gap: 2px; margin-left: 21px; padding-left: 10px; border-left: 1px solid var(--line); }
+.sublist[hidden] { display: none; }
+.sublist a { display: flex; align-items: center; min-height: 38px; padding: 8px 12px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
+@media(max-width: 800px) {
+  .sublist a { min-height: 42px !important; padding: 8px 12px !important; font-size: 14px !important; }
+}

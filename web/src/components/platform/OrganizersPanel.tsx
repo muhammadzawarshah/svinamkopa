@@ -7,6 +7,7 @@ import { RowMenu, type MenuItem } from './RowMenu';
 import { ConfirmDialog } from './ConfirmDialog';
 import { OrganizerCreditControl } from './OrganizerCreditControl';
 import '@/styles/organizer-credits.css';
+import { formatDate } from '@/lib/format-date';
 
 const PAGE_SIZE = 25;
 type FilterKey = 'all' | 'active' | 'suspended';
@@ -18,7 +19,7 @@ const FILTERS: { key: FilterKey; label: string }[] = [
 ];
 
 function planStatus(plan: { status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null }): string {
-  const end = plan.currentPeriodEnd ? new Date(plan.currentPeriodEnd).toLocaleDateString() : '';
+  const end = plan.currentPeriodEnd ? formatDate(plan.currentPeriodEnd) : '';
   if (plan.status === 'past_due') return 'payment failed';
   if (plan.status === 'cancelled') return 'cancelled';
   if (plan.cancelAtPeriodEnd) return end ? `ends ${end}` : 'ending';
@@ -338,7 +339,7 @@ export function OrganizersPanel() {
                       <span className="pf-muted">None</span>
                     )}
                   </td>
-                  <td className="pf-muted">{new Date(organizer.createdAt).toLocaleDateString()}</td>
+                  <td className="pf-muted"><time dateTime={organizer.createdAt}>{formatDate(organizer.createdAt)}</time></td>
                   <td>
                     <span className={`pf-tag ${organizer.status === 'active' ? 'pf-tag-good' : 'pf-tag-bad'}`}>
                       {organizer.status === 'active' ? 'Active' : 'Suspended'}
@@ -456,7 +457,7 @@ export function OrganizersPanel() {
                     </td>
                     <td className="pf-muted" style={{ fontSize: 12 }}>{wedding.clientEmail ?? '—'}</td>
                     <td className="pf-muted">
-                      {wedding.weddingDate ? new Date(wedding.weddingDate).toLocaleDateString() : '—'}
+                      {wedding.weddingDate ? formatDate(wedding.weddingDate) : '—'}
                     </td>
                     <td>
                       {wedding.plan

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useState, type FormEvent } from 'react';
-import { Building2, Check, Eye, Image as ImageIcon, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
+import { Building2, Check, Eye, Image as ImageIcon, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { platformApi } from '@/lib/platform-api';
 import type { PlatformOrganization } from '@/lib/platform-session';
 import { resolveMedia } from '@/lib/config';

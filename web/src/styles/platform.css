@@ -215,7 +215,8 @@
   --sa-hint:     var(--muted);
   --sa-gold:     var(--rose);
   --sa-gold-s:   var(--rose-wash);
-  --sa-gold-l:   rgba(193, 82, 106, .3);
+  /* Follows --rose, which workspace themes remap (sage by default). */
+  --sa-gold-l:   color-mix(in srgb, var(--rose) 30%, transparent);
   --sa-good:     var(--green);
   --sa-good-s:   var(--green-wash);
   --sa-good-l:   rgba(78, 138, 107, .3);
@@ -547,6 +548,9 @@
   font-weight: 700;
   color: var(--sa-muted);
 }
+/* `.pf button { font: inherit }` outranks `.pf-chip`, so restate the size there. */
+.pf .pf-chip { font-size: 13px; }
+.pf .pf-chip-count { font-size: 11px; }
 .pf-chip[aria-pressed='true'] .pf-chip-count {
   background: var(--sa-gold-s);
   color: var(--sa-gold);

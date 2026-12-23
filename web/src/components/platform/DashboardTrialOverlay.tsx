@@ -3,19 +3,17 @@
 import Link from 'next/link';
 import { ArrowRight, Clock, Lock, Sparkles } from 'lucide-react';
 import type { DashboardAccess } from '@/lib/platform-api';
+import { formatDateTime } from '@/lib/format-date';
 import styles from './DashboardTrialOverlay.module.css';
+
+// Each sentence below is built as one string, so it reaches the page as a single text
+// node: the LV translator matches whole text nodes and cannot translate split pieces.
 
 function formatExpiry(iso: string | null): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  return formatDateTime(date);
 }
 
 function remainingLabel(access: DashboardAccess): string {
@@ -51,12 +49,10 @@ export function TrialWelcomeModal({
           <Sparkles size={28} />
         </div>
         <div>
-          <span className={styles.badge}>
-            {access.trialDays}-Day Free Trial
-          </span>
+          <span className={styles.badge}>{`${access.trialDays}-day free trial`}</span>
         </div>
         <h2 id="trial-welcome-title" className={styles.title}>
-          {firstName ? `Welcome, ${firstName}!` : 'Welcome!'} Your {access.trialDays}-day free trial starts now
+          {`${firstName ? `Welcome, ${firstName}!` : 'Welcome!'} Your ${access.trialDays}-day free trial starts now`}
         </h2>
         <p className={styles.body}>
           {isOrganizerAccount
@@ -66,7 +62,7 @@ export function TrialWelcomeModal({
         {expiryText && (
           <div className={styles.metaBox}>
             <Clock size={16} aria-hidden="true" />
-            <span>Free trial ends {expiryText}</span>
+            <span>{`Free trial ends ${expiryText}`}</span>
           </div>
         )}
         <div className={styles.actions}>
@@ -110,7 +106,8 @@ export function TrialStatusBanner({
         <div className={styles.bannerCopy}>
           <Lock size={17} aria-hidden="true" />
           <span>
-            <strong>Your {access.trialDays}-day free trial has ended.</strong> Buy a package below to unlock full access to your dashboard.
+            <strong>{`Your ${access.trialDays}-day free trial has ended.`}</strong>{' '}
+            <span>Buy a package below to unlock full access to your dashboard.</span>
           </span>
         </div>
       </div>
@@ -124,8 +121,8 @@ export function TrialStatusBanner({
         <div className={styles.bannerCopy}>
           <Clock size={16} aria-hidden="true" />
           <span>
-            <strong>Free trial · {remainingLabel(access)}</strong>
-            {expiryText ? ` (ends ${expiryText})` : ''}
+            <strong>{`Free trial · ${remainingLabel(access)}`}</strong>
+            {expiryText && <>{' '}<span>{`(ends ${expiryText})`}</span></>}
           </span>
         </div>
         {access.canPurchase && !onPackagePage && (
@@ -161,14 +158,14 @@ export function TrialExpiredLockScreen({
           </span>
         </div>
         <h1 id="trial-expired-title" className={styles.title}>
-          Your {access.trialDays}-day free trial has ended
+          {`Your ${access.trialDays}-day free trial has ended`}
         </h1>
         <p className={styles.body}>
           {access.canPurchase
             ? isOrganizerAccount
-              ? 'Your 2-day free trial is over. Subscribe to an organiser package to unlock your dashboard and keep managing your weddings.'
-              : 'Your 2-day free trial is over. Buy a wedding package to unlock your dashboard and bring your wedding workspace back online.'
-            : 'This workspace’s 2-day free trial has ended. Please ask your account owner to buy a package to restore dashboard access.'}
+              ? `Your ${access.trialDays}-day free trial is over. Subscribe to an organiser package to unlock your dashboard and keep managing your weddings.`
+              : `Your ${access.trialDays}-day free trial is over. Buy a wedding package to unlock your dashboard and bring your wedding workspace back online.`
+            : `This workspace’s ${access.trialDays}-day free trial has ended. Please ask your account owner to buy a package to restore dashboard access.`}
         </p>
         <div className={styles.actions}>
           {access.canPurchase && (

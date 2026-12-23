@@ -24,6 +24,8 @@ const serverMounted = () => false;
 
 type Selection = { textKey?: string; value: string; imageKey?: string; regionKey: string };
 const labels = { background: 'Background', text: 'Text color', button: 'Button color', buttonText: 'Button text' };
+const WEDDING_EDITOR_ROLES: string[] = ['owner', 'client', 'platform_super_admin'];
+
 export function OnPageEditor({ page, tenant, userId }: { page: 'website' | 'memories' | 'organizer'; tenant?: string; userId?: string }) {
   const mounted = useSyncExternalStore(subscribeToMount, clientMounted, serverMounted);
   const [document, setDocument] = useState<SiteDesign | null>(() => {
@@ -88,7 +90,10 @@ export function OnPageEditor({ page, tenant, userId }: { page: 'website' | 'memo
     let active = true;
     const check = async () => {
       const token = readPlatformToken();
-      if (!token) { setCanEdit(false); setEditing(false); editingRef.current = false; return; }
+      // Only the couple, their invited clients and the super admin may edit a wedding's pages
+      // (the API refuses everyone else), so other roles do not ask.
+      const role = readPlatformUser()?.role;
+      if (!token || !role || !WEDDING_EDITOR_ROLES.includes(role)) { setCanEdit(false); setEditing(false); editingRef.current = false; return; }
       try {
         const response = await fetch(`${API_URL}/platform/weddings/${document.tenantId}/customization`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
         const value = response.ok ? await response.json() as { canEdit: boolean } : null;

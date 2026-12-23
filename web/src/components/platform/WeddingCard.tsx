@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { formatDate } from '@/lib/format-date';
 import type { Wedding } from '@/lib/platform-api';
 
 /** Short, plain-English state of a wedding's package. */
@@ -32,7 +33,7 @@ export function WeddingCard({ wedding }: { wedding: Wedding }) {
         <div>
           <h3 className="pf-card-title" style={{ fontSize: 18 }}>{wedding.name}</h3>
           <p className="pf-card-sub" style={{ marginBottom: 0 }}>
-            {wedding.weddingDate ? new Date(wedding.weddingDate).toLocaleDateString() : 'Date not set yet'}
+            {wedding.weddingDate ? formatDate(wedding.weddingDate) : 'Date not set yet'}
           </p>
         </div>
         <span className={`pf-tag ${plan.tone}`}>{plan.label}</span>

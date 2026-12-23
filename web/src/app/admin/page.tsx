@@ -45,7 +45,6 @@ export default function AdminPage() {
     (values: FormValues) => dash.createItem(section, values);
 
   const { content } = dash;
-  const isOwner = dash.canManageAccessCodes;
 
   return (
     <main className="admin-page">

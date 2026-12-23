@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Bell, Building2, CalendarHeart, CreditCard, Headset, LogOut, Menu, MessageCircle, Palette, ShieldCheck, Users, X } from 'lucide-react';
+import { ArrowUpRight, Bell, Building2, CalendarHeart, ClipboardList, CreditCard, Headset, Inbox, LogOut, Menu, MessageCircle, ShieldCheck, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
@@ -24,6 +24,7 @@ import { TrialExpiredLockScreen, TrialStatusBanner, TrialWelcomeModal } from './
 import { OrganizerNotificationBell } from './OrganizerNotificationBell';
 import { SuperAdminNotificationBell } from './SuperAdminNotificationBell';
 import { AccountMenu } from './AccountMenu';
+import { RailNav, type RailGroup, type RailItem } from './RailNav';
 import { useWorkspaceTheme } from './useWorkspaceTheme';
 import { workspaceThemeStyle } from '@/lib/workspace-theme';
 import '@/styles/workspace-theme.css';
@@ -80,8 +81,8 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
     pathname === '/organizer/messages' ||
     pathname === '/support' ||
     pathname === '/support/messages';
-  const [unreadChatCount, setUnreadChatCount] = useState(0);
-  const [dashboardAccess, setDashboardAccess] = useState<DashboardAccess | null>(null);
+  const [unreadState, setUnreadChatCount] = useState(0);
+  const [accessState, setDashboardAccess] = useState<DashboardAccess | null>(null);
   const [welcomeBusy, setWelcomeBusy] = useState(false);
 
   const isTrialManagedWorkspace =
@@ -90,13 +91,16 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
     pathname === '/organizer' ||
     pathname.startsWith('/organizer/');
   const onPackagePage = pathname === '/dashboard/package' || pathname === '/organizer/credits';
+  // Trial state and the unread badge only exist for the roles that have them; for
+  // anyone else they read as empty rather than being reset inside an effect.
+  const accessEligible = ready && !!user && isTrialManagedWorkspace && ['owner', 'client', 'organizer_owner', 'organizer_staff'].includes(user.role);
+  const dashboardAccess = accessEligible ? accessState : null;
   const trialLocked = isTrialManagedWorkspace && !!dashboardAccess?.locked;
+  const unreadEligible = ready && !!user && !trialLocked && ['organizer_owner', 'organizer_staff', 'platform_super_admin', 'platform_support'].includes(user.role);
+  const unreadChatCount = unreadEligible ? unreadState : 0;
 
   useEffect(() => {
-    if (!ready || !user || !isTrialManagedWorkspace || !['owner', 'client', 'organizer_owner', 'organizer_staff'].includes(user.role)) {
-      setDashboardAccess(null);
-      return;
-    }
+    if (!accessEligible || !user) return;
     const token = readPlatformToken();
     if (!token) return;
     let active = true;
@@ -106,13 +110,10 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
       }
     }).catch(() => undefined);
     return () => { active = false; };
-  }, [ready, user, isTrialManagedWorkspace, pathname]);
+  }, [accessEligible, user, pathname]);
 
   useEffect(() => {
-    if (!ready || !user || trialLocked || !['organizer_owner', 'organizer_staff', 'platform_super_admin', 'platform_support'].includes(user.role)) {
-      setUnreadChatCount(0);
-      return;
-    }
+    if (!unreadEligible) return;
     const controller = new AbortController();
     let fetching = false;
     const syncUnread = async () => {
@@ -141,7 +142,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
       window.removeEventListener('focus', syncUnread);
       document.removeEventListener('visibilitychange', syncUnread);
     };
-  }, [ready, user, trialLocked]);
+  }, [unreadEligible]);
 
   useEffect(() => {
     const sync = () => setUser(readPlatformUser());
@@ -273,28 +274,61 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
             : customerSite
               ? { href: customerSite, label: customerWorkspace?.entitlement?.features.includes('website') ? 'View wedding' : 'View memories' }
               : { href: '/dashboard/package', label: 'My package' };
-    const organizerLinks = (trialLocked
-      ? [{ href: '/organizer/credits', label: 'Credits & packages', icon: CreditCard }]
+    const owner = user?.role === 'organizer_owner';
+    const isCurrent = (href: string) => pathname === href || (href === '/organizer' && pathname.startsWith('/organizer/weddings/'));
+    const messagesBadge = unreadChatCount > 0 ? (
+      <span className="studio-nav-badge" aria-label={`${unreadChatCount} unread messages`}>
+        {unreadChatCount > 99 ? '99+' : unreadChatCount}
+      </span>
+    ) : undefined;
+    const link = (href: string, label: string, icon: RailItem['icon'], badge?: RailItem['badge']): RailItem => ({ key: href, href, label, icon, current: isCurrent(href), badge });
+    const dropdown = (key: string, label: string, icon: RailItem['icon'], children: { href: string; label: string; show?: boolean }[]): RailItem => ({
+      key, href: children[0]?.href ?? '#', label, icon,
+      children: children.filter(child => child.show !== false).map(child => ({ href: child.href, label: child.label, current: isCurrent(child.href) })),
+    });
+    // Organisers: weddings first, the planning tools in one dropdown, studio settings (owners only) in another.
+    const organizerGroups: RailGroup[] = trialLocked
+      ? [{ label: 'Unlock dashboard', items: [link('/organizer/credits', 'Credits & packages', CreditCard)] }]
       : [
-          { href: '/organizer', label: 'Weddings', icon: CalendarHeart },
-          { href: '/organizer/tasks', label: 'Tasks', icon: CalendarHeart },
-          { href: '/organizer/calendar', label: 'Calendar', icon: CalendarHeart },
-          { href: '/organizer/budget', label: 'Wedding budgets', icon: CreditCard },
-          { href: '/organizer/meetings', label: 'Meetings', icon: CalendarHeart },
-          { href: '/organizer/pipeline', label: 'Enquiries', icon: Users },
-          { href: '/organizer/team', label: 'Team', icon: Users },
-          { href: '/organizer/branding', label: 'Branding', icon: Building2 },
-          { href: '/organizer/messages', label: 'Messages', icon: MessageCircle },
-          { href: '/organizer/notifications', label: 'Notifications', icon: Bell },
-          { href: '/organizer/credits', label: 'Credits & packages', icon: CreditCard },
-          { href: '/organizer/appearance', label: 'Appearance', icon: Palette },
-        ]
-    ).filter(link => !['/organizer/budget', '/organizer/meetings', '/organizer/credits', '/organizer/team', '/organizer/branding', '/organizer/appearance', '/organizer/pipeline'].includes(link.href) || user?.role === 'organizer_owner');
-    const supportLinks = [
-      { href: '/support', label: 'Support desk', icon: Headset },
-      { href: '/support/messages', label: 'Organizer messages', icon: MessageCircle },
-    ];
-    const links = isSupport ? supportLinks : organizerLinks;
+          {
+            label: 'Workspace',
+            items: [
+              link('/organizer', 'Weddings', CalendarHeart),
+              dropdown('planning', 'Planning', ClipboardList, [
+                { href: '/organizer/tasks', label: 'Tasks' },
+                { href: '/organizer/calendar', label: 'Calendar' },
+                { href: '/organizer/meetings', label: 'Meetings', show: owner },
+                { href: '/organizer/budget', label: 'Wedding budgets', show: owner },
+              ]),
+              ...(owner ? [link('/organizer/pipeline', 'Enquiries', Inbox)] : []),
+            ],
+          },
+          {
+            label: 'Inbox',
+            items: [
+              link('/organizer/messages', 'Messages', MessageCircle, messagesBadge),
+              link('/organizer/notifications', 'Notifications', Bell),
+            ],
+          },
+          {
+            label: 'Studio',
+            items: owner ? [
+              dropdown('studio', 'Settings', Building2, [
+                { href: '/organizer/team', label: 'Team' },
+                { href: '/organizer/branding', label: 'Branding' },
+                { href: '/organizer/appearance', label: 'Appearance' },
+              ]),
+              link('/organizer/credits', 'Credits & packages', CreditCard),
+            ] : [],
+          },
+        ];
+    const supportGroups: RailGroup[] = [{
+      label: 'Support Desk',
+      items: [
+        link('/support', 'Support desk', Headset),
+        link('/support/messages', 'Organizer messages', MessageCircle, messagesBadge),
+      ],
+    }];
     const showRail = !isSuperAdmin || !!railNav;
     const customerRail = !organizer && !isSupport && !isSuperAdmin;
 
@@ -371,31 +405,7 @@ export function PlatformShell({ children, customerWorkspace, railNav }: {
                 closeMenu={() => setMenuOpen(false)}
                 trialLocked={trialLocked}
               />
-            ) : <>
-            <p className="studio-nav-label">{isSupport ? 'Support Desk' : trialLocked ? 'Unlock dashboard' : 'Workspace'}</p>
-            <nav aria-label="Workspace navigation">
-              {links.map(({href,label,icon:Icon}) => {
-                const isMessages = href.includes('/messages');
-                const badge = isMessages && unreadChatCount > 0 ? (
-                  <span className="studio-nav-badge" aria-label={`${unreadChatCount} unread messages`}>
-                    {unreadChatCount > 99 ? '99+' : unreadChatCount}
-                  </span>
-                ) : null;
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    onClick={()=>setMenuOpen(false)}
-                    aria-current={!href.includes('#') && (pathname===href || (href==='/organizer' && pathname.startsWith('/organizer/weddings/'))) ? 'page' : undefined}
-                  >
-                    <Icon size={18}/>
-                    <span>{label}</span>
-                    {badge}
-                  </Link>
-                );
-              })}
-            </nav>
-            </>}
+            ) : <RailNav groups={isSupport ? supportGroups : organizerGroups} closeMenu={() => setMenuOpen(false)} />}
             {/* The super admin's rail has no footer note. */}
             {!customerRail && !(isSuperAdmin && !businessLabel) && <div className="studio-rail-footer"><ShieldCheck size={16}/><span>{isSuperAdmin ? `${businessLabel} workspace` : isSupport ? 'Official support desk' : 'Your private workspace'}</span></div>}
             {/* Phone/tablet drawer only: the top-bar profile menu is hidden there. */}

@@ -1,8 +1,8 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, useTransition, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useSyncExternalStore, useTransition, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { LANGS, LANG_COOKIE, isLang, t as translate, type Lang } from '@/lib/i18n';
+import { LANG_COOKIE, isLang, t as translate, type Lang } from '@/lib/i18n';
 import { LANDING_LANG_COOKIE } from '@/lib/landing-i18n';
 import { translateUiText } from '@/lib/platform-i18n';
 import { API_URL } from '@/lib/config';
@@ -39,6 +39,11 @@ export function writeSiteLangCookies(next: Lang) {
   document.cookie = `${LANDING_LANG_COOKIE}=${next}; path=/; max-age=${maxAge}; samesite=lax`;
   document.documentElement.lang = next;
   window.dispatchEvent(new CustomEvent<Lang>(SITE_LANG_EVENT, { detail: next }));
+}
+
+function subscribeToLang(onChange: () => void) {
+  window.addEventListener(SITE_LANG_EVENT, onChange);
+  return () => window.removeEventListener(SITE_LANG_EVENT, onChange);
 }
 
 const originalTextNodes = new WeakMap<Text, string>();
@@ -91,7 +96,6 @@ const AI_BATCH_SIZE = 60;
 const aiMemoryCache = new Map<string, string>();
 const pendingNodes = new Map<string, Set<Text>>();
 let batchTimer: ReturnType<typeof setTimeout> | null = null;
-let currentBatchLang: Lang = 'en';
 
 function getCachedAiTranslation(lang: Lang, text: string): string | null {
   const key = `${lang}::${text.trim()}`;
@@ -153,7 +157,6 @@ function queueAiTranslation(lang: Lang, text: string, node: Text) {
   }
   set.add(node);
 
-  currentBatchLang = lang;
   if (batchTimer) clearTimeout(batchTimer);
   batchTimer = setTimeout(() => flushAiTranslationBatch(lang), 140);
 }
@@ -242,8 +245,34 @@ function isSkipped(el: Element): boolean {
   return !!hit && hit !== document.documentElement;
 }
 
+/**
+ * Hydration guard. The translator rewrites server-rendered text in place, but
+ * Next.js hydrates parts of a page (route segments, Suspense boundaries) a
+ * moment after the root. Rewriting a node React has not hydrated yet makes its
+ * text differ from what React expects, so React throws away the server HTML
+ * and re-renders the whole tree ("Hydration failed").
+ *
+ * React tags every DOM node it owns with an own `__reactFiber$…` property once
+ * that node is hydrated, so until hydration settles only tagged nodes are
+ * translated and the rest are retried on the next frames.
+ */
+let hydrationSettled = false;
+let deferredForHydration = false;
+
+function isReactOwned(el: Element | null): boolean {
+  if (!el) return true;
+  return Object.keys(el).some((key) => key.startsWith('__reactFiber$'));
+}
+
+function waitingForHydration(el: Element | null): boolean {
+  if (hydrationSettled || isReactOwned(el)) return false;
+  deferredForHydration = true;
+  return true;
+}
+
 function applyTextNodeTranslation(textNode: Text, lang: Lang) {
   if (shouldSkipNode(textNode)) return;
+  if (waitingForHydration(textNode.parentElement)) return;
   const current = textNode.nodeValue ?? '';
   if (!current.trim()) return;
 
@@ -281,6 +310,7 @@ function applyTextNodeTranslation(textNode: Text, lang: Lang) {
 function applyElementAttrTranslation(el: Element, lang: Lang) {
   if (SKIP_TAGS.has(el.tagName)) return;
   if (isSkipped(el)) return;
+  if (waitingForHydration(el)) return;
 
   for (const attr of TRANSLATABLE_ATTRS) {
     const current = el.getAttribute(attr);
@@ -342,29 +372,36 @@ function translateSubtree(root: Node, lang: Lang) {
  * the bidirectional OpenRouter AI translation agent.
  */
 export function LanguageProvider({ initial, children }: { initial: Lang; children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(initial);
+  // The language lives in the site cookie; writeSiteLangCookies changes it and
+  // announces the change, so every provider and switcher follows the same value.
+  const lang = useSyncExternalStore(subscribeToLang, () => readCookieLang() ?? initial, () => initial);
   const router = useRouter();
   const pathname = usePathname();
   const [switching, startTransition] = useTransition();
 
   useEffect(() => {
-    const cookieLang = readCookieLang();
-    if (cookieLang && cookieLang !== lang) {
-      setLangState(cookieLang);
-    }
-    const onLangEvent = (event: Event) => {
-      const next = (event as CustomEvent<Lang>).detail;
-      if (isLang(next)) setLangState(next);
-    };
-    window.addEventListener(SITE_LANG_EVENT, onLangEvent);
-    return () => window.removeEventListener(SITE_LANG_EVENT, onLangEvent);
-  }, [lang]);
-
-  useEffect(() => {
     if (typeof document === 'undefined' || !document.body) return;
     document.documentElement.lang = lang;
+    deferredForHydration = false;
     translateSubtree(document.body, lang);
     let active = true;
+    // Translate what hydrates late, then everything (non-React nodes too) after a cap.
+    let hydrationTimer: number | undefined;
+    if (!hydrationSettled) {
+      const startedAt = performance.now();
+      const retry = () => {
+        if (!active || !document.body) return;
+        if (!deferredForHydration || performance.now() - startedAt > 3000) {
+          hydrationSettled = true;
+          if (deferredForHydration) translateSubtree(document.body, lang);
+          return;
+        }
+        deferredForHydration = false;
+        translateSubtree(document.body, lang);
+        hydrationTimer = window.setTimeout(retry, 60);
+      };
+      hydrationTimer = window.setTimeout(retry, 0);
+    }
     void loadCorrections(lang).then((changed) => {
       if (changed && active && document.body) translateSubtree(document.body, lang);
     });
@@ -403,13 +440,12 @@ export function LanguageProvider({ initial, children }: { initial: Lang; childre
       attributeFilter: [...TRANSLATABLE_ATTRS],
     });
 
-    return () => { active = false; observer.disconnect(); titleObserver.disconnect(); };
+    return () => { active = false; window.clearTimeout(hydrationTimer); observer.disconnect(); titleObserver.disconnect(); };
   }, [lang, pathname]);
 
   function setLang(next: Lang) {
     if (next === lang) return;
     writeSiteLangCookies(next);
-    setLangState(next);
     startTransition(() => router.refresh());
   }
 

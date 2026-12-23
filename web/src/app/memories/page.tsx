@@ -1,7 +1,8 @@
 import { OnPageEditor } from '@/components/OnPageEditor';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
-import { LANG_COOKIE, isLang, type Lang } from '@/lib/i18n';
+import { type Lang } from '@/lib/i18n';
+import { langFromCookies } from '@/lib/request-lang';
 import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
 import '@/styles/tokens.css';
 import '@/styles/feed.css';
@@ -64,8 +65,7 @@ function contributorsOf(posts: FeedPost[]): Contributor[] {
  */
 export default async function MemoriesFeedPage({ searchParams }: { searchParams: Promise<{ tenant?: string }> }) {
   const { tenant } = await searchParams;
-  const cookieLang = (await cookies()).get(LANG_COOKIE)?.value;
-  const lang: Lang = isLang(cookieLang) ? cookieLang : 'en';
+  const lang: Lang = langFromCookies(await cookies());
   const [feed, stories, eventsResult, overview] = await Promise.all([
     getFeed({ event: 'all', limit: INITIAL_POST_LIMIT, tenant, lang }),
     getApprovedStories({ limit: INITIAL_STORY_LIMIT, offset: 0 }, tenant),
@@ -80,6 +80,8 @@ export default async function MemoriesFeedPage({ searchParams }: { searchParams:
   // One server timestamp is serialized with the feed. Client hydration uses
   // this exact value instead of independently reading a possibly-skewed
   // device clock while React is matching the server HTML.
+  // A server component renders once per request, so this is one fixed timestamp, not a value that changes between renders.
+  // eslint-disable-next-line react-hooks/purity
   const initialNow = Date.now();
   // Keep the existing image used by the Add Story tile independent from the
   // memories hero, whose background is intentionally static.

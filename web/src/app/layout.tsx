@@ -11,10 +11,10 @@ import { LANDING_DEFAULT_LANG, LANDING_LANG_COOKIE } from '@/lib/landing-i18n';
 import { OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
 import './globals.css';
 import '@/styles/workspace.css';
-const serif = Cormorant_Garamond({ subsets: ['latin'], variable: '--font-serif', weight: ['400', '500', '600'], style: ['normal', 'italic'], display: 'swap' });
-const sans = DM_Sans({ subsets: ['latin'], variable: '--font-sans', weight: ['400', '500', '600'], display: 'swap' });
+const serif = Cormorant_Garamond({ subsets: ['latin', 'latin-ext'], variable: '--font-serif', weight: ['400', '500', '600'], style: ['normal', 'italic'], display: 'swap' });
+const sans = DM_Sans({ subsets: ['latin', 'latin-ext'], variable: '--font-sans', weight: ['400', '500', '600'], display: 'swap' });
 /** Fraunces — optical-size display face used for the superadmin section headings. */
-const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', weight: ['400', '600', '700'], display: 'swap', preload: false });
+const fraunces = Fraunces({ subsets: ['latin', 'latin-ext'], variable: '--font-fraunces', weight: ['400', '600', '700'], display: 'swap', preload: false });
 /**
  * The fallback title, used by the product pages (pricing, dashboards) and by
  * anything that has not resolved a wedding yet. The wedding-site pages below

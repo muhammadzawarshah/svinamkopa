@@ -1,5 +1,6 @@
 'use client';
 import {PlanningModal} from './PlanningModal';
+import { formatDate } from '@/lib/format-date';
 import {confirmUi} from '@/lib/ui-prompts';
 
 import { PlanningWorkspace } from './PlanningWorkspace';
@@ -42,10 +43,10 @@ function planSummary(detail: WeddingDetail): string {
     return `Free trial · ${entitlement.daysRemaining ?? 0} day${entitlement.daysRemaining === 1 ? '' : 's'} left`;
   }
   if (entitlement.status === 'cancelled') {
-    return `Cancelled · active until ${entitlement.expiresAt ? new Date(entitlement.expiresAt).toLocaleDateString() : 'the end of the period'}`;
+    return `Cancelled · active until ${entitlement.expiresAt ? formatDate(entitlement.expiresAt) : 'the end of the period'}`;
   }
   if (!entitlement.expiresAt) return 'Active · one-off payment, never expires';
-  return `Active · renews ${new Date(entitlement.expiresAt).toLocaleDateString()}`;
+  return `Active · renews ${formatDate(entitlement.expiresAt)}`;
 }
 
 /** The couple's names with the ampersand set apart, when there are two. */

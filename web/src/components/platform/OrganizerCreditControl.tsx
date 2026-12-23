@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { formatDate } from '@/lib/format-date';
 import { createPortal } from 'react-dom';
 import { platformApi, type PartnerSummary } from '@/lib/platform-api';
 import styles from './OrganizerCreditControl.module.css';
@@ -59,6 +60,6 @@ export function OrganizerCreditControl({ organizer, onClose }: { organizer: { id
       {data && amount && <p className={styles.preview} aria-live="polite">{valid ? `New balance: ${data.balance + delta} credits` : direction === 'remove' && number > data.balance ? 'Not enough credits to remove this amount.' : 'Enter whole credits and a reason.'}</p>}
       <button className={styles.submit} disabled={busy || !valid} type="submit">{busy ? 'Saving...' : direction === 'add' ? 'Add credits' : 'Remove credits'}</button>
     </form>
-    {data && <details className={styles.history}><summary>Credit history</summary><div><table><thead><tr><th>Date</th><th>Activity</th><th>Credits</th></tr></thead><tbody>{data.history.map(entry => <tr key={entry.id}><td>{new Date(entry.createdAt).toLocaleDateString()}</td><td>{labels[entry.reason] ?? entry.reason}{entry.note && <small>{entry.note}</small>}</td><td>{entry.amount > 0 ? '+' : ''}{entry.amount}</td></tr>)}</tbody></table></div></details>}
+    {data && <details className={styles.history}><summary>Credit history</summary><div><table><thead><tr><th>Date</th><th>Activity</th><th>Credits</th></tr></thead><tbody>{data.history.map(entry => <tr key={entry.id}><td>{formatDate(entry.createdAt)}</td><td>{labels[entry.reason] ?? entry.reason}{entry.note && <small>{entry.note}</small>}</td><td>{entry.amount > 0 ? '+' : ''}{entry.amount}</td></tr>)}</tbody></table></div></details>}
   </dialog>, document.body);
 }

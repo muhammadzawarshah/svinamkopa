@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Fragment, FormEvent, useEffect, useRef, useState } from 'react';
+import { Fragment, FormEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { MessageCircle, Phone, RotateCcw, Send, Sparkles, X } from 'lucide-react';
 import { API_URL } from '@/lib/config';
 import '@/styles/support-assistant.css';
@@ -62,6 +62,13 @@ function pageLang(): Lang {
   return lang === 'lv' ? 'lv' : 'en';
 }
 
+/** The page language changes with the LV/EN toggle, which rewrites a lang attribute. */
+function subscribeToPageLang(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'], subtree: true });
+  return () => observer.disconnect();
+}
+
 function readSaved(): Message[] {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '[]') as unknown;
@@ -89,25 +96,14 @@ export function SupportAssistant() {
   const visible = !under(pathname, HIDDEN_PATHS) && (pathname === '/' || dashboard || under(pathname, PUBLIC_PATHS));
 
   const [open, setOpen] = useState(false);
-  const [lang, setLang] = useState<Lang>('en');
-  const [messages, setMessages] = useState<Message[]>([]);
+  const lang = useSyncExternalStore(subscribeToPageLang, pageLang, (): Lang => 'en');
+  // Messages only render inside the open chat, which is never open on the server, so reading storage here cannot mismatch.
+  const [messages, setMessages] = useState<Message[]>(() => (typeof window === 'undefined' ? [] : readSaved()));
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => setMessages(readSaved()), []);
-
-  // Follow the site's language switch live: the toggle re-renders the page with a new lang attribute.
-  useEffect(() => {
-    if (!visible) return;
-    const sync = () => setLang(pageLang());
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'], subtree: true });
-    return () => observer.disconnect();
-  }, [visible, pathname]);
 
   useEffect(() => {
     try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages)); } catch { /* storage blocked: the chat still works */ }

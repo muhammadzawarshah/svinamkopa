@@ -23,7 +23,7 @@ function storedProfileAvatar(): string {
  * rather than opening a dead sheet they take the guest where uploading
  * actually works.
  */
-export function Composer({ initials: _initials }: { initials: string }) {
+export function Composer() {
   const { open } = useUploadLauncher();
   const [profileAvatar, setProfileAvatar] = useState('');
 

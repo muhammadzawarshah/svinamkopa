@@ -298,7 +298,7 @@ export function FeedApp({
             onLoadMore={() => void loadMoreStories()}
           />
 
-          <Composer initials="YO" />
+          <Composer />
 
           {loading ? (
             <>

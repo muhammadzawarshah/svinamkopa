@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { platformApi, type LoginEvent } from '@/lib/platform-api';
+import { formatDateTime } from '@/lib/format-date';
 
 const PAGE_SIZE = 50;
 type FilterKey = 'all' | 'failed';
@@ -172,7 +173,7 @@ export function LoginsPanel() {
               events.map((event) => (
                 <tr key={event.id}>
                   <td className="pf-muted" style={{ whiteSpace: 'nowrap' }}>
-                    {new Date(event.createdAt).toLocaleString()}
+                    {formatDateTime(event.createdAt)}
                   </td>
                   <td className="pf-mono">{event.email}</td>
                   <td>

@@ -3,7 +3,8 @@ import { cookies } from 'next/headers';
 import { ArrowLeft, ArrowRight, Play } from 'lucide-react';
 import { getEvents, getApprovedUploads } from '@/lib/data';
 import { resolveMedia } from '@/lib/config';
-import { LANG_COOKIE, isLang, t, type Lang } from '@/lib/i18n';
+import { t, type Lang } from '@/lib/i18n';
+import { langFromCookies } from '@/lib/request-lang';
 import type { GuestUpload } from '@/lib/types';
 
 export const revalidate = 10;
@@ -25,8 +26,7 @@ export default async function GalleryPickerPage({
   // workspace instead of their own.
   const { tenant } = await searchParams;
   const cookieStore = await cookies();
-  const cookieLang = cookieStore.get(LANG_COOKIE)?.value;
-  const lang: Lang = isLang(cookieLang) ? cookieLang : 'en';
+  const lang: Lang = langFromCookies(cookieStore);
 
   const [events, uploads] = await Promise.all([
     getEvents(lang, tenant),

@@ -6,7 +6,8 @@ import { ReelsApp } from '@/components/feed/ReelsApp';
 import { getEventsResult, getOverview } from '@/lib/data';
 import { getFeed } from '@/lib/feed';
 import { cookies } from 'next/headers';
-import { LANG_COOKIE, isLang, type Lang } from '@/lib/i18n';
+import { type Lang } from '@/lib/i18n';
+import { langFromCookies } from '@/lib/request-lang';
 
 export const revalidate = 10;
 const INITIAL_POST_LIMIT = 8;
@@ -23,8 +24,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 
 export default async function MemoriesReelsPage({ searchParams }: { searchParams: Promise<{ tenant?: string }> }) {
   const { tenant } = await searchParams;
-  const cookieLang = (await cookies()).get(LANG_COOKIE)?.value;
-  const lang: Lang = isLang(cookieLang) ? cookieLang : 'en';
+  const lang: Lang = langFromCookies(await cookies());
   const [feed, eventsResult, overview] = await Promise.all([
     getFeed({ event: 'all', limit: INITIAL_POST_LIMIT, tenant, lang }),
     getEventsResult('en', tenant),

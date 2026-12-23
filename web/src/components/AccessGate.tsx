@@ -63,10 +63,8 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // Product pages never gate, so they must not spend a request asking.
-    if (isProductPage) {
-      setChecking(false);
-      return;
-    }
+    // (They render their children straight away below, so `checking` is never read there.)
+    if (isProductPage) return;
     let cancelled = false;
     let timer = 0;
 

@@ -3,6 +3,7 @@
 import { Plus, Send, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { platformApi, type NotificationAudience, type NotificationBatch } from '@/lib/platform-api';
+import { formatDateTime } from '@/lib/format-date';
 
 const AUDIENCES: Array<{ key: NotificationAudience; label: string }> = [
   { key: 'all', label: 'Everyone' },
@@ -136,7 +137,7 @@ export function NotificationsPanel() {
             <tbody>
               {batches.map((batch) => (
                 <tr key={batch.id}>
-                  <td>{new Date(batch.createdAt).toLocaleString()}</td>
+                  <td>{formatDateTime(batch.createdAt)}</td>
                   <td><strong>{batch.title}</strong><br /><small className="pf-muted">{batch.body}</small></td>
                   <td>{audienceLabel(batch.audience)}</td>
                   <td>{batch.recipientCount}</td>

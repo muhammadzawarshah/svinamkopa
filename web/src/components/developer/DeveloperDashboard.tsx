@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { formatDateTime } from '@/lib/format-date';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Activity, ArrowUpRight, Code2, CreditCard, Database, LayoutDashboard, LogOut, RefreshCw, Server, ShieldCheck, UserRound } from 'lucide-react';
@@ -41,7 +42,7 @@ function CreditTable({ data }: { data: DeveloperOverview }) {
   return <Card title="Organization credit balances"><div className="dv-table-wrap"><table><thead><tr><th>Organization</th><th>Status</th><th>Credits</th></tr></thead><tbody>{data.organizations.map(org => <tr key={org.id}><td>{org.name}</td><td>{org.status}</td><td className={org.balance < 0 ? 'dv-danger' : ''}>{org.balance}</td></tr>)}</tbody></table></div>{data.organizations.length === 0 && <p className="dv-muted">No credit balances to display.</p>}<p className="dv-caption">Up to 100 organizations. Welcome credits appear after account initialization.</p></Card>;
 }
 function SignIns({ data }: { data: DeveloperOverview }) {
-  return <Card title="Recent sign-ins"><div className="dv-table-wrap"><table><thead><tr><th>Time</th><th>Account role</th><th>Result</th></tr></thead><tbody>{data.activity.map(row => <tr key={row.id}><td>{new Date(row.createdAt).toLocaleString()}</td><td>{row.role?.replaceAll('_', ' ') ?? 'Unknown account'}</td><td><span className={`dv-badge${row.success ? ' is-good' : ' is-bad'}`}>{row.success ? 'Successful' : 'Failed'}</span></td></tr>)}</tbody></table></div>{data.activity.length === 0 && <p className="dv-muted">No sign-in activity yet.</p>}</Card>;
+  return <Card title="Recent sign-ins"><div className="dv-table-wrap"><table><thead><tr><th>Time</th><th>Account role</th><th>Result</th></tr></thead><tbody>{data.activity.map(row => <tr key={row.id}><td>{formatDateTime(row.createdAt)}</td><td>{row.role?.replaceAll('_', ' ') ?? 'Unknown account'}</td><td><span className={`dv-badge${row.success ? ' is-good' : ' is-bad'}`}>{row.success ? 'Successful' : 'Failed'}</span></td></tr>)}</tbody></table></div>{data.activity.length === 0 && <p className="dv-muted">No sign-in activity yet.</p>}</Card>;
 }
 export function DeveloperDashboard({ section = 'overview' }: { section?: DeveloperSection }) {
   const router = useRouter();

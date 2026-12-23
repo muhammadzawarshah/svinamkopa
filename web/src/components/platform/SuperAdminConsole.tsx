@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { EmailPanel } from './EmailPanel';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -8,6 +7,7 @@ import {
   BadgeDollarSign,
   CreditCard,
   LayoutDashboard,
+  Megaphone,
   MessageCircle,
   FileText,
   Image as ImageIcon,
@@ -17,8 +17,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { PlatformShell } from './PlatformShell';
-import { AdminSectionNavigation, ADMIN_NAV_PARENT } from './AdminSectionNavigation';
-import navigationStyles from './AdminSectionNavigation.module.css';
+import { ADMIN_NAV_PARENT } from './AdminSectionNavigation';
+import { RailNav } from './RailNav';
 import { AdminOverviewPanel } from './AdminOverviewPanel';
 import { SalesDashboardPanel } from './SalesDashboardPanel';
 import { MarketingDashboardPanel } from './MarketingDashboardPanel';
@@ -38,14 +38,38 @@ import { readPlatformUser, type PlatformUser } from '@/lib/platform-session';
 import { ADMIN_SECTIONS, adminSectionHref, isAdminSection, type AdminSection } from '@/lib/superadmin-sections';
 
 const ICONS: Partial<Record<AdminSection, LucideIcon>> = {
-  overview: LayoutDashboard, sales: BadgeDollarSign, marketing: Users, finance: CreditCard,
+  overview: LayoutDashboard, sales: BadgeDollarSign, marketing: Megaphone, finance: CreditCard,
   accounts: Users, messages: MessageCircle, logins: ShieldCheck, translations: Languages, landing: FileText, images: ImageIcon,
 };
-const NAV_GROUPS: { label: string; links: { section: AdminSection; label: string }[] }[] = [
+type NavLink = { section: AdminSection; label: string; children?: { section: AdminSection; label: string }[] };
+const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
   { label: 'Dashboard', links: [{ section: 'overview', label: 'Overview' }] },
-  { label: 'Business', links: [{ section: 'sales', label: 'Sales' }, { section: 'marketing', label: 'Marketing' }, { section: 'finance', label: 'Finance' }] },
-  { label: 'Workspace', links: [{ section: 'accounts', label: 'Customers' }, { section: 'messages', label: 'Messages' }, { section: 'email', label: 'Email' }] },
-  { label: 'Content', links: [{ section: 'landing', label: 'Home page text' }, { section: 'images', label: 'Website images' }, { section: 'translations', label: 'Translations' }] },
+  {
+    label: 'Business',
+    links: [
+      { section: 'sales', label: 'Sales', children: [{ section: 'sales', label: 'Summary' }, { section: 'packages', label: 'Packages & rates' }] },
+      {
+        section: 'marketing',
+        label: 'Marketing',
+        children: [
+          { section: 'marketing', label: 'Summary' },
+          { section: 'notifications', label: 'Announcements' },
+          { section: 'images', label: 'Website images' },
+          { section: 'landing', label: 'Home page text' },
+        ],
+      },
+      { section: 'finance', label: 'Finance', children: [{ section: 'finance', label: 'Summary' }, { section: 'payments', label: 'Transactions' }] },
+    ],
+  },
+  {
+    label: 'Workspace',
+    links: [
+      { section: 'accounts', label: 'Customers', children: [{ section: 'accounts', label: 'Accounts' }, { section: 'organizers', label: 'Organisers' }] },
+      { section: 'messages', label: 'Messages' },
+      { section: 'email', label: 'Email' },
+    ],
+  },
+  { label: 'Content', links: [{ section: 'translations', label: 'Translations' }] },
   { label: 'Security', links: [{ section: 'logins', label: 'Sign-in activity' }] },
 ];
 
@@ -109,32 +133,27 @@ export function SuperAdminConsole({ section }: { section: AdminSection }) {
   }
 
   // Rendered inside the shell's left rail, the same one the support desk uses.
-  const railNav = (closeMenu: () => void) => NAV_GROUPS.map((group) => (
-    <div key={group.label} className={navigationStyles.group}>
-      <p className="studio-nav-label">{group.label}</p>
-      <nav className={navigationStyles.rail} aria-label={`${group.label} sections`}>
-        {group.links.map(({ section: key, label }) => {
-          const Icon = ICONS[key] ?? LayoutDashboard;
-          return (
-            <Link
-              key={key}
-              href={adminSectionHref(key)}
-              aria-current={ADMIN_NAV_PARENT[section] === key ? 'page' : undefined}
-              onClick={closeMenu}
-            >
-              <Icon size={18} />
-              <span>{label}</span>
-              {key === 'messages' && unreadChatCount > 0 && (
-                <span className="studio-nav-badge" aria-label={`${unreadChatCount} unread messages`}>
-                  {unreadChatCount > 99 ? '99+' : unreadChatCount}
-                </span>
-              )}
-            </Link>
-          );
-        })}
-      </nav>
-    </div>
-  ));
+  const railNav = (closeMenu: () => void) => (
+    <RailNav
+      closeMenu={closeMenu}
+      groups={NAV_GROUPS.map(group => ({
+        label: group.label,
+        items: group.links.map(({ section: key, label, children }) => ({
+          key,
+          href: adminSectionHref(key),
+          label,
+          icon: ICONS[key] ?? LayoutDashboard,
+          current: ADMIN_NAV_PARENT[section] === key,
+          children: children?.map(child => ({ href: adminSectionHref(child.section), label: child.label, current: section === child.section })),
+          badge: key === 'messages' && unreadChatCount > 0 ? (
+            <span className="studio-nav-badge" aria-label={`${unreadChatCount} unread messages`}>
+              {unreadChatCount > 99 ? '99+' : unreadChatCount}
+            </span>
+          ) : undefined,
+        })),
+      }))}
+    />
+  );
 
   // The chat fills the whole area beside the rail, with no section header.
   if (section === 'messages') {
@@ -168,8 +187,6 @@ export function SuperAdminConsole({ section }: { section: AdminSection }) {
               {section === 'logins'     && <ExportButton kind="logins" />}
             </div>
           </header>
-
-          <AdminSectionNavigation section={section} />
 
           {/* Section content */}
           <div className="pf-admin-content">

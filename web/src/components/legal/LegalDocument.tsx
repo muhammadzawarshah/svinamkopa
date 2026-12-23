@@ -25,6 +25,18 @@ function Botanical({ className = '' }: { className?: string }) {
   );
 }
 
+/**
+ * The hero title is two pieces (lead + italic accent), and a word-for-word
+ * translation of each piece reads wrong ("Privātums Policy"). Both languages are
+ * rendered here and CSS shows the one matching <html lang>, so the title is right
+ * on first paint and after the LV/EN switch.
+ */
+const TITLE_LV: Record<'terms' | 'community' | 'privacy', [string, string]> = {
+  privacy: ['Privātuma ', 'politika'],
+  terms: ['Noteikumi un ', 'nosacījumi'],
+  community: ['Kopienas vadlīnijas ', 'un pieņemamās lietošanas politika'],
+};
+
 export function LegalDocument({
   kind,
   title,
@@ -83,7 +95,10 @@ export function LegalDocument({
             <div className="policy-hero-grid">
               <div className="policy-hero-copy">
                 <p className="policy-eyebrow">{community ? <HeartHandshake aria-hidden="true" /> : <FileText aria-hidden="true" />} {community ? 'OUR COMMUNITY' : 'THE DETAILS THAT MATTER'}</p>
-                <h1 id="policy-title">{title.slice(0, -accent.length)}<em>{accent}</em></h1>
+                <h1 id="policy-title">
+                  <span className="policy-title-en" lang="en" data-no-translate="true">{title.slice(0, -accent.length)}<em>{accent}</em></span>
+                  <span className="policy-title-lv" lang="lv" data-no-translate="true">{TITLE_LV[kind][0]}<em>{TITLE_LV[kind][1]}</em></span>
+                </h1>
                 <p className="policy-intro">{intro}</p>
               </div>
               <div className="policy-meta">

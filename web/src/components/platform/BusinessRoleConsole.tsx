@@ -42,8 +42,8 @@ export function BusinessRoleConsole({ area, profile = false }: { area: BusinessA
   </nav></>;
   return <PlatformShell railNav={rail}><div className="pf-admin"><div className="pf-admin-main">
     {!user ? <p className="pf-empty" role="status">{error || 'Checking your access...'}</p> : profile ? <div className="studio-profile-page">
-      <h1>My profile</h1><section className="pf-card"><h2>{user.fullName}</h2><p>{user.email}</p><p>{title} team</p></section><AccountPasswordForm heading="Security"/>
-    </div> : <><header className="pf-admin-section-head"><div className="pf-admin-section-copy"><h1 className="pf-admin-section-title">{title}{area !== 'accounts' ? ' dashboard' : ''}</h1></div></header>
+      <h1>My profile</h1><section className="pf-card"><h2>{user.fullName}</h2><p>{user.email}</p><p>{`${title} team`}</p></section><AccountPasswordForm heading="Security"/>
+    </div> : <><header className="pf-admin-section-head"><div className="pf-admin-section-copy"><h1 className="pf-admin-section-title">{area !== 'accounts' ? `${title} dashboard` : title}</h1></div></header>
       <div className="pf-admin-content">{area === 'sales' ? <SalesDashboardPanel management={false}/> : area === 'marketing' ? <MarketingDashboardPanel management={false}/> : area === 'finance' ? <FinanceDashboardPanel management={false}/> : <AccountsPanel/>}</div>
     </>}
   </div></div></PlatformShell>;

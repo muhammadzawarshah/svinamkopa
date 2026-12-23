@@ -32,7 +32,6 @@ export function Cover({
         {cover ? (
           <picture style={{ display: 'block', width: '100%', height: '100%' }}>
             <source srcSet="/banner.webp" type="image/webp" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={cover} alt="" fetchPriority="high" />
           </picture>
         ) : (

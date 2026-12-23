@@ -1095,6 +1095,19 @@
   }
 }
 
+/* --- Data tables on wider screens ---
+   Dense admin tables (organisers, payments, sign-ins) have many columns. Keep
+   badges, numbers, dates and addresses on one line and let the table scroll
+   sideways inside its frame instead of breaking words in the middle. */
+@media(min-width:701px) {
+  .pf.pf-workspace .pf-table th {padding:13px 14px;white-space:nowrap;}
+  .pf.pf-workspace .pf-table td {padding:14px;}
+  .pf.pf-workspace .pf-table :is(.pf-tag,time) {white-space:nowrap;}
+  .pf.pf-workspace .pf-table td.sa-num,
+  .pf.pf-workspace .pf-table td.sa-num * {white-space:nowrap;}
+  .pf.pf-workspace .pf-table td .pf-mono {white-space:nowrap;overflow-wrap:normal;word-break:normal;}
+}
+
 /* --- Data tables on phones ---
    Each row becomes a card; every cell shows its column name (data-label, set by
    useTableLabels) on the left and its value on the right. */

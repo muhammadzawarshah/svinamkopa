@@ -1,5 +1,6 @@
 'use client';
-import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {useEffect,useRef,useState,type FormEvent,useSyncExternalStore} from 'react';
+import { useNow } from '@/lib/use-now';
 import {translateUiText} from '@/lib/platform-i18n';
 import {useRouter} from 'next/navigation';
 import {useLang} from '@/components/LanguageProvider';
@@ -9,14 +10,17 @@ import {PlatformShell} from './PlatformShell';
 import {PlanningModal} from './PlanningModal';
 import {TaskAssignmentCalendar} from './TaskAssignmentCalendar';
 import styles from './OrganizerMeetings.module.css';
+const noSubscription=()=>()=>{};
+const browserTimeZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function OrganizerMeetings(){
- const router=useRouter(),{lang}=useLang(),lv=lang==='lv';
+ const router=useRouter(),{lang}=useLang(),lv=lang==='lv',now=useNow();
+ // The browser's own time zone; empty on the server.
+ const zone=useSyncExternalStore(noSubscription,browserTimeZone,()=>'');
  const [rows,setRows]=useState<OrganizerMeeting[]>([]),[email,setEmail]=useState(''),[title,setTitle]=useState(''),[date,setDate]=useState(''),[time,setTime]=useState('');
  const [showForm,setShowForm]=useState(false);
- const [zone,setZone]=useState(''),[configured,setConfigured]=useState(false),[ready,setReady]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const [configured,setConfigured]=useState(false),[ready,setReady]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const attempt=useRef<MeetingInput|null>(null),alive=useRef(true);
  useEffect(()=>{alive.current=true;if(!readPlatformToken()){router.replace('/login?next=%2Forganizer%2Fmeetings');return;}
-  setZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
   let polling=false;
   async function refresh(){if(polling)return;polling=true;try{const result=await platformApi.meetings();if(alive.current){setRows(result.meetings);setConfigured(result.emailConfigured);}}catch(e){if(alive.current)setError(e instanceof Error?e.message:'Could not load meetings');}finally{polling=false;}}
   void platformApi.me().then(async me=>{if(!alive.current)return;if(me.user.role!=='organizer_owner'){router.replace('/organizer');return;}await refresh();if(alive.current)setReady(true);}).catch(e=>{if(alive.current)setError(e.message);});
@@ -48,8 +52,8 @@ export function OrganizerMeetings(){
     <label>{lv?'Laiks':'Time'}<input type="time" required value={time} disabled={!!busy} onChange={e=>{setTime(e.target.value);edit();}}/></label>
     <div className={styles.actions}><small>{lv?'Laika josla':'Time zone'}: {zone}</small><div className={styles.modalButtons}><button type="button" className="pf-btn" disabled={!!busy} onClick={()=>setShowForm(false)}>{lv?'Atcelt':'Cancel'}</button><button className="pf-btn pf-btn-primary" disabled={!!busy||!zone}>{busy==='save'?(lv?'Saglab\u0101...':'Saving...'):(lv?'Saglab\u0101t tik\u0161anos':'Save meeting')}</button></div></div>
    </form></PlanningModal>}
-   <section className={styles.list} aria-label={lv?'Saglab\u0101t\u0101s tik\u0161an\u0101s':'Saved meetings'}><h2>{lv?'Tik\u0161an\u0101s':'Your meetings'}</h2>{!rows.length?<p className="pf-empty">{lv?'V\u0113l nav tik\u0161anos.':'No meetings yet.'}</p>:rows.map(row=><article key={row.id} className={`pf-card ${styles.meeting}`}><div><h3>{row.title}</h3><p>{row.email}</p>{row.status!=='cancelled'&&row.confirmationRequired&&<p>{row.confirmationSentAt?(lv?'Apstiprinājums nosūtīts':'Booking confirmation sent'):(lv?'Apstiprinājums gaida nosūtīšanu':'Booking confirmation pending')}</p>}<time dateTime={row.startsAt}>{format(row)} <small>({row.timeZone})</small></time></div><div className={styles.status}><span>{row.status==='cancelled'?(lv?'Atcelta':'Cancelled'):row.reminderSentAt?(lv?'E-pasts nos\u016bt\u012bts':'Email sent'):row.attempts>0?(lv?'Atk\u0101rtoti m\u0113\u0123ina nos\u016bt\u012bt':'Email retry pending'):(lv?'Iepl\u0101nota':'Scheduled')}</span>{row.status==='scheduled'&&!row.reminderSentAt&&new Date(row.startsAt).getTime()>Date.now()&&<button className="pf-btn pf-btn-sm" type="button" disabled={!!busy} onClick={()=>void cancel(row.id)}>{lv?'Atcelt':'Cancel'}</button>}</div></article>)}</section>
-   <div className={styles.calendar}><TaskAssignmentCalendar tasks={[]} now={Date.now()} meetings entries={rows.filter(row=>row.status!=='cancelled').map(row=>({id:row.id,title:row.title,at:row.startsAt,type:row.reminderSentAt?(lv?'E-pasts nosūtīts':'Email sent'):(lv?'Ieplānota':'Scheduled'),wedding:row.email}))}/></div>
+   <section className={styles.list} aria-label={lv?'Saglab\u0101t\u0101s tik\u0161an\u0101s':'Saved meetings'}><h2>{lv?'Tik\u0161an\u0101s':'Your meetings'}</h2>{!rows.length?<p className="pf-empty">{lv?'V\u0113l nav tik\u0161anos.':'No meetings yet.'}</p>:rows.map(row=><article key={row.id} className={`pf-card ${styles.meeting}`}><div><h3>{row.title}</h3><p>{row.email}</p>{row.status!=='cancelled'&&row.confirmationRequired&&<p>{row.confirmationSentAt?(lv?'Apstiprinājums nosūtīts':'Booking confirmation sent'):(lv?'Apstiprinājums gaida nosūtīšanu':'Booking confirmation pending')}</p>}<time dateTime={row.startsAt}>{format(row)} <small>({row.timeZone})</small></time></div><div className={styles.status}><span>{row.status==='cancelled'?(lv?'Atcelta':'Cancelled'):row.reminderSentAt?(lv?'E-pasts nos\u016bt\u012bts':'Email sent'):row.attempts>0?(lv?'Atk\u0101rtoti m\u0113\u0123ina nos\u016bt\u012bt':'Email retry pending'):(lv?'Iepl\u0101nota':'Scheduled')}</span>{row.status==='scheduled'&&!row.reminderSentAt&&new Date(row.startsAt).getTime()>now&&<button className="pf-btn pf-btn-sm" type="button" disabled={!!busy} onClick={()=>void cancel(row.id)}>{lv?'Atcelt':'Cancel'}</button>}</div></article>)}</section>
+   <div className={styles.calendar}><TaskAssignmentCalendar tasks={[]} now={now} meetings entries={rows.filter(row=>row.status!=='cancelled').map(row=>({id:row.id,title:row.title,at:row.startsAt,type:row.reminderSentAt?(lv?'E-pasts nosūtīts':'Email sent'):(lv?'Ieplānota':'Scheduled'),wedding:row.email}))}/></div>
   </>}
  </div></PlatformShell>;
 }

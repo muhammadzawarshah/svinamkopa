@@ -6,6 +6,7 @@ import { API_URL } from '@/lib/config';
 import { readPlatformToken } from '@/lib/platform-session';
 import { chooseMailbox } from '@/lib/mailbox-selection';
 import styles from './EmailPanel.module.css';
+import { formatDateTime } from '@/lib/format-date';
 
 type Box = { id: string; email: string; name: string; imapHost: string; imapPort: number; smtpHost: string; smtpPort: number; username: string; configured: boolean };
 type Folder = { path: string; name: string; specialUse?: string; unread?: number; total?: number };
@@ -25,7 +26,7 @@ const emptyListing: Listing = { total: 0, validity: '', items: [] };
 const folderLabels: Record<string, string> = { '\\Inbox': 'Inbox', '\\Sent': 'Sent', '\\Drafts': 'Drafts', '\\Trash': 'Trash', '\\Junk': 'Spam', '\\Archive': 'Archive' };
 function folderLabel(folder: Folder) { return folderLabels[folder.specialUse || ''] || folder.name; }
 function errorMessage(error: unknown) { return error instanceof Error ? error.message : 'Email operation failed'; }
-function formatDate(value?: string) { return value ? new Date(value).toLocaleString() : ''; }
+function formatDate(value?: string) { return value ? formatDateTime(value) : ''; }
 function senderName(from = '') { const match = from.match(/^\s*"?([^"<]*?)"?\s*<[^>]+>/); return (match?.[1] || from.replace(/<.*>/, '')).trim() || from || 'Unknown sender'; }
 function senderEmail(from = '') { const match = from.match(/<([^>]+)>/); return match ? match[1] : ''; }
 function initials(value = '') { const parts = value.replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean); return ((parts[0]?.[0] || '?') + (parts[1]?.[0] || '')).toUpperCase(); }
@@ -111,18 +112,28 @@ export function EmailPanel() {
     return () => controller.abort();
   }, []);
 
+  // A different mailbox, folder, page or search starts from a clean view. Done while
+  // rendering (React's "adjust state when an input changes"), so the old list is never
+  // shown for a frame under the new folder's name.
+  const viewKey = `${selected}|${box?.configured ? 1 : 0}|${folder}|${page}|${query}|${refresh}`;
+  const [shownView, setShownView] = useState(viewKey);
+  if (shownView !== viewKey) {
+    setShownView(viewKey);
+    setOpened(null);
+    setSelectedUids([]);
+    setListing(emptyListing);
+    setLastSync(null);
+    setError('');
+    if (!selected || !box?.configured) { setFolders([]); setLoading(false); }
+  }
+
   // Refresh incoming mail without closing the open message or clearing a draft.
   useEffect(() => {
     const controller = new AbortController();
     const generation = ++viewGeneration.current;
     detailGeneration.current++;
-    setOpened(null);
-    setSelectedUids([]);
-    setListing(emptyListing);
     currentValidity.current = '';
-    setLastSync(null);
-    setError('');
-    if (!selected || !box?.configured) { setFolders([]); setLoading(false); return () => controller.abort(); }
+    if (!selected || !box?.configured) return () => controller.abort();
     let fetching = false;
     async function sync(initial = false) {
       if (fetching || controller.signal.aborted || (!initial && (document.visibilityState === 'hidden' || busyRef.current))) return;

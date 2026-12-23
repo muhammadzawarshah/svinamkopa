@@ -15,6 +15,7 @@ for (const role of roles) {
     const service = Object.create(PlatformAuthService.prototype);
     const user = {id:'user',email:'role@example.invalid',role,active:true,passwordHash};
     service.users = {findOne:async () => user};
+    service.config = {get:() => undefined};
     let codes=0, sessions=0;
     service.codes = {start:async () => {codes++;return {otpRequired:true};}};
     service.completeSignIn = async (u,context) => {assert.equal(u,user);assert.equal(context.ip,'test');sessions++;return {accessToken:'session',user:u};};

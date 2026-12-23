@@ -25,11 +25,17 @@ export function OrganizerBudget(){
   void platformApi.me().then(async me=>{if(me.user.role!=='organizer_owner'){router.replace('/organizer');return;}const result=await platformApi.budgets();if(active){setData(result);setSelected(result.weddings[0]?.id??'');setReady(true);}}).catch(e=>{if(active)setError(e.message);});
   return()=>{active=false;};
  },[router]);
- useEffect(()=>{let active=true;setModal(null);selection.current=selected;setPayments([]);setHistoryReady(false);setNotice('');setError('');attempt.current=null;setValue('');setNote('');setKind('payment');
+ // Another wedding: clear the form and its history while rendering, then fetch below.
+ const [shownWedding,setShownWedding]=useState(selected);
+ if(shownWedding!==selected){setShownWedding(selected);setModal(null);setPayments([]);setHistoryReady(false);setNotice('');setError('');setValue('');setNote('');setKind('payment');}
+ // The budget field follows the saved total whenever the wedding or its saved version changes.
+ const budgetSource=`${wedding?.id}|${wedding?.total}|${wedding?.version}`;
+ const [budgetFor,setBudgetFor]=useState<string|null>(null);
+ if(budgetFor!==budgetSource){setBudgetFor(budgetSource);setBudget(wedding?.total===null||wedding?.total===undefined?'':(wedding.total/100).toFixed(2));}
+ useEffect(()=>{let active=true;selection.current=selected;attempt.current=null;
   if(selected)void platformApi.weddingPayments(selected).then(rows=>{if(active){setPayments(rows);setHistoryReady(true);}}).catch(e=>{if(active)setError(e.message);});
   return()=>{active=false;};
  },[selected]);
- useEffect(()=>{setBudget(wedding?.total===null||wedding?.total===undefined?'':(wedding.total/100).toFixed(2));},[wedding?.id,wedding?.total,wedding?.version]);
  useEffect(()=>{
   if(!modal)return;
   const element=dialog.current;

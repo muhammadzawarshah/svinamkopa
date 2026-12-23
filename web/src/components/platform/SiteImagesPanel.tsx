@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { platformApi } from '@/lib/platform-api';
 import { ConfirmDialog } from './ConfirmDialog';
+import { formatDate } from '@/lib/format-date';
 
 // Dimensions we advertise per slot — for client-side display only.
 // The server validates; these are a courtesy hint shown on the card.
@@ -191,7 +192,7 @@ function SlotCard({
       <p className="pf-card-sub">{slot.hint}</p>
       <p className="pf-hint" style={{ marginTop: -8, marginBottom: 14 }}>
         {slot.url
-          ? `Replaced${slot.updatedBy ? ` by ${slot.updatedBy}` : ''}${slot.updatedAt ? ` · ${new Date(slot.updatedAt).toLocaleDateString()}` : ''}`
+          ? `Replaced${slot.updatedBy ? ` by ${slot.updatedBy}` : ''}${slot.updatedAt ? ` · ${formatDate(slot.updatedAt)}` : ''}`
           : 'Using the image the product ships with'}
       </p>
 

@@ -4,9 +4,10 @@ const assert = require('node:assert/strict');
 const { GUARDS_METADATA } = require('@nestjs/common/constants');
 const { dashboardRange, paymentSummary, dailyTrend, groupAmounts } = require('../dist/platform/admin/business-dashboard.model');
 const { BusinessDashboardController } = require('../dist/platform/admin/business-dashboard.controller');
-const { PlatformSuperAdminGuard } = require('../dist/platform/auth/platform-super-admin.guard');
-test('all dashboards require current-user superadmin authorization', () => {
-  assert.deepEqual(Reflect.getMetadata(GUARDS_METADATA, BusinessDashboardController), [PlatformSuperAdminGuard]);
+const { PlatformBusinessGuard } = require('../dist/platform/auth/platform-business.guard');
+// Super admin, or the one business role whose dashboard is asked for (see platform-business-roles.test.cjs).
+test('all dashboards require the business-role guard', () => {
+  assert.deepEqual(Reflect.getMetadata(GUARDS_METADATA, BusinessDashboardController), [PlatformBusinessGuard]);
 });
 test('date filters reject invalid dates, reversed, future and oversized ranges', () => {
   const now = new Date('2026-11-02T12:00:00Z');

@@ -16,7 +16,8 @@ import { ChatWidget } from '@/components/ChatWidget';
 import { getEventsResult, getFamily, getGallery, getOverview, getPaymentMethods } from '@/lib/data';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
-import { LANG_COOKIE, isLang, type Lang } from '@/lib/i18n';
+import { type Lang } from '@/lib/i18n';
+import { langFromCookies } from '@/lib/request-lang';
 
 export const revalidate = 10; // Refresh content from the API every 10 seconds.
 
@@ -44,8 +45,7 @@ export async function generateMetadata({
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ tenant?: string }> }) {
   const { tenant } = await searchParams;
   const cookieStore = await cookies();
-  const cookieLang = cookieStore.get(LANG_COOKIE)?.value;
-  const lang: Lang = isLang(cookieLang) ? cookieLang : 'en';
+  const lang: Lang = langFromCookies(cookieStore);
 
   // All content is fetched from the live API in parallel, in the chosen language.
   const [overview, eventsResult, family, gallery, paymentMethods] = await Promise.all([

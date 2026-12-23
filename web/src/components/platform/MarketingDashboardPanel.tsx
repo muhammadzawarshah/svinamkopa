@@ -1,12 +1,12 @@
 'use client';
 
 import {useEffect,useRef,useState,type FormEvent} from 'react';
+import { useBusinessReport } from './useBusinessReport';
 import Link from 'next/link';
 import {ArrowDownToLine,ArrowUpRight,BarChart3,Building2,CalendarDays,ChevronDown,Heart,Info,MailOpen,Megaphone,RefreshCw,Target,Users} from 'lucide-react';
 import {useLang} from '@/components/LanguageProvider';
-import {platformApi} from '@/lib/platform-api';
 import {translateUiText} from '@/lib/platform-i18n';
-import {reportCsv,type BusinessReport} from '@/lib/business-dashboard';
+import {reportCsv} from '@/lib/business-dashboard';
 import styles from './SalesDashboardPanel.module.css';
 import marketing from './MarketingDashboardPanel.module.css';
 
@@ -21,12 +21,10 @@ const copy:Record<string,string>={
 };
 export function MarketingDashboardPanel({management=true}:{management?:boolean}){
  const {lang}=useLang(),locale=lang==='lv'?'lv-LV':'en-IE',t=(text:string)=>lang==='lv'?(copy[text]??translateUiText(lang,text)):text;
- const [filters,setFilters]=useState(()=>rangeFor(30)),[draft,setDraft]=useState(filters),[report,setReport]=useState<BusinessReport|null>(null);
- const [loading,setLoading]=useState(true),[error,setError]=useState(''),[refresh,setRefresh]=useState(0),[selectedDay,setSelectedDay]=useState<string|null>(null);
+ const [filters,setFilters]=useState(()=>rangeFor(30)),[draft,setDraft]=useState(filters);
+ const [refresh,setRefresh]=useState(0);
  const picker=useRef<HTMLDetailsElement>(null);
- useEffect(()=>{const controller=new AbortController();setLoading(true);setError('');setReport(null);setSelectedDay(null);
-  void platformApi.businessDashboard('marketing',filters,controller.signal).then(data=>{if(!controller.signal.aborted)setReport(data);}).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Could not load dashboard.');}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();
- },[filters,refresh]);
+ const {report,error,loading,day:selectedDay,setDay:setSelectedDay}=useBusinessReport('marketing',filters,refresh);
  useEffect(()=>{const outside=(e:PointerEvent)=>{if(picker.current&&!picker.current.contains(e.target as Node))picker.current.open=false;};const escape=(e:KeyboardEvent)=>{if(e.key==='Escape'&&picker.current?.open){picker.current.open=false;picker.current.querySelector('summary')?.focus();}};document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};},[]);
  const number=(n:number)=>new Intl.NumberFormat(locale).format(n),percent=(n:number)=>new Intl.NumberFormat(locale,{minimumFractionDigits:1,maximumFractionDigits:1}).format(n)+'%';
  const date=(value:string)=>new Date(value+'T12:00:00Z').toLocaleDateString(locale,{day:'numeric',month:'short',timeZone:'UTC'});

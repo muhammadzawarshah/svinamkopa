@@ -1307,7 +1307,7 @@ export const UI_LV_COPY: Record<string,string> = {
   "Choose month": "Izv\u0113l\u0113ties m\u0113nesi",
   "No events or deadlines recorded for this month.": "\u0160aj\u0101 m\u0113nes\u012b nav re\u0123istr\u0113ti notikumi vai termi\u0146i.",
   "Calendar": "Kalend\u0101rs",
-  "Enquiries": "Pied\u0101v\u0101juma piepras\u012bjumi",
+  "Enquiries": "Pieteikumi",
   "Branding": "Z\u012bmols",
   "Wedding Studio Suite": "K\u0101zu studijas komplekts",
   "Organized by": "Organiz\u0113",
@@ -2545,9 +2545,10 @@ const escapePattern = (text:string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
 const matchers = [...UI_LV_TEMPLATES].sort((a,b)=>b.parts.join('').length-a.parts.join('').length).map(row=>({
   pattern:new RegExp('^'+row.parts.map(escapePattern).join('(.+?)')+'$'), text:row.text,
 }));
-export function translateUiTemplateLv(source:string):string|undefined {
+/** mapValue translates each filled-in value, e.g. "Wedding website" in "Copy Wedding website link". */
+export function translateUiTemplateLv(source:string,mapValue:(value:string)=>string=value=>value):string|undefined {
   for(const row of matchers){
     const match=source.match(row.pattern);
-    if(match)return row.text.replace(/__VALUE_(\d+)__/g,(_,index)=>match[Number(index)+1]??'');
+    if(match)return row.text.replace(/__VALUE_(\d+)__/g,(_,index)=>mapValue(match[Number(index)+1]??''));
   }
 }

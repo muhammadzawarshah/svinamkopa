@@ -38,7 +38,9 @@ test('all mailbox routes require the platform superadmin guard',()=>{
 test('validation rejects unsafe ports, invalid email and empty content',async()=>{
   const dto=Object.assign(new MailboxDto(),{email:'invalid',name:'Test',imapHost:'imap.example.com',imapPort:143,smtpHost:'smtp.example.com',smtpPort:25});
   const errors=await validate(dto);assert.ok(errors.some(e=>e.property==='imapPort'));assert.ok(errors.some(e=>e.property==='smtpPort'));assert.ok(errors.some(e=>e.property==='email'));
-  assert.ok((await validate(Object.assign(new SendDto(),{to:'a@b.com,c@d.com',subject:'',text:''}))).length>=3);
+  // One recipient per field (the compose form uses a single-address email input); the subject may be empty.
+  const sendErrors=(await validate(Object.assign(new SendDto(),{to:'a@b.com,c@d.com',subject:'',text:''}))).map(e=>e.property);
+  assert.ok(sendErrors.includes('to'));assert.ok(sendErrors.includes('text'));assert.ok(!sendErrors.includes('subject'));
 });
 test('private IPs and IP literals cannot be mail servers',async()=>{
   const {s}=service();

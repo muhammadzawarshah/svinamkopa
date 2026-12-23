@@ -1,5 +1,6 @@
 'use client';
 import {confirmUi} from '@/lib/ui-prompts';
+import { formatDate } from '@/lib/format-date';
 
 
 import Link from 'next/link';
@@ -13,7 +14,7 @@ import { PlatformShell } from './PlatformShell';
 import { hasActivePaidPackage } from '@/lib/subscriber-navigation';
 import { formatMoney } from '@/lib/money';
 import { platformApi, type BillingCycle, type Entitlement, type Payment, type Plan, type PlanKey } from '@/lib/platform-api';
-import { isOrganizer, readPlatformToken, readPlatformUser, type PlatformTenant, type PlatformUser } from '@/lib/platform-session';
+import { homePathFor, readPlatformToken, readPlatformUser, type PlatformTenant, type PlatformUser } from '@/lib/platform-session';
 
 export type CustomerDashboardView = 'overview' | 'guests' | 'package' | 'payments' | 'storage' | 'account';
 const pages: Record<CustomerDashboardView, { title: string; description: string }> = {
@@ -39,10 +40,10 @@ function planSummary(entitlement: Entitlement | null): string {
     return `Free trial · ${entitlement.daysRemaining ?? 0} day${entitlement.daysRemaining === 1 ? '' : 's'} left`;
   }
   if (entitlement.status === 'cancelled') {
-    return `Cancelled · active until ${entitlement.expiresAt ? new Date(entitlement.expiresAt).toLocaleDateString() : 'the end of the period'}`;
+    return `Cancelled · active until ${entitlement.expiresAt ? formatDate(entitlement.expiresAt) : 'the end of the period'}`;
   }
   if (!entitlement.expiresAt) return 'Active · one-off payment, never expires';
-  return `Active · renews ${new Date(entitlement.expiresAt).toLocaleDateString()}`;
+  return `Active · renews ${formatDate(entitlement.expiresAt)}`;
 }
 
 
@@ -66,8 +67,8 @@ export function CustomerDashboardApp({ view }: { view: CustomerDashboardView }) 
     const token = readPlatformToken();
     const me = await platformApi.me();
     if (readPlatformToken() !== token) return;
-    if (isOrganizer(me.user)) { router.replace('/organizer'); return; }
-    if (me.user.role === 'platform_super_admin') { router.replace('/superadmin'); return; }
+    // Only couples (owner) and their invited clients have a wedding dashboard; every other role has its own console.
+    if (me.user.role !== 'owner' && me.user.role !== 'client') { router.replace(homePathFor(me.user)); return; }
     setProfile(me.user); setTenant(me.tenant); setEntitlement(me.entitlement);
     setGuestCode(me.guestCode); setManaged(me.user.role === 'client');
     setCanPurchase(me.user.role !== 'client' || me.membership?.role === 'client_owner');
@@ -81,7 +82,8 @@ export function CustomerDashboardApp({ view }: { view: CustomerDashboardView }) 
   }, [view, router]);
   useEffect(() => {
     if (!readPlatformToken()) { router.replace(`/login?next=${encodeURIComponent(view === 'overview' ? '/dashboard' : `/dashboard/${view}`)}`); return; }
-    if (isOrganizer(readPlatformUser())) { router.replace('/organizer'); return; }
+    const cachedUser = readPlatformUser();
+    if (cachedUser && cachedUser.role !== 'owner' && cachedUser.role !== 'client') { router.replace(homePathFor(cachedUser)); return; }
     if (view === 'overview' && legacyPages[window.location.hash]) { router.replace(legacyPages[window.location.hash]); return; }
     let active = true;
     // State is populated after authenticated network requests finish.
@@ -216,7 +218,7 @@ export function CustomerDashboardApp({ view }: { view: CustomerDashboardView }) 
             <tbody>
               {payments.map((payment) => (
                 <tr key={payment.id}>
-                  <td>{new Date(payment.createdAt).toLocaleDateString()}</td>
+                  <td>{formatDate(payment.createdAt)}</td>
                   <td>{PLAN_NAMES[payment.planKey]} · {payment.billingCycle}</td>
                   <td style={{ textTransform: 'capitalize' }}>{payment.provider}</td>
                   <td>{formatMoney(payment.amount, payment.currency)}</td>

@@ -1,7 +1,9 @@
 'use client';
 
 import { tenantHeaders } from './config';
-import { readPlatformToken } from './platform-session';
+import { readPlatformToken, readPlatformUser } from './platform-session';
+
+const SITE_SESSION_ROLES: string[] = ['owner', 'client', 'organizer_owner', 'organizer_staff', 'platform_super_admin'];
 import {
   hasSignedOutOfAdmin,
   readAdminSession,
@@ -44,6 +46,10 @@ export function ensureSiteSession(): Promise<AdminSession | null> {
 
   const platformToken = readPlatformToken();
   if (!platformToken) return Promise.resolve(null);
+  // Only couples, their clients, organisers and the super admin can hold a login on a
+  // wedding site; support and the business teams would only be refused.
+  const role = readPlatformUser()?.role;
+  if (!role || !SITE_SESSION_ROLES.includes(role)) return Promise.resolve(null);
 
   inFlight ??= fetch('/api/access/session', {
     method: 'POST',

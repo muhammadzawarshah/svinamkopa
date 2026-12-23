@@ -45,10 +45,10 @@ export function UploadSheet({ events, eventsFailed = false, eventId, initialFile
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const previouslyFocused = useRef<Element | null>(null);
-  const [profileName, setProfileName] = useState('');
+  // The sheet only opens after a tap, never on the server, so storage can be read straight away.
+  const [profileName] = useState(() => (typeof window === 'undefined' ? '' : readProfileName()));
 
   useEffect(() => {
-    setProfileName(readProfileName());
     previouslyFocused.current = document.activeElement;
     closeBtnRef.current?.focus();
     document.body.style.overflow = 'hidden';

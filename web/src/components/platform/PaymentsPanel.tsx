@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatMoney } from '@/lib/money';
 import { platformApi, type Payment } from '@/lib/platform-api';
+import { formatDateTime } from '@/lib/format-date';
 
 const PAGE_SIZE = 25;
 type FilterKey = 'all' | 'paid' | 'failed' | 'refunded';
@@ -159,7 +160,7 @@ export function PaymentsPanel({ onNavigate }: { onNavigate?: (tab: string) => vo
             ) : (
               all.map((payment) => (
                 <tr key={payment.id}>
-                  <td className="pf-muted">{new Date(payment.createdAt).toLocaleString()}</td>
+                  <td className="pf-muted"><time dateTime={payment.createdAt}>{formatDateTime(payment.createdAt)}</time></td>
                   <td>
                     {payment.tenant?.name ?? <span className="pf-muted">Deleted</span>}
                     {payment.organization && (

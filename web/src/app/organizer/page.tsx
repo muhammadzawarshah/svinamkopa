@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { formatDate } from '@/lib/format-date';
 import { isWeddingSetupComplete } from '@/lib/wedding-setup';
 import { weddingCalendarDate } from '@/lib/wedding-date';
 import { useRouter } from 'next/navigation';
@@ -169,7 +170,7 @@ export default function OrganizerPage() {
         const days = trialDaysLeft(wedding);
         return days !== null && days <= 7;
       }).length,
-      nextIn: nextTime === undefined ? '—' : `${Math.max(0, Math.round((nextTime - today) / DAY))} days`,
+      nextIn: nextTime === undefined ? '—' : (() => { const n = Math.max(0, Math.round((nextTime - today) / DAY)); return `${n} ${n === 1 ? 'day' : 'days'}`; })(),
     };
   }, [weddings]);
 
@@ -217,7 +218,7 @@ export default function OrganizerPage() {
                       <thead><tr><th>Date</th><th>Activity</th><th>Credits</th></tr></thead>
                       <tbody>{partner.history.map(entry => (
                         <tr key={entry.id}>
-                          <td>{new Date(entry.createdAt).toLocaleDateString()}</td>
+                          <td>{formatDate(entry.createdAt)}</td>
                           <td>{{ initial: 'Welcome credits', wedding: 'Wedding created', referral: 'Couple referral', refund: 'Referral refund', purchase: 'Credit package purchased', purchase_refund: 'Credit package refunded', admin_adjustment: 'Admin adjustment', subscription: 'Monthly plan credits', subscription_refund: 'Monthly payment refunded' }[entry.reason]}</td>
                           <td>{entry.amount > 0 ? '+' : ''}{entry.amount}</td>
                         </tr>
